@@ -71,8 +71,17 @@ test('two neighbours share things', async ({ browser }) => {
     await route.fulfill({ response, json: { ...(await response.json()), photo_suggestions: true } })
   })
   await olena.route('**/api/items/suggestion', (route) =>
-    route.fulfill({ json: { title: 'Ladder', description: 'It folds up.', category_id: 'tools' } }),
+    route.fulfill({
+      json: {
+        id: '01a2a9b8-1855-736d-86be-e478bb343c34',
+        title: 'Ladder',
+        description: 'It folds up.',
+        category_id: 'tools',
+        reported: false,
+      },
+    }),
   )
+  await olena.route('**/api/suggestions/*/report', (route) => route.fulfill({ status: 204 }))
 
   await test.step('Olena creates an account and a community', async () => {
     await olena.goto('/')
@@ -95,6 +104,18 @@ test('two neighbours share things', async ({ browser }) => {
     await expect(olena.getByLabel('Description')).toHaveValue('It folds up.')
     await expect(olena.getByLabel('Category')).toHaveValue('tools')
     await expect(olena.getByLabel('Name')).toHaveValue('Драбина, 5 м')
+    await expect(olena.getByRole('img', { name: 'Filled in by AI' })).toHaveCount(2)
+  })
+
+  await test.step('It does not fold up, so she reports that', async () => {
+    await olena.getByRole('button', { name: 'Report a mistake' }).click()
+    const report = olena.getByRole('dialog')
+    await report.getByRole('checkbox', { name: 'Description' }).check()
+    await report.getByLabel('What should it say?').fill('It does not fold up.')
+    await report.getByRole('button', { name: 'Send report' }).click()
+    await expect(report).toBeHidden()
+    await expect(olena.getByRole('button', { name: 'Reported, thank you' })).toBeDisabled()
+    await olena.getByLabel('Description').fill('')
     await expect(olena.getByRole('checkbox', { name: community })).toBeChecked()
     await olena.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(olena.getByRole('heading', { name: 'Драбина, 5 м' })).toBeVisible()

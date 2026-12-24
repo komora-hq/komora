@@ -32,6 +32,8 @@ FOR_AI = 1024
 """The longest side of the copies that an AI service gets. Small print can still be read."""
 MAX_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 60_000_000
+MAX_PHOTOS = 6
+"""How many photos an item can have."""
 MAX_UNUSED = 20
 """How many photos someone can upload without saving the item they belong to."""
 

@@ -8,6 +8,7 @@ from uuid import UUID, uuid7
 from pgvector import HalfVector
 from pgvector.sqlalchemy import HALFVEC
 from sqlalchemy import (
+    ARRAY,
     CheckConstraint,
     Computed,
     DateTime,
@@ -15,7 +16,9 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     MetaData,
+    String,
     UniqueConstraint,
+    Uuid,
     func,
     text,
     true,
@@ -240,6 +243,31 @@ class Photo(Base):
     width: Mapped[int]
     height: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Suggestion(Base):
+    """What the AI service wrote about someone's photos. Kept, so that they can report mistakes."""
+
+    __tablename__ = "suggestions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"), index=True
+    )
+    """Empty while someone is still filling in the form."""
+    model: Mapped[str]
+    photos: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid))
+    """What it looked at. Some may have been removed since."""
+    title: Mapped[str]
+    description: Mapped[str]
+    category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    reported_at: Mapped[datetime | None]
+    wrong: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}", default=list)
+    """Which of title, description and category_id are wrong, says its owner."""
+    comment: Mapped[str] = mapped_column(server_default="", default="")
 
 
 class LoanStatus(StrEnum):

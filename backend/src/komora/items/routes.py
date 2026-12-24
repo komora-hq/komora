@@ -1,6 +1,5 @@
 """Things people lend, and finding them."""
 
-import asyncio
 import logging
 from datetime import date
 from typing import Annotated
@@ -17,11 +16,12 @@ from komora.auth.sessions import CurrentUser
 from komora.communities.routes import CurrentMembership
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import CommunityRef, Language, Line, Paragraphs, PhotoInfo, Title, Today
+from komora.fields import CommunityRef, Line, Paragraphs, PhotoInfo, Title, Today
 from komora.items import search
 from komora.items.access import own_item, visible_item
 from komora.items.cards import ItemCard, cards, photo_info
-from komora.items.photos import copy_for_ai, file_name, remove_files
+from komora.items.photos import MAX_PHOTOS, remove_files
+from komora.items.suggestions import ItemSuggestion, suggestion_info
 from komora.models import (
     Category,
     Community,
@@ -34,6 +34,7 @@ from komora.models import (
     Offer,
     Photo,
     Share,
+    Suggestion,
     User,
 )
 from komora.notifications.notify import about_loan
@@ -47,7 +48,6 @@ router = APIRouter(
 
 PAGE = 24
 SIMILAR = 6
-MAX_PHOTOS = 6
 
 Question = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 Categories = Annotated[list[str], Query(alias="category", max_length=50, default_factory=list)]
@@ -68,19 +68,6 @@ class CategoryQuestion(BaseModel):
 class CategorySuggestion(BaseModel):
     category_id: str | None
     """Empty if there is no AI service, or if it could not decide."""
-
-
-class PhotosQuestion(BaseModel):
-    photos: Annotated[list[UUID], Field(min_length=1, max_length=MAX_PHOTOS)]
-    title: Title | None = None
-    """What the owner calls it, if they have typed that already."""
-    language: Language
-
-
-class ItemSuggestion(BaseModel):
-    title: str
-    description: str
-    category_id: str
 
 
 class CategoryCount(BaseModel):
@@ -107,6 +94,8 @@ class ItemFields(BaseModel):
     """Addresses of the communities to share it in. Can be empty."""
     photos: Annotated[list[UUID], Field(max_length=MAX_PHOTOS)] = []
     """In the order to show them."""
+    suggestion_id: UUID | None = None
+    """What the AI service wrote for this form, if its owner asked for that."""
 
 
 class NewItem(ItemFields):
@@ -134,6 +123,8 @@ class ItemDetail(ItemCard):
     """Where it is shared. Others only see the communities they are in too."""
     booked: list[Dates]
     kept: Kept | None
+    suggestion: ItemSuggestion | None
+    """What the AI service wrote from the photos. Only for its owner."""
 
 
 class MyItem(ItemCard):
@@ -161,33 +152,6 @@ async def suggest_category(
         log.warning("No category suggestion: %s", error)
         chosen = None
     return CategorySuggestion(category_id=chosen)
-
-
-@router.post("/items/suggestion")
-async def suggest_item(
-    request: Request, body: PhotosQuestion, user: CurrentUser, db: Db
-) -> ItemSuggestion:
-    """What the form for an item could say, judging by photos this person uploaded for it."""
-    ai: AI = request.app.state.ai
-    own = await db.scalars(
-        select(Photo.id).where(Photo.id.in_(body.photos), Photo.owner_id == user.id)
-    )
-    if not ai.photo_model or set(own) != set(body.photos):
-        raise ApiError(404, ErrorCode.NOT_FOUND)
-    categories = (await db.scalars(select(Category).order_by(Category.position))).all()
-    await db.commit()  # The answer takes a while, so let others use this connection.
-    photos = []
-    for photo_id in body.photos:
-        file = await asyncio.to_thread(request.app.state.photos.read, file_name(photo_id, "large"))
-        if file is None:
-            raise ApiError(404, ErrorCode.NOT_FOUND)
-        photos.append(await asyncio.to_thread(copy_for_ai, file))
-    try:
-        seen = await ai.look(photos, body.title, body.language, categories)
-    except (AIUnavailable, AIAnswerUnusable) as error:
-        log.warning("No suggestion from photos: %s", error)
-        raise ApiError(422, ErrorCode.PHOTOS_UNCLEAR) from error
-    return ItemSuggestion(title=seen.name, description=seen.description, category_id=seen.category)
 
 
 @router.get("/communities/{slug}/items")
@@ -375,6 +339,16 @@ async def _fill_in(db: AsyncSession, item: Item, body: ItemFields, user: User) -
         )
         if not changed:
             raise ApiError(404, ErrorCode.NOT_FOUND)
+    if body.suggestion_id:
+        await db.execute(
+            update(Suggestion)
+            .where(
+                Suggestion.id == body.suggestion_id,
+                Suggestion.owner_id == user.id,
+                Suggestion.item_id.is_(None),
+            )
+            .values(item_id=item.id)
+        )
     return removed_ids
 
 
@@ -397,6 +371,12 @@ async def _detail(db: AsyncSession, item: Item, user: User, today: date) -> Item
         .order_by(Loan.starts_on)
     )
     kept = await kept_offer(db, item.id, today)
+    suggestion = await db.scalar(
+        select(Suggestion)
+        .where(Suggestion.item_id == item.id)
+        .order_by(Suggestion.id.desc())
+        .limit(1)
+    )
     return ItemDetail(
         **card.model_dump(),
         description=item.description,
@@ -410,4 +390,5 @@ async def _detail(db: AsyncSession, item: Item, user: User, today: date) -> Item
         kept=Kept(until=kept.kept_until, for_me=kept.request.author_id == user.id)
         if kept and kept.kept_until
         else None,
+        suggestion=suggestion_info(suggestion) if suggestion and mine else None,
     )

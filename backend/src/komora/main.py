@@ -19,6 +19,7 @@ from komora.errors import ApiError, api_error_response
 from komora.items.photos import router as photos_router
 from komora.items.routes import router as items_router
 from komora.items.storage import storage
+from komora.items.suggestions import router as suggestions_router
 from komora.loans.routes import router as loans_router
 from komora.notifications.routes import router as notifications_router
 from komora.requests.routes import router as requests_router
@@ -84,6 +85,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
         communities_router,
         items_router,
         photos_router,
+        suggestions_router,
         loans_router,
         requests_router,
         notifications_router,

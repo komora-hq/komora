@@ -72,6 +72,14 @@ or neither: with only the first, most of what it finds is wrong.
 
 `KOMORA_AI_PHOTO_MODEL` adds the button that fills in the form from photos. It needs a model that can look at
 pictures, which `gemma4:31b` can. Photos are only sent to the AI service when someone presses that button.
+Afterwards they can report what it got wrong. This shows all reports, with what the AI wrote and what the thing
+says now:
+
+```sh
+docker compose exec app python -m komora.reports
+```
+
+The photos it names are in the `/photos` folder of the `app` container, or in your bucket.
 
 ### Your own Keycloak
 

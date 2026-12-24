@@ -1,10 +1,11 @@
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query'
+import { SparklesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, photoUrl } from '@/api/client'
 import { itemQuery, loansQuery } from '@/api/queries'
-import type { Dates, ItemDetail } from '@/api/schema'
+import type { Dates, ItemDetail, ItemSuggestion } from '@/api/schema'
 import { useCategories } from '@/categories'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ConfirmButton } from '@/components/ConfirmButton'
@@ -14,6 +15,7 @@ import { Field } from '@/components/Field'
 import { LoanRow } from '@/components/LoanRow'
 import { PersonLine } from '@/components/PersonLine'
 import { Picture } from '@/components/Picture'
+import { ReportDialog } from '@/components/ReportDialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { formatDay, formatDays, useLanguage } from '@/i18n'
@@ -53,6 +55,7 @@ export function Item() {
             {item.mine && !item.communities.length && <span>{t('item.private')}</span>}
           </p>
           {!item.mine && <PersonLine name={item.owner.name}>{t('item.shares')}</PersonLine>}
+          {item.suggestion && <ByAI suggestion={item.suggestion} />}
         </div>
         {myLoans.length > 0 && (
           <section aria-labelledby="loans" className="flex flex-col gap-2">
@@ -68,6 +71,30 @@ export function Item() {
         )}
         {item.mine ? <OwnerButtons item={item} /> : <Borrow item={item} />}
       </div>
+    </div>
+  )
+}
+
+/** Reminds the owner that the AI wrote this, and lets them report its mistakes. */
+function ByAI({ suggestion }: { suggestion: ItemSuggestion }) {
+  const { t } = useTranslation()
+  const [isReporting, setIsReporting] = useState(false)
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <SparklesIcon aria-hidden className="size-4 shrink-0" />
+        {t('item.byAI')}
+      </span>
+      <Button
+        variant="link"
+        className="h-auto p-0 aria-disabled:pointer-events-none aria-disabled:text-muted-foreground"
+        disabled={suggestion.reported}
+        focusableWhenDisabled
+        onClick={() => setIsReporting(true)}
+      >
+        {suggestion.reported ? t('item.reported') : t('report.open')}
+      </Button>
+      <ReportDialog suggestion={suggestion} open={isReporting} onOpenChange={setIsReporting} />
     </div>
   )
 }

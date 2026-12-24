@@ -246,9 +246,11 @@ async def test_form_is_filled_in_from_photos(olena: Browser, ai: FakeAI) -> None
     question = {"photos": [photo["id"] for photo in photos], "language": "uk"}
     filled_in = await olena.post("/items/suggestion", 200, **question, title="Драбина, 5 м")
     assert filled_in == {
+        "id": filled_in["id"],
         "title": "Драбина",
         "description": "Складана, з алюмінію.",
         "category_id": "tools",
+        "reported": False,
     }
     [asked] = ai.shown
     assert asked["reasoning_effort"] == "none"

@@ -3,6 +3,7 @@ import type { Language } from '@/i18n'
 import type {
   ErrorCode,
   ItemFields,
+  MistakeReport,
   NewItem,
   NewLoan,
   NewRequest,
@@ -91,6 +92,13 @@ export const api = {
   deleteItem: (id: string) =>
     result(client.DELETE('/api/items/{item_id}', { params: { path: { item_id: id } } })),
   suggestItem: (body: PhotosQuestion) => result(client.POST('/api/items/suggestion', { body })),
+  reportMistakes: (id: string, body: MistakeReport) =>
+    result(
+      client.POST('/api/suggestions/{suggestion_id}/report', {
+        params: { path: { suggestion_id: id } },
+        body,
+      }),
+    ),
   uploadPhoto: (file: File) => {
     const body = new FormData()
     body.append('file', file)

@@ -105,6 +105,8 @@
     "shares": "shares this",
     "yours": "yours",
     "private": "Only you see it",
+    "byAI": "AI filled this in from your photos.",
+    "reported": "You've reported a mistake.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete this thing?",
@@ -136,6 +138,8 @@
     "fillIn": "Fill in from photos",
     "looking": "Looking…",
     "filledIn": "AI filled this in from your photos. Check that it's right.",
+    "photoDone": "The AI has looked at this photo",
+    "byAI": "Filled in by AI",
     "title": "Name",
     "titleExample": "Ladder, 5 m",
     "category": "Category",
@@ -150,6 +154,14 @@
     "nobody": "Until you choose a community, only you see it.",
     "add": "Add",
     "save": "Save"
+  },
+  "report": {
+    "open": "Report a mistake",
+    "sent": "Reported, thank you",
+    "title": "What did the AI get wrong?",
+    "who": "The people who run this Komora will see your report and these photos.",
+    "comment": "What should it say?",
+    "send": "Send report"
   },
   "myThings": {
     "title": "My things",

@@ -28,6 +28,7 @@ from komora.models import (
     Offer,
     Photo,
     Share,
+    Suggestion,
 )
 from komora.notifications import mail
 from komora.notifications.notify import about_offer, with_details
@@ -341,6 +342,13 @@ class Worker:
                 .returning(Photo.id)
             )
             await remove_files(self._photos, list(abandoned))
+            await db.execute(
+                delete(Suggestion).where(
+                    Suggestion.item_id.is_(None),
+                    Suggestion.reported_at.is_(None),
+                    Suggestion.created_at < func.now() - timedelta(days=1),
+                )
+            )
             await db.execute(
                 delete(Notification).where(
                     Notification.created_at < func.now() - timedelta(days=90)

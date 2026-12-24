@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
-import { SparklesIcon } from 'lucide-react'
+import { cn } from 'cn'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -13,10 +13,12 @@ import {
 } from '@/api/queries'
 import type { ItemDetail, ItemFields, ItemSuggestion, PhotoInfo } from '@/api/schema'
 import { useCategories } from '@/categories'
+import { AIButton } from '@/components/AIButton'
 import { ErrorText } from '@/components/ErrorText'
 import { Field } from '@/components/Field'
 import { PageHead } from '@/components/PageHead'
 import { PhotoPicker } from '@/components/PhotoPicker'
+import type { Stage } from '@/components/Stage'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -71,6 +73,7 @@ export function EditItem() {
       <ItemForm
         isEdit
         start={{ ...item, communities: item.communities.map(({ slug }) => slug) }}
+        writtenBefore={item.suggestion}
         save={(fields) => api.updateItem(id, fields)}
         pageAfter={() => `/items/${id}`}
       />
@@ -78,18 +81,21 @@ export function EditItem() {
   )
 }
 
-type Draft = Omit<ItemFields, 'photos'> & { photos: PhotoInfo[] }
+type Draft = Omit<ItemFields, 'photos' | 'suggestion_id'> & { photos: PhotoInfo[] }
 
 const FROM_PHOTOS = ['title', 'description', 'category_id'] as const
 
 function ItemForm({
   start,
+  writtenBefore = null,
   isEdit = false,
   alwaysIn,
   save,
   pageAfter,
 }: {
   start: Draft
+  /** What the AI wrote when this item was added. */
+  writtenBefore?: ItemSuggestion | null
   isEdit?: boolean
   /** Someone asked for it in this community, so it is shared there in any case. */
   alwaysIn?: string
@@ -126,28 +132,31 @@ function ItemForm({
     },
   })
 
-  // The photos fill in what is still empty, and what they filled in before. What someone typed stays.
+  // The AI fills in what is still empty, once. What someone typed stays.
   const { photo_suggestions: canLook } = useSession()
   const language = useLanguage()
-  const [fromPhotos, setFromPhotos] = useState<ItemSuggestion>()
-  const isOpen = (field: (typeof FROM_PHOTOS)[number], { [field]: value }: Draft) =>
-    !value.trim() || value === fromPhotos?.[field]
+  const [written, setWritten] = useState(writtenBefore)
   const look = useMutation({
-    mutationFn: () =>
-      api.suggestItem({
-        photos: draft.photos.map(({ id }) => id),
-        title: isOpen('title', draft) ? null : draft.title,
-        language,
-      }),
+    mutationFn: (photos: string[]) =>
+      api.suggestItem({ photos, title: draft.title.trim() || null, language }),
     onSuccess: (seen) => {
       setDraft((before) => {
-        const open = FROM_PHOTOS.filter((field) => isOpen(field, before))
-        return { ...before, ...Object.fromEntries(open.map((field) => [field, seen[field]])) }
+        const empty = FROM_PHOTOS.filter((field) => !before[field].trim())
+        return { ...before, ...Object.fromEntries(empty.map((field) => [field, seen[field]])) }
       })
-      setFromPhotos(seen)
+      setWritten(seen)
     },
   })
-  const hasOpen = FROM_PHOTOS.some((field) => isOpen(field, draft))
+  const hasEmpty = FROM_PHOTOS.some((field) => !draft[field].trim())
+  const photoStage = ({ id }: PhotoInfo): Stage => {
+    if (!look.variables?.includes(id)) return undefined
+    return look.isPending ? 'working' : look.isSuccess ? 'done' : undefined
+  }
+  const fieldStage = (field: (typeof FROM_PHOTOS)[number]): Stage => {
+    const text = draft[field].trim()
+    if (look.isPending) return text ? undefined : 'working'
+    return look.isSuccess && text && text === written?.[field] ? 'done' : undefined
+  }
 
   const saving = useMutation({
     mutationFn: () => {
@@ -159,6 +168,7 @@ function ItemForm({
         category_id: category,
         communities,
         photos: photos.map(({ id }) => id),
+        suggestion_id: written?.id,
       })
     },
     onSuccess: (item) => navigate(pageAfter(item), { replace: true }),
@@ -177,26 +187,25 @@ function ItemForm({
           photos={draft.photos}
           upload={upload}
           onRemove={(photo) => change({ photos: draft.photos.filter((other) => other !== photo) })}
+          stageOf={photoStage}
         >
-          {canLook && draft.photos.length > 0 && hasOpen && (
-            <Button
-              variant="outline"
-              className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-              disabled={look.isPending || upload.isPending}
-              focusableWhenDisabled
-              onClick={() => look.mutate()}
-            >
-              <SparklesIcon data-icon="inline-start" />
-              {look.isPending ? t('itemForm.looking') : t('itemForm.fillIn')}
-            </Button>
+          {(written || look.isPending || (canLook && draft.photos.length > 0 && hasEmpty)) && (
+            <AIButton
+              written={written}
+              isLooking={look.isPending}
+              disabled={upload.isPending}
+              onFillIn={() => look.mutate(draft.photos.map(({ id }) => id))}
+              onReported={() => setWritten(written && { ...written, reported: true })}
+            />
           )}
         </PhotoPicker>
         <ErrorText error={look.error} />
-        <p role="status" className="text-sm empty:-mt-3">
+        <p role="status" className={cn('text-sm', !look.isSuccess && '-mt-3')}>
+          {look.isPending && <span className="sr-only">{t('itemForm.looking')}</span>}
           {look.isSuccess && t('itemForm.filledIn')}
         </p>
       </div>
-      <Field id="title" label={t('itemForm.title')}>
+      <Field id="title" label={t('itemForm.title')} stage={fieldStage('title')}>
         <Input
           id="title"
           required
@@ -208,7 +217,12 @@ function ItemForm({
           onBlur={() => setNamed(draft)}
         />
       </Field>
-      <Field id="description" label={t('itemForm.description')} optional>
+      <Field
+        id="description"
+        label={t('itemForm.description')}
+        optional
+        stage={fieldStage('description')}
+      >
         <Textarea
           id="description"
           maxLength={2000}
@@ -218,7 +232,12 @@ function ItemForm({
           onBlur={() => setNamed(draft)}
         />
       </Field>
-      <Field id="category" label={t('itemForm.category')} hint={categoryHint}>
+      <Field
+        id="category"
+        label={t('itemForm.category')}
+        hint={categoryHint}
+        stage={fieldStage('category_id')}
+      >
         <NativeSelect
           id="category"
           required

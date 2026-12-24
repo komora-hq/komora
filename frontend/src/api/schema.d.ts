@@ -216,26 +216,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/items/suggestion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Suggest Item
-         * @description What the form for an item could say, judging by photos this person uploaded for it.
-         */
-        post: operations["suggest_item"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/communities/{slug}/items": {
         parameters: {
             query?: never;
@@ -349,6 +329,46 @@ export interface paths {
         get: operations["get_photo"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Item
+         * @description What the form for an item could say, judging by photos this person uploaded for it.
+         */
+        post: operations["suggest_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suggestions/{suggestion_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Mistakes
+         * @description Tell the people who run this Komora what is wrong. They read it with komora.reports.
+         */
+        post: operations["report_mistakes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -773,6 +793,7 @@ export interface components {
             /** Booked */
             booked: components["schemas"]["Dates"][];
             kept: components["schemas"]["Kept"] | null;
+            suggestion: components["schemas"]["ItemSuggestion"] | null;
         };
         /** ItemFields */
         ItemFields: {
@@ -797,15 +818,24 @@ export interface components {
              * @default []
              */
             photos: string[];
+            /** Suggestion Id */
+            suggestion_id?: string | null;
         };
         /** ItemSuggestion */
         ItemSuggestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Title */
             title: string;
             /** Description */
             description: string;
             /** Category Id */
             category_id: string;
+            /** Reported */
+            reported: boolean;
         };
         /**
          * Kept
@@ -923,6 +953,16 @@ export interface components {
              */
             created_at: string;
         };
+        /** MistakeReport */
+        MistakeReport: {
+            /** Wrong */
+            wrong: ("title" | "description" | "category_id")[];
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+        };
         /** MyItem */
         MyItem: {
             /**
@@ -981,6 +1021,8 @@ export interface components {
              * @default []
              */
             photos: string[];
+            /** Suggestion Id */
+            suggestion_id?: string | null;
             /** Answers Request */
             answers_request?: string | null;
         };
@@ -1279,6 +1321,7 @@ export type LoanItem = components['schemas']['LoanItem'];
 export type LoanStatus = components['schemas']['LoanStatus'];
 export type Member = components['schemas']['Member'];
 export type Message = components['schemas']['Message'];
+export type MistakeReport = components['schemas']['MistakeReport'];
 export type MyItem = components['schemas']['MyItem'];
 export type NewCommunity = components['schemas']['NewCommunity'];
 export type NewInvite = components['schemas']['NewInvite'];
@@ -2011,66 +2054,6 @@ export interface operations {
             };
         };
     };
-    suggest_item: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PhotosQuestion"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ItemSuggestion"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     search_items: {
         parameters: {
             query?: {
@@ -2576,6 +2559,108 @@ export interface operations {
             };
             /** @description Content Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotosQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSuggestion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_mistakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MistakeReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

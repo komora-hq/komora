@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { photoUrl } from '@/api/client'
 import type { PhotoInfo } from '@/api/schema'
 import { ErrorText } from './ErrorText'
+import { type Stage, Tick, Wheel } from './Stage'
 import { Button, buttonVariants } from './ui/button'
 
 const MAX_PHOTOS = 6
@@ -15,11 +16,14 @@ export function PhotoPicker({
   photos,
   upload,
   onRemove,
+  stageOf,
   children,
 }: {
   photos: PhotoInfo[]
   upload: UseMutationResult<void, Error, File[]>
   onRemove: (photo: PhotoInfo) => void
+  /** How far the AI is with each photo. */
+  stageOf: (photo: PhotoInfo) => Stage
   /** What else can be done with the photos, next to the button that adds them. */
   children?: ReactNode
 }) {
@@ -38,6 +42,17 @@ export function PhotoPicker({
                 alt=""
                 className="size-24 rounded-lg bg-muted object-cover"
               />
+              {stageOf(photo) === 'working' && (
+                <span className="absolute inset-0 grid place-items-center rounded-lg bg-black/50">
+                  <Wheel className="size-9 text-white" />
+                </span>
+              )}
+              {stageOf(photo) === 'done' && (
+                <Tick
+                  label={t('itemForm.photoDone')}
+                  className="absolute -right-2 -bottom-2 size-6 ring-2 ring-background"
+                />
+              )}
               <Button
                 variant="secondary"
                 size="icon-sm"
