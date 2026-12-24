@@ -1,7 +1,8 @@
 """The web server. Run it with: uvicorn komora.main:create_app --factory"""
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from importlib.metadata import version
 
 from fastapi import FastAPI
@@ -9,22 +10,44 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.middleware.sessions import SessionMiddleware
 
+from komora.ai import AI
 from komora.auth.providers import Providers
 from komora.auth.routes import router as auth_router
 from komora.communities.routes import router as communities_router
 from komora.db import Db
 from komora.errors import ApiError, api_error_response
+from komora.items.photos import router as photos_router
+from komora.items.routes import router as items_router
+from komora.items.storage import storage
+from komora.loans.routes import router as loans_router
+from komora.notifications.routes import router as notifications_router
+from komora.requests.routes import router as requests_router
 from komora.settings import Settings
 from komora.web import SafeHeaders, SameSiteOnly, serve_web_app
+from komora.worker import Worker
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> FastAPI:
     settings = settings or Settings()
-    engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+    # Connections are kept, because each new one spends 0.2 s and 66 MB on reading the dictionary.
+    engine = create_async_engine(
+        settings.database_url, pool_pre_ping=True, pool_size=5, max_overflow=0
+    )
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    ai = AI(settings)
+    photos = storage(settings)
+    worker = Worker(sessions, settings, ai, photos)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        await asyncio.to_thread(photos.prepare)
+        work = asyncio.create_task(worker.run()) if run_worker else None
         yield
+        if work:
+            work.cancel()
+            with suppress(asyncio.CancelledError):
+                await work
+        await ai.close()
         await engine.dispose()
 
     app = FastAPI(
@@ -37,7 +60,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         generate_unique_id_function=lambda route: route.name,
     )
     app.state.settings = settings
-    app.state.db = async_sessionmaker(engine, expire_on_commit=False)
+    app.state.db = sessions
+    app.state.ai = ai
+    app.state.photos = photos
+    app.state.worker = worker
     app.state.providers = Providers(settings.oidc_providers)
 
     app.add_middleware(
@@ -54,7 +80,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(ApiError, api_error_response)
 
     app.include_router(auth_router, prefix="/api")
-    app.include_router(communities_router, prefix="/api")
+    for router in (
+        communities_router,
+        items_router,
+        photos_router,
+        loans_router,
+        requests_router,
+        notifications_router,
+    ):
+        app.include_router(router, prefix="/api")
 
     @app.get("/api/health", include_in_schema=False)
     async def health(db: Db) -> dict[str, str]:

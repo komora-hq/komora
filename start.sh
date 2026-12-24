@@ -1,5 +1,6 @@
 #!/bin/sh
-# Starts Komora with Docker. The first run creates .env with random passwords.
+# Starts Komora with Docker, also after changes. The first run creates .env with random passwords.
+# "./start.sh --sample-data" also adds a few people and things to try it out with.
 set -eu
 cd "$(dirname "$0")"
 
@@ -7,6 +8,7 @@ if [ ! -f .env ]; then
   (umask 077 && while IFS= read -r line; do
     case $line in
       *=generate-me) echo "${line%generate-me}$(openssl rand -hex 32)" ;;
+      *=find-out) echo "${line%find-out}$(readlink /etc/localtime | sed -n 's|.*/zoneinfo/||p')" ;;
       *) printf '%s\n' "$line" ;;
     esac
   done < .env.example > .env)
@@ -16,5 +18,10 @@ fi
 docker compose up --build --detach --wait
 
 echo
+if [ "${1-}" = --sample-data ]; then
+  KEYCLOAK_ADMIN_PASSWORD=$(sed -n 's/^KEYCLOAK_ADMIN_PASSWORD=//p' .env)
+  export KEYCLOAK_ADMIN_PASSWORD
+  docker compose exec --env KEYCLOAK_ADMIN_PASSWORD app python -m komora.sample_data
+fi
 echo "Komora is running at $(sed -n 's/^KOMORA_PUBLIC_URL=//p' .env)"
 echo "To stop it: docker compose stop"

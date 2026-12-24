@@ -1,10 +1,21 @@
 import { createBrowserRouter } from 'react-router'
+import { Community } from './pages/Community'
 import { ErrorPage, NotFound } from './pages/ErrorPage'
 import { Home } from './pages/Home'
+import { Item } from './pages/Item'
+import { EditItem, NewItem } from './pages/ItemForm'
 import { Join } from './pages/Join'
 import { Layout, MembersOnly } from './pages/Layout'
+import { Loan } from './pages/Loan'
+import { Loans } from './pages/Loans'
+import { MyThings } from './pages/MyThings'
 import { NewCommunity } from './pages/NewCommunity'
-import { Community } from './pages/Community'
+import { Notifications } from './pages/Notifications'
+import { People } from './pages/People'
+import { Request } from './pages/Request'
+import { NewRequest, Requests } from './pages/Requests'
+import { Settings } from './pages/Settings'
+import { Things } from './pages/Things'
 
 export const router = createBrowserRouter([
   {
@@ -24,7 +35,25 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <Home /> },
               { path: 'new', element: <NewCommunity /> },
-              { path: 'c/:slug', element: <Community /> },
+              {
+                path: 'c/:slug',
+                element: <Community />,
+                children: [
+                  { index: true, element: <Things /> },
+                  { path: 'requests', element: <Requests /> },
+                  { path: 'requests/new', element: <NewRequest /> },
+                  { path: 'people', element: <People /> },
+                ],
+              },
+              { path: 'items', element: <MyThings /> },
+              { path: 'items/new', element: <NewItem /> },
+              { path: 'items/:id', element: <Item /> },
+              { path: 'items/:id/edit', element: <EditItem /> },
+              { path: 'requests/:id', element: <Request /> },
+              { path: 'loans', element: <Loans /> },
+              { path: 'loans/:id', element: <Loan /> },
+              { path: 'notifications', element: <Notifications /> },
+              { path: 'settings', element: <Settings /> },
               { path: '*', element: <NotFound /> },
             ],
           },

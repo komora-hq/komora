@@ -3,18 +3,16 @@
 import base64
 import hashlib
 import secrets
-import socket
-import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
-import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from joserfc import jwt
 from joserfc.jwk import RSAKey
+from server import running
 
 CLIENT_ID = "komora"
 CLIENT_SECRET = "komora-secret"
@@ -25,8 +23,8 @@ OUTSIDE = "http://id.komora.test"
 class FakeProvider:
     """Serves any number of independent providers, one per path: <url>/<name>."""
 
-    def __init__(self, url: str) -> None:
-        self.url = url
+    def __init__(self) -> None:
+        self.url = ""
         self.key = RSAKey.generate_key(2048, {"kid": "test"})
         self._codes: dict[str, tuple[dict[str, str], dict[str, Any]]] = {}
 
@@ -54,8 +52,10 @@ class FakeProvider:
     def app(self) -> FastAPI:
         app = FastAPI()
 
-        @app.get("/{name}/.well-known/openid-configuration")
-        def discovery(name: str) -> dict[str, Any]:
+        @app.get("/{name}/.well-known/openid-configuration", response_model=None)
+        def discovery(name: str) -> dict[str, Any] | Response:
+            if name == "broken":
+                return Response("<h1>Back soon</h1>", media_type="text/html")
             inside = f"{self.url}/{name}"
             issuer = f"{OUTSIDE}/{name}" if name == "docker" else inside
             return {
@@ -96,13 +96,7 @@ class FakeProvider:
 
 @contextmanager
 def running_provider() -> Iterator[FakeProvider]:
-    listener = socket.create_server(("127.0.0.1", 0))
-    provider = FakeProvider(f"http://127.0.0.1:{listener.getsockname()[1]}")
-    server = uvicorn.Server(uvicorn.Config(provider.app(), log_level="warning"))
-    thread = threading.Thread(target=server.run, args=([listener],))
-    thread.start()
-    try:
+    provider = FakeProvider()
+    with running(provider.app()) as url:
+        provider.url = url
         yield provider
-    finally:
-        server.should_exit = True
-        thread.join()

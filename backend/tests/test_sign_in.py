@@ -14,7 +14,8 @@ type NewBrowser = Callable[[], Browser]
 async def test_visitor_sees_how_to_sign_in(browser: Browser) -> None:
     session = (await browser.http.get("/api/session")).json()
     assert session["user"] is None
-    assert session["providers"][0] == {"id": "keycloak", "name": "Keycloak"}
+    keycloak = {"id": "keycloak", "name": "Keycloak", "registration": True}
+    assert session["providers"][0] == keycloak and not session["providers"][1]["registration"]
 
 
 async def test_first_sign_in_creates_an_account_and_returns_to_the_page(browser: Browser) -> None:
@@ -22,6 +23,14 @@ async def test_first_sign_in_creates_an_account_and_returns_to_the_page(browser:
     assert response.headers["location"] == f"{SITE}/join/abc?x=1"
     user = await browser.user()
     assert user and user["name"] == "Olena" and user["email"] == "olena@example.org"
+
+
+async def test_new_people_go_straight_to_registration(browser: Browser) -> None:
+    pages = [
+        (await browser.http.get(f"/api/auth/login/keycloak{query}")).headers["location"]
+        for query in ("", "?new=true")
+    ]
+    assert ["prompt=create" in page for page in pages] == [False, True]
 
 
 async def test_session_cookie_is_kept_from_scripts_and_only_its_hash_is_stored(
@@ -75,7 +84,7 @@ async def test_provider_with_one_address_for_browsers_and_another_for_the_server
     assert await browser.user()
 
 
-@pytest.mark.parametrize("broken", ["offline", "mistyped"])
+@pytest.mark.parametrize("broken", ["offline", "mistyped", "broken"])
 async def test_provider_that_does_not_work_sends_people_back(browser: Browser, broken: str) -> None:
     response = await browser.http.get(f"/api/auth/login/{broken}?return_to=/c/a?b=1")
     assert response.headers["location"] == f"{SITE}/c/a?b=1&signin=failed"
@@ -140,6 +149,36 @@ async def test_sign_out_ends_the_session_and_names_the_providers_page(browser: B
     assert response.json()["redirect_to"].startswith(f"{browser.provider.url}/keycloak/logout?")
     browser.http.cookies.set("komora_session", cookie)  # Someone kept a copy.
     assert await browser.user() is None
+
+
+@pytest.mark.parametrize("broken", ["offline", "broken", "removed"])
+async def test_sign_out_works_when_the_provider_does_not(
+    browser: Browser, db: AsyncSession, broken: str
+) -> None:
+    await browser.sign_in("Olena")
+    await db.execute(text("UPDATE login_sessions SET provider = :name"), {"name": broken})
+    await db.commit()
+    assert (await browser.http.post("/api/auth/logout")).json() == {"redirect_to": None}
+    assert await db.scalar(select(func.count()).select_from(LoginSession)) == 0
+
+
+async def test_language_and_emails(browser: Browser, db: AsyncSession) -> None:
+    await browser.sign_in("Olena", email="olena@example.org", email_verified=True)
+    user = await browser.user()
+    assert user and user["emails"] == "work" and user["email_loans"] and user["email_requests"]
+
+    page = (await browser.http.get("/api/auth/login/keycloak?lang=uk")).headers["location"]
+    details = {"sub": "id-of-Olena", "name": "Olena"}
+    await browser.http.get(browser.provider.approve(page, details))
+    assert await db.scalar(select(User.language)) == "uk"
+    await browser.http.patch("/api/me", json={"language": "en"})
+    assert (await browser.http.patch("/api/me", json={"language": "xx"})).status_code == 422
+    db.expire_all()
+    assert await db.scalar(select(User.language)) == "en"
+
+
+async def test_preferences_need_a_session(browser: Browser) -> None:
+    assert (await browser.http.patch("/api/me", json={"language": "uk"})).status_code == 401
 
 
 async def test_old_session_stops_working(browser: Browser, db: AsyncSession) -> None:

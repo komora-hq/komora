@@ -1,36 +1,57 @@
 """Signing in and out."""
 
 import logging
-from typing import Annotated, Any
+from typing import Any, Literal
 from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx2
 from authlib.integrations.starlette_client import OAuthError
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 
 from komora.auth.accounts import Profile, account_for
 from komora.auth.providers import Providers
-from komora.auth.sessions import COOKIE, MaybeSession, open_session
+from komora.auth.sessions import COOKIE, CurrentUser, MaybeSession, open_session
 from komora.db import Db
+from komora.errors import Problem
+from komora.fields import Language
+from komora.models import User
 from komora.settings import Settings
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["auth"])
 
+_PROVIDER_FAULTS = (OAuthError, httpx2.HTTPError, ValueError)
+"""What we can get from a provider that is down, set up wrongly, or answers with an error page."""
+
 
 class SignInOption(BaseModel):
     id: str
     name: str
+    registration: bool
+    """Whether new people can create an account there."""
 
 
 class Person(BaseModel):
     id: UUID
     name: str
     email: str | None
+    emails: Literal["work", "address_unconfirmed", "not_set_up"]
+    """Whether Komora can write to this person."""
+    email_loans: bool
+    email_requests: bool
+
+
+class Preferences(BaseModel):
+    """What to change. Everything left out stays as it is."""
+
+    language: Language | None = None
+    """For emails."""
+    email_loans: bool | None = None
+    email_requests: bool | None = None
 
 
 class SessionInfo(BaseModel):
@@ -47,10 +68,35 @@ class SignedOut(BaseModel):
 @router.get("/session")
 async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
     """Who is signed in, and how they could sign in."""
-    user = session.user if session else None
     return SessionInfo(
-        user=Person(id=user.id, name=user.name, email=user.email) if user else None,
-        providers=[SignInOption(id=p.id, name=p.name) for p in request.app.state.providers],
+        user=_person(session.user, request.app.state.settings) if session else None,
+        providers=[
+            SignInOption(id=p.id, name=p.name, registration=p.registration)
+            for p in request.app.state.providers
+        ],
+    )
+
+
+@router.patch("/me", responses={401: {"model": Problem}})
+async def change_preferences(
+    request: Request, body: Preferences, user: CurrentUser, db: Db
+) -> Person:
+    for name, value in body.model_dump(exclude_none=True).items():
+        setattr(user, name, value)
+    await db.commit()
+    return _person(user, request.app.state.settings)
+
+
+def _person(user: User, settings: Settings) -> Person:
+    return Person(
+        id=user.id,
+        name=user.name,
+        email=user.email,
+        emails="not_set_up"
+        if not settings.smtp_host
+        else ("work" if user.can_email else "address_unconfirmed"),
+        email_loans=user.email_loans,
+        email_requests=user.email_requests,
     )
 
 
@@ -59,20 +105,25 @@ async def login(
     request: Request,
     provider_id: str,
     return_to: str = "/",
-    lang: Annotated[str | None, Query(pattern="^(en|uk)$")] = None,
+    lang: Language | None = None,
+    new: bool = False,
 ) -> Response:
+    """Send someone to the identity provider, or to its registration page if they are new."""
     settings: Settings = request.app.state.settings
     providers: Providers = request.app.state.providers
     _, client = providers.get(provider_id)
     # Always a page of this site: the address is put after public_url when we come back.
     return_to = return_to if return_to.startswith("/") else "/"
     request.session["return_to"] = return_to
+    request.session["lang"] = lang
     extra: dict[str, Any] = {"ui_locales": lang} if lang else {}
+    if new:
+        extra["prompt"] = "create"
     try:
         return await client.authorize_redirect(
             request, f"{settings.public_url}/api/auth/callback/{provider_id}", **extra
         )
-    except OAuthError, httpx2.HTTPError:
+    except _PROVIDER_FAULTS:
         log.exception("Identity provider %r is unreachable or set up wrongly", provider_id)
         return _sign_in_failed(settings, return_to)
 
@@ -83,11 +134,12 @@ async def callback(request: Request, provider_id: str, db: Db, session: MaybeSes
     providers: Providers = request.app.state.providers
     provider, client = providers.get(provider_id)
     return_to = request.session.get("return_to", "/")
+    lang = request.session.get("lang")
     try:
         # Checks state, nonce, PKCE and the ID token's signature, issuer, audience and age.
         token = await client.authorize_access_token(request)
         profile = Profile.from_claims(token["userinfo"], provider)
-    except (OAuthError, httpx2.HTTPError, KeyError) as error:
+    except (*_PROVIDER_FAULTS, KeyError) as error:
         log.warning("Sign-in with %r failed: %r", provider_id, error)
         request.session.clear()
         return _sign_in_failed(settings, return_to)
@@ -101,6 +153,7 @@ async def callback(request: Request, provider_id: str, db: Db, session: MaybeSes
         session = None
         user = await account_for(db, profile)
 
+    user.language = lang or user.language
     response = RedirectResponse(settings.public_url + return_to, 303)
     if session:
         await db.delete(session)
@@ -121,9 +174,9 @@ async def logout(request: Request, response: Response, db: Db, session: MaybeSes
     response.delete_cookie(COOKIE, httponly=True, secure=settings.https, samesite="lax")
     if session is None:
         return SignedOut(redirect_to=None)
-    redirect_to = await _provider_logout_url(request, session.provider, session.id_token)
     await db.delete(session)
-    await db.commit()
+    await db.commit()  # First, so that a fault at the provider cannot keep someone signed in.
+    redirect_to = await _provider_logout_url(request, session.provider, session.id_token)
     return SignedOut(redirect_to=redirect_to)
 
 
@@ -135,7 +188,7 @@ async def _provider_logout_url(request: Request, provider_id: str, id_token: str
     provider, client = providers.get(provider_id)
     try:
         metadata = await client.load_server_metadata()
-    except OAuthError, httpx2.HTTPError:
+    except _PROVIDER_FAULTS:
         log.exception("Identity provider %r is unreachable or set up wrongly", provider_id)
         return None
     endpoint = metadata.get("end_session_endpoint")

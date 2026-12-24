@@ -1,16 +1,28 @@
 {
   "name": "Komora",
   "tagline": "Share things with the people around you",
-  "picture": { "tag": "back on Sunday" },
+  "picture": {
+    "tag": "back on Sunday"
+  },
   "signIn": {
     "intro": "Sign in to open your communities, or to start one for your building, office or club.",
     "with": "Sign in with {{provider}}",
+    "new": "Create an account",
     "failed": "Signing in didn't work. Please try again."
+  },
+  "nav": {
+    "label": "Main menu",
+    "communities": "Communities",
+    "loans": "Loans",
+    "items": "My things",
+    "notifications": "Notifications",
+    "new": "{{count}} new"
   },
   "account": {
     "menu": "Your account",
     "language": "Language",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "settings": "Settings"
   },
   "home": {
     "title": "Your communities",
@@ -27,11 +39,15 @@
   "community": {
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",
-    "peopleTitle": "People",
     "you": "you",
-    "since": "Here since {{date}}"
+    "since": "Here since {{date}}",
+    "peopleTab": "People"
   },
-  "roles": { "owner": "Owner", "admin": "Admin", "member": "Member" },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member"
+  },
   "invites": {
     "title": "Invite people",
     "intro": "Anyone who has the link can join, so only send it to people you want here.",
@@ -51,8 +67,7 @@
     "joined_other": "{{count}} people joined",
     "turnOff": "Turn off",
     "confirmTitle": "Turn off this link?",
-    "confirmText": "Nobody else will be able to join with it. People who already joined stay.",
-    "cancel": "Cancel"
+    "confirmText": "Nobody else will be able to join with it. People who already joined stay."
   },
   "join": {
     "invited": "You're invited to join",
@@ -61,6 +76,175 @@
     "signedInAs": "You're signed in as {{name}}.",
     "already": "You're already here.",
     "open": "Open community"
+  },
+  "things": {
+    "tab": "Things",
+    "add": "Add a thing",
+    "search": "Search things",
+    "example": "ladder, drill, tent…",
+    "categories": "Categories",
+    "count_one": "{{count}} thing",
+    "count_other": "{{count}} things",
+    "misspelt": "Nothing has exactly these words. Is it one of these?",
+    "similar": "Similar things",
+    "nothing": "Nobody has added this yet.",
+    "askCommunity": "Ask the community",
+    "more": "Show more",
+    "back": "back {{date}}",
+    "out": "lent out",
+    "emptyTitle": "The shelves are still empty",
+    "emptyText": "Add something you're happy to lend: a ladder, a drill, a tent.",
+    "invite": "Invite people"
+  },
+  "item": {
+    "photo": "Photo {{number}} of {{title}}",
+    "free": "Free now",
+    "outUntil": "Lent out until {{date}}",
+    "late": "Lent out. It should have been back already",
+    "shares": "shares this",
+    "yours": "yours",
+    "private": "Only you see it",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete this thing?",
+    "deleteText": "It disappears from every community. Past loans stay in the lists.",
+    "loans": "Loans of this thing",
+    "borrow": "Borrow it",
+    "pickDays": "Choose the first and the last day. Crossed-out days are taken.",
+    "message": "Message",
+    "messageExample": "What you need it for, and when you could pick it up",
+    "ask": "Ask to borrow",
+    "askFor": "Ask for {{days}}",
+    "keptForYou": "It's kept for you until {{date}}, because you asked for it.",
+    "keptForOther": "It's kept until {{date}} for someone who asked for it first. After that you can borrow it too."
+  },
+  "days": {
+    "today": "Today",
+    "taken": "taken",
+    "chosen": "chosen"
+  },
+  "itemForm": {
+    "new": "Add a thing",
+    "edit": "Edit this thing",
+    "forRequest": "{{name}} is looking for: {{title}}. We'll say that you have it.",
+    "photos": "Photos",
+    "addPhotos": "Add photos",
+    "removePhoto": "Remove photo {{number}}",
+    "photosHint": "Up to {{max}}. We remove hidden details, such as where they were taken.",
+    "uploading": "Uploading…",
+    "title": "Name",
+    "titleExample": "Ladder, 5 m",
+    "category": "Category",
+    "choose": "Choose",
+    "suggesting": "Looking for one that fits…",
+    "suggested": "Suggested. Change it if it's wrong.",
+    "description": "Description",
+    "descriptionExample": "Size, condition, anything to watch out for",
+    "otherNames": "Also called",
+    "otherNamesHint": "Helps people find it, for example in another language.",
+    "shareIn": "Share in",
+    "nobody": "Until you choose a community, only you see it.",
+    "add": "Add",
+    "save": "Save"
+  },
+  "myThings": {
+    "title": "My things",
+    "empty": "What could your neighbours borrow from you? A ladder, a drill, a tent: add it once and share it in any of your communities."
+  },
+  "requests": {
+    "tab": "Requests",
+    "ask": "Ask for something",
+    "empty": "Nobody is looking for anything right now.",
+    "until": "needed until {{date}}",
+    "offers_one": "{{count}} offer",
+    "offers_other": "{{count}} offers",
+    "newTitle": "What do you need?",
+    "newIntro": "Everyone in {{community}} gets a notification. When someone adds it, you'll know at once.",
+    "what": "Name it in a few words",
+    "whatExample": "Projector",
+    "details": "Details",
+    "detailsExample": "For a film evening on Saturday or Sunday",
+    "neededUntil": "Needed until",
+    "neededUntilHint": "The request closes after this day.",
+    "send": "Ask everyone"
+  },
+  "request": {
+    "looking": "is looking for this",
+    "yours": "You're looking for this",
+    "closed": "This request is closed.",
+    "haveOne": "Do you have one?",
+    "add": "Add it",
+    "choose": "or choose one of your things",
+    "offer": "Offer it",
+    "offers": "Offers",
+    "noOffers": "Nothing yet. We'll tell you as soon as there is something.",
+    "mightFit": "It might fit",
+    "offered": "Offered to you",
+    "kept": "Kept for you until {{date}}",
+    "close": "Close request",
+    "closeTitle": "Close this request?",
+    "closeText": "People won't see it in the list any more."
+  },
+  "loans": {
+    "title": "Loans",
+    "empty": "When you borrow something, or someone asks for one of your things, it shows up here.",
+    "waiting": "Waiting for your answer",
+    "current": "Now and next",
+    "past": "Finished",
+    "youLend": "You lend it to {{name}}",
+    "youBorrow": "You borrow it from {{name}}",
+    "status": {
+      "requested": "Waiting for an answer",
+      "accepted": "Agreed",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "returned": "Returned",
+      "expired": "No answer",
+      "late": "Late"
+    }
+  },
+  "loan": {
+    "asked": "{{name}} would like to borrow it.",
+    "alsoAsked_one": "{{count}} more person asked for some of these days. If you accept, they get a no.",
+    "alsoAsked_other": "{{count}} more people asked for some of these days. If you accept, they get a no.",
+    "waiting": "You asked for it. As soon as there is an answer, we'll tell you.",
+    "agreed": "It's agreed. Use the messages below to arrange how to hand it over.",
+    "markWhenBack": "When it's back with you, mark it as returned.",
+    "late": "It was due back on {{date}}.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "declineTitle": "Decline?",
+    "declineText": "{{name}} gets a notification. If you like, write why in a message first.",
+    "cancel": "Cancel the loan",
+    "takeBack": "Take back your request",
+    "cancelTitle": "Cancel it?",
+    "cancelText": "{{name}} gets a notification, and the days become free again.",
+    "keep": "Keep it",
+    "returned": "Mark as returned",
+    "messages": "Messages",
+    "noMessages": "No messages yet.",
+    "you": "You",
+    "write": "Write a message",
+    "send": "Send"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Nothing yet. You'll see it here when someone asks for one of your things, answers you or needs something.",
+    "markRead": "Mark all as read",
+    "unread": "New"
+  },
+  "settings": {
+    "title": "Settings",
+    "emails": "Emails",
+    "loans": "Loans: requests, answers, messages and reminders",
+    "requests": "Requests: when someone is looking for something, once a day at most",
+    "notSetUp": "This Komora has no mail server, so it only tells you things here.",
+    "unconfirmed": "Your address {{email}} hasn't been confirmed, so we don't write to it. Confirm it with the service you sign in with, then sign in again.",
+    "sentTo": "Sent to {{email}} when you haven't seen the notification here."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "optional": "optional"
   },
   "errors": {
     "title": "Something went wrong",
@@ -71,6 +255,15 @@
     "not_found": "This page doesn't exist, or it belongs to a community you're not in.",
     "invite_invalid": "This invite link no longer works. Ask the person who sent it for a new one.",
     "cross_site": "Open Komora at its usual address and try again.",
-    "unexpected": "Check your connection and try again."
+    "unexpected": "Check your connection and try again.",
+    "photo_too_big": "This photo is too large. The limit is 25 MB.",
+    "photo_unreadable": "This file can't be read as a photo. Try JPEG, PNG, WebP or HEIC.",
+    "too_many_photos": "You've uploaded many photos without saving. Try again tomorrow.",
+    "on_loan": "It's lent out or promised to someone. Finish or cancel that loan first.",
+    "dates_passed": "These days have already passed.",
+    "dates_taken": "Someone else has it on some of these days.",
+    "already_asked": "You've already asked for some of these days.",
+    "kept": "It's kept for someone who asked for it first.",
+    "already_decided": "This has already been decided. Reload the page to see how."
   }
 }

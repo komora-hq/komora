@@ -9,5 +9,6 @@ export default defineConfig({
     channel: 'chrome',
     locale: 'en-GB',
     trace: 'retain-on-failure',
+    actionTimeout: 10_000,
   },
 })

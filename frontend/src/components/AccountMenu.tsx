@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
-import { LogOutIcon } from 'lucide-react'
+import { LogOutIcon, SettingsIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { api } from '@/api/client'
 import type { Person } from '@/api/schema'
 import { type Language, languages, setLanguage } from '@/i18n'
@@ -24,6 +25,7 @@ export function AccountMenu({ user }: { user: Person }) {
     // The identity provider signs the person out as well, then sends them back here.
     onSuccess: ({ redirect_to }) => window.location.assign(redirect_to ?? '/'),
   })
+  const saveLanguage = useMutation({ mutationFn: api.changePreferences }) // For emails.
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -40,7 +42,10 @@ export function AccountMenu({ user }: { user: Person }) {
           <DropdownMenuLabel>{t('account.language')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={i18n.language}
-            onValueChange={(value: Language) => setLanguage(value)}
+            onValueChange={(language: Language) => {
+              setLanguage(language)
+              saveLanguage.mutate({ language })
+            }}
           >
             {Object.entries(languages).map(([code, name]) => (
               <DropdownMenuRadioItem key={code} value={code} lang={code}>
@@ -50,6 +55,10 @@ export function AccountMenu({ user }: { user: Person }) {
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link to="/settings" />}>
+          <SettingsIcon />
+          {t('account.settings')}
+        </DropdownMenuItem>
         <DropdownMenuItem closeOnClick={false} onClick={() => signOut.mutate()}>
           <LogOutIcon />
           {t('account.signOut')}

@@ -21,6 +21,7 @@ class Profile:
     name: str
     email: str | None
     email_verified: bool
+    can_email: bool
 
     @classmethod
     def from_claims(cls, claims: Mapping[str, Any], provider: OIDCProvider) -> Profile:
@@ -35,6 +36,8 @@ class Profile:
             email_verified=bool(
                 provider.trust_email and email and claims.get("email_verified") is True
             ),
+            # Some providers only have real addresses, and so never say whether one is verified.
+            can_email=bool(email and claims.get("email_verified", provider.trust_email) is True),
         )
 
 
@@ -63,6 +66,7 @@ async def account_for(db: AsyncSession, profile: Profile) -> User:
     if not address_is_taken and not would_lose_proof:
         user.email = profile.email
         user.email_verified = profile.email_verified
+        user.can_email = profile.can_email
 
     await db.flush()
     return user

@@ -116,20 +116,25 @@ async def list_communities(user: CurrentUser, db: Db) -> list[CommunityInfo]:
 
 @router.post("/communities", status_code=201)
 async def create_community(body: NewCommunity, user: CurrentUser, db: Db) -> CommunityInfo:
-    base = slug = slugify(body.name)
-    while True:
-        community_id = await db.scalar(
-            insert(Community)
-            .values(slug=slug, name=body.name)
-            .on_conflict_do_nothing(index_elements=[Community.slug])
-            .returning(Community.id)
-        )
-        if community_id:
-            break
-        slug = f"{base}-{secrets.token_hex(2)}"
-    db.add(Membership(community_id=community_id, user_id=user.id, role=Role.OWNER))
+    community = await add_community(db, body.name, user)
     await db.commit()
-    return CommunityInfo(slug=slug, name=body.name, role=Role.OWNER, member_count=1)
+    return CommunityInfo(slug=community.slug, name=community.name, role=Role.OWNER, member_count=1)
+
+
+async def add_community(db: AsyncSession, name: str, owner: User) -> Community:
+    """Its address is made from its name, with something random at the end if that is taken."""
+    base = slug = slugify(name)
+    community: Community | None = None
+    while not community:
+        community = await db.scalar(
+            insert(Community)
+            .values(slug=slug, name=name)
+            .on_conflict_do_nothing(index_elements=[Community.slug])
+            .returning(Community)
+        )
+        slug = f"{base}-{secrets.token_hex(2)}"
+    db.add(Membership(community_id=community.id, user_id=owner.id, role=Role.OWNER))
+    return community
 
 
 @router.get("/communities/{slug}")

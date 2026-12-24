@@ -7,7 +7,8 @@ import { buttonVariants } from './ui/button'
 export function ButtonLink({
   variant,
   size,
+  className,
   ...props
-}: LinkProps & VariantProps<typeof buttonVariants>) {
-  return <Link {...props} className={cn(buttonVariants({ variant, size }))} />
+}: LinkProps & { className?: string } & VariantProps<typeof buttonVariants>) {
+  return <Link {...props} className={cn(buttonVariants({ variant, size }), className)} />
 }

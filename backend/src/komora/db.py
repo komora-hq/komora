@@ -12,5 +12,8 @@ async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-Db = Annotated[AsyncSession, Depends(get_db)]
-"""A database session. Handlers that change something must commit."""
+Db = Annotated[AsyncSession, Depends(get_db, scope="function")]
+"""A database session. Handlers that change something must commit.
+
+It ends before the response is sent, so that a slow phone does not keep a connection busy.
+"""

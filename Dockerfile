@@ -20,7 +20,8 @@ WORKDIR /app
 COPY --from=server /app/.venv ./.venv
 COPY --from=server /app/pyproject.toml ./
 COPY --from=web /web/dist ./web
-ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 KOMORA_WEB_DIR=/app/web
+ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 KOMORA_WEB_DIR=/app/web KOMORA_PHOTO_DIR=/photos
+RUN install --directory --owner=nobody --group=nogroup /photos
 USER nobody
 EXPOSE 8000
 HEALTHCHECK --start-period=60s --start-interval=1s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]

@@ -13,12 +13,38 @@ services:
       KOMORA_SECRET_KEY: ${KOMORA_SECRET_KEY}
       KOMORA_OIDC_PROVIDERS: ${KOMORA_OIDC_PROVIDERS}
       KOMORA_SESSION_DAYS: ${KOMORA_SESSION_DAYS}
+      # Taken from .env if they are there. See .env.example.
+      KOMORA_TIME_ZONE:
+      KOMORA_S3_ENDPOINT:
+      KOMORA_S3_BUCKET:
+      KOMORA_S3_ACCESS_KEY:
+      KOMORA_S3_SECRET_KEY:
+      KOMORA_S3_REGION:
+      KOMORA_SMTP_HOST:
+      KOMORA_SMTP_PORT:
+      KOMORA_SMTP_TLS:
+      KOMORA_SMTP_USER:
+      KOMORA_SMTP_PASSWORD:
+      KOMORA_SMTP_FROM:
+      KOMORA_AI_URL:
+      KOMORA_AI_KEY:
+      KOMORA_AI_TEXT_MODEL:
+      KOMORA_AI_TEXT_OPTIONS:
+      KOMORA_AI_SEARCH_MODEL:
+      KOMORA_AI_SEARCH_PREFIX:
+      KOMORA_AI_SEARCH_CUTOFF:
+      KOMORA_AI_REQUEST_CUTOFF:
+    volumes: ["photos:/photos"]
+    # Lets the app use an AI service that runs on this computer.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       db: { condition: service_healthy }
       keycloak: { condition: service_healthy, required: false }
+      minio: { condition: service_healthy, required: false }
 
   db:
-    image: pgvector/pgvector:0.8.7-pg18-trixie
+    build: docker/postgres
+    image: komora-db
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -28,7 +54,7 @@ services:
       - db:/var/lib/postgresql
       - ./docker/create-databases.sh:/docker-entrypoint-initdb.d/create-databases.sh:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       start_period: 60s
       start_interval: 1s
 
@@ -55,6 +81,14 @@ services:
       # Filled in to docker/realm.json, which is only read on the first start.
       KOMORA_PUBLIC_URL: ${KOMORA_PUBLIC_URL}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      KOMORA_SMTP_HOST:
+      KOMORA_SMTP_PORT:
+      KOMORA_SMTP_TLS:
+      KOMORA_SMTP_USER:
+      KOMORA_SMTP_PASSWORD:
+      KOMORA_SMTP_FROM:
+      HAS_SMTP: ${KOMORA_SMTP_HOST:+true}
+      HAS_SMTP_USER: ${KOMORA_SMTP_USER:+true}
     volumes: ["./docker/realm.json:/opt/keycloak/data/import/komora.json:ro"]
     depends_on:
       db: { condition: service_healthy }
@@ -64,5 +98,22 @@ services:
       start_period: 180s
       start_interval: 2s
 
+  # Only runs while COMPOSE_PROFILES in .env has "minio" in it. Komora is the only one to use it.
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    profiles: [minio]
+    restart: unless-stopped
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${KOMORA_S3_ACCESS_KEY:-}
+      MINIO_ROOT_PASSWORD: ${KOMORA_S3_SECRET_KEY:-}
+    volumes: ["minio:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:9000/minio/health/live"]
+      start_period: 60s
+      start_interval: 1s
+
 volumes:
   db:
+  photos:
+  minio:

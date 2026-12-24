@@ -1,11 +1,26 @@
 """Database tables."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
-from typing import ClassVar
+from typing import Any, ClassVar
 from uuid import UUID, uuid7
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, MetaData, UniqueConstraint, func, text
+from pgvector import HalfVector
+from pgvector.sqlalchemy import HALFVEC
+from sqlalchemy import (
+    CheckConstraint,
+    Computed,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    MetaData,
+    UniqueConstraint,
+    func,
+    text,
+    true,
+)
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, ExcludeConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -22,6 +37,17 @@ class Base(DeclarativeBase):
     type_annotation_map: ClassVar = {datetime: DateTime(timezone=True)}
 
 
+def _enum(kind: type[StrEnum], name: str) -> Enum:
+    """Stored as text with a check, so that adding a value later is a small change."""
+    return Enum(
+        kind,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        values_callable=lambda members: [member.value for member in members],
+    )
+
+
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
@@ -34,6 +60,12 @@ class User(Base):
     email: Mapped[str | None]
     email_verified: Mapped[bool] = mapped_column(default=False)
     """True only if a provider we trust has checked the address."""
+    can_email: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
+    """The provider says the address is theirs, so writing to it will not bother a stranger."""
+    language: Mapped[str] = mapped_column(server_default="en", default="en")
+    """For emails. The web app follows each browser."""
+    email_loans: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    email_requests: Mapped[bool] = mapped_column(server_default=true(), default=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -124,3 +156,255 @@ class Invite(Base):
     joined_count: Mapped[int] = mapped_column(server_default=text("0"), default=0)
 
     community: Mapped[Community] = relationship()
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    names: Mapped[dict[str, str]] = mapped_column(JSONB)
+    """One name per language."""
+    examples: Mapped[str]
+    """Helps the AI service choose. People do not see it."""
+    position: Mapped[int]
+
+
+# PostgreSQL knows ʼ as a letter, but splits words at the other apostrophes people type.
+_WORDS = """
+    setweight(to_tsvector('ukrainian', translate(title, '''’`', 'ʼʼʼ')), 'A')
+    || setweight(to_tsvector('simple', translate(title, '''’`', 'ʼʼʼ')), 'A')
+    || setweight(to_tsvector('ukrainian', translate(other_names, '''’`', 'ʼʼʼ')), 'B')
+    || setweight(to_tsvector('simple', translate(other_names, '''’`', 'ʼʼʼ')), 'B')
+    || setweight(to_tsvector('ukrainian', translate(description, '''’`', 'ʼʼʼ')), 'C')
+"""
+
+
+class Item(Base):
+    """A thing that someone lends. It belongs to a person, not to a community."""
+
+    __tablename__ = "items"
+    __table_args__ = (Index("ix_items_words", "words", postgresql_using="gin"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
+    title: Mapped[str]
+    description: Mapped[str] = mapped_column(server_default="", default="")
+    other_names: Mapped[str] = mapped_column(server_default="", default="")
+    """What else people call it. The AI service fills this in when the owner leaves it empty."""
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    deleted_at: Mapped[datetime | None]
+    """Set instead of deleting the row, because past loans still need the title."""
+
+    words: Mapped[Any] = mapped_column(TSVECTOR, Computed(_WORDS, persisted=True), deferred=True)
+    uses: Mapped[str | None] = mapped_column(deferred=True)
+    """What people need it for, written by the AI service. Empty until it has been asked."""
+    meaning: Mapped[HalfVector | None] = mapped_column(HALFVEC(), deferred=True)
+    """The search model's vector. The column has no fixed size, so that the model can change."""
+    meaning_model: Mapped[str | None] = mapped_column(deferred=True)
+
+    owner: Mapped[User] = relationship()
+    photos: Mapped[list[Photo]] = relationship(order_by="Photo.position", viewonly=True)
+
+
+class Share(Base):
+    """An item that is offered in a community. Its owner can share it in several."""
+
+    __tablename__ = "shares"
+
+    item_id: Mapped[UUID] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"), primary_key=True
+    )
+    community_id: Mapped[UUID] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    shared_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    compared_at: Mapped[datetime | None]
+    """When it was compared with the community's open requests. Empty means it still has to be."""
+
+    community: Mapped[Community] = relationship()
+
+
+class Photo(Base):
+    """The files are kept in the photo folder, named after the id."""
+
+    __tablename__ = "photos"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"), index=True
+    )
+    """Empty while someone is still filling in the form."""
+    position: Mapped[int] = mapped_column(server_default=text("0"), default=0)
+    width: Mapped[int]
+    height: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class LoanStatus(StrEnum):
+    REQUESTED = "requested"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"
+    RETURNED = "returned"
+    EXPIRED = "expired"
+    """Nobody answered before the last day was over."""
+
+
+def _days() -> Any:
+    return func.daterange(text("starts_on"), text("ends_on"), text("'[]'"))
+
+
+class Loan(Base):
+    __tablename__ = "loans"
+    __table_args__ = (
+        CheckConstraint("starts_on <= ends_on", name="dates"),
+        # The database itself makes sure that an item is never lent to two people at once.
+        ExcludeConstraint(
+            ("item_id", "="),
+            (_days(), "&&"),
+            name="ex_loans_booked_twice",
+            where=text("status = 'accepted'"),
+        ),
+        # Pressing the button twice must not ask twice.
+        ExcludeConstraint(
+            ("item_id", "="),
+            ("borrower_id", "="),
+            (_days(), "&&"),
+            name="ex_loans_asked_twice",
+            where=text("status IN ('requested', 'accepted')"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    item_id: Mapped[UUID] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"), index=True)
+    borrower_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    starts_on: Mapped[date]
+    ends_on: Mapped[date]
+    """The last day of the loan."""
+    status: Mapped[LoanStatus] = mapped_column(
+        _enum(LoanStatus, "status"), default=LoanStatus.REQUESTED
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None]
+    """When it was declined, cancelled or returned, or expired."""
+
+    item: Mapped[Item] = relationship()
+    borrower: Mapped[User] = relationship()
+
+
+class LoanMessage(Base):
+    __tablename__ = "loan_messages"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    loan_id: Mapped[UUID] = mapped_column(ForeignKey("loans.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    text: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ItemRequest(Base):
+    """Something a community does not have yet, and someone needs."""
+
+    __tablename__ = "requests"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    community_id: Mapped[UUID] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    title: Mapped[str]
+    details: Mapped[str] = mapped_column(server_default="", default="")
+    needed_until: Mapped[date | None]
+    """After this day the request closes by itself."""
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    closed_at: Mapped[datetime | None]
+
+    author: Mapped[User] = relationship()
+    community: Mapped[Community] = relationship()
+
+
+class Offer(Base):
+    """An item that may answer a request: its owner said so, or Komora noticed."""
+
+    __tablename__ = "offers"
+
+    request_id: Mapped[UUID] = mapped_column(
+        ForeignKey("requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    item_id: Mapped[UUID] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    by_owner: Mapped[bool]
+    kept_until: Mapped[date | None]
+    """Through this day, only the person who made the request can ask to borrow the item."""
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    request: Mapped[ItemRequest] = relationship()
+
+
+class NotificationKind(StrEnum):
+    LOAN_REQUESTED = "loan_requested"
+    LOAN_ACCEPTED = "loan_accepted"
+    LOAN_DECLINED = "loan_declined"
+    LOAN_TAKEN = "loan_taken"
+    LOAN_CANCELLED = "loan_cancelled"
+    LOAN_MESSAGE = "loan_message"
+    LOAN_DUE = "loan_due"
+    LOAN_OVERDUE = "loan_overdue"
+    REQUEST_NEW = "request_new"
+    REQUEST_OFFERED = "request_offered"
+    REQUEST_MATCHED = "request_matched"
+
+
+class Notification(Base):
+    """The text is written when someone reads it, in their language."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (
+        Index("ix_notifications_user_id_created_at", "user_id", "created_at"),
+        # Several messages in a row are one notification until it is read.
+        Index(
+            "uq_notifications_unread_message",
+            "user_id",
+            "loan_id",
+            unique=True,
+            postgresql_where=text("kind = 'loan_message' AND read_at IS NULL"),
+        ),
+        # A reminder is only sent once, whoever sends it.
+        Index(
+            "uq_notifications_reminder",
+            "user_id",
+            "loan_id",
+            "kind",
+            unique=True,
+            postgresql_where=text("kind IN ('loan_due', 'loan_overdue')"),
+        ),
+        Index(
+            "ix_notifications_to_email",
+            "id",
+            postgresql_where=text("emailed_at IS NULL AND read_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[NotificationKind] = mapped_column(_enum(NotificationKind, "kind"))
+    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    """Who caused it."""
+    loan_id: Mapped[UUID | None] = mapped_column(ForeignKey("loans.id", ondelete="CASCADE"))
+    request_id: Mapped[UUID | None] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"))
+    item_id: Mapped[UUID | None] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    read_at: Mapped[datetime | None]
+    emailed_at: Mapped[datetime | None]
+    """When it was emailed, or when it was decided that it should not be."""
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+    actor: Mapped[User | None] = relationship(foreign_keys=[actor_id])
+    loan: Mapped[Loan | None] = relationship()
+    request: Mapped[ItemRequest | None] = relationship()
+    item: Mapped[Item | None] = relationship()

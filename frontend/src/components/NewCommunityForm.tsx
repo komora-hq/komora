@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api } from '@/api/client'
-import { queryClient, communityQuery, communitiesQuery } from '@/api/queries'
 import { ErrorText } from './ErrorText'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -15,11 +14,7 @@ export function NewCommunityForm() {
   const [name, setName] = useState('')
   const create = useMutation({
     mutationFn: api.createCommunity,
-    onSuccess: async (community) => {
-      queryClient.setQueryData(communityQuery(community.slug).queryKey, community)
-      void queryClient.invalidateQueries({ queryKey: communitiesQuery.queryKey, exact: true })
-      await navigate(`/c/${community.slug}`)
-    },
+    onSuccess: ({ slug }) => navigate(`/c/${slug}`),
   })
   return (
     <form

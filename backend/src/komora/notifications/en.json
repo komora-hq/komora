@@ -1,0 +1,19 @@
+{
+  "loan_requested": "{who} wants to borrow it, {dates}",
+  "loan_accepted": "You can have it, {dates}. Agree with {who} on how to get it",
+  "loan_declined": "{who} can't lend it, {dates}",
+  "loan_taken": "Someone else will have it, {dates}. You can ask for other dates",
+  "loan_cancelled": "{who} cancelled the loan, {dates}",
+  "loan_message": "New message from {who}",
+  "loan_due": "Please give it back to {who} tomorrow",
+  "loan_overdue_borrower": "It was due back on {end}. Please give it back to {who}",
+  "loan_overdue_lender": "It was due back from {who} on {end}. If you have it, mark it as returned",
+  "request_new": "{who} is looking for this. Do you have one? ({community})",
+  "request_offered": "{who} has this: {item}. It's kept for you for two days",
+  "request_matched": "Someone added {item}. Could it be what you need?",
+  "email_several": "People are looking for: {titles}",
+  "email_hello": "Hello {name},",
+  "email_open": "Open in Komora",
+  "email_settings": "Choose which emails you get",
+  "months": "January February March April May June July August September October November December"
+}

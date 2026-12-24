@@ -1,41 +1,99 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 /**
- * The first things two neighbours do, from signing up in Keycloak to sharing a community.
- * It creates accounts, so run it against a Komora that you can throw away, such as ./dev.sh.
+ * What two neighbours do in Komora, from creating their accounts to answering a request.
+ * It adds people and things, so run it against a Komora that you can throw away, such as ./dev.sh.
  */
+const MAILBOX = process.env.MAIL_URL ?? 'http://localhost:8025'
 const run = Date.now()
+const addressOf = (name: string) => `${name.toLowerCase()}-${run}@example.org`
 
-async function visitor(browser: Browser, options = {}): Promise<Page> {
+/** Waits for an email and returns its text. */
+async function email(page: Page, to: string, subject: string | RegExp): Promise<string> {
+  let id = ''
+  await expect
+    .poll(
+      async () => {
+        const query = new URLSearchParams({ query: `to:${addressOf(to)}` })
+        const found = await page.request.get(`${MAILBOX}/api/v1/search?${query}`)
+        const { messages } = (await found.json()) as { messages: { ID: string; Subject: string }[] }
+        id = messages.find((message) => message.Subject.match(subject))?.ID ?? ''
+        return id
+      },
+      { message: `an email to ${to} about ${subject}`, timeout: 150_000 },
+    )
+    .not.toBe('')
+  const message = await page.request.get(`${MAILBOX}/api/v1/message/${id}`)
+  return ((await message.json()) as { Text: string }).Text
+}
+
+async function newPage(browser: Browser, options = {}): Promise<Page> {
   return (await browser.newContext(options)).newPage()
 }
 
-async function register(page: Page, firstName: string) {
-  await page.getByRole('link', { name: /Keycloak/ }).click()
-  await page.locator('a[href*="registration"]').click()
-  await page.locator('#email').fill(`${firstName.toLowerCase()}-${run}@example.org`)
-  await page.locator('#password').fill('correct horse battery')
-  await page.locator('#password-confirm').fill('correct horse battery')
-  await page.locator('#firstName').fill(firstName)
+/** Creates an account in Keycloak, which first checks the address and then asks for a password. */
+async function createAccount(page: Page, name: string, button: string) {
+  await page.getByRole('link', { name: button }).click()
+  await page.locator('#email').fill(addressOf(name))
+  await page.locator('#firstName').fill(name)
   await page.locator('#lastName').fill('Koval')
+  await page.locator('[type=submit]').click()
+  await expect(page).toHaveURL(/VERIFY_EMAIL/)
+  const [link] = (await email(page, name, /email|пошт/i)).match(/https?:\S+/)!
+  await page.goto(link)
+  await page.locator('#password-new').fill('correct horse battery')
+  await page.locator('#password-confirm').fill('correct horse battery')
   await page.locator('[type=submit]').click()
 }
 
-test('two neighbours meet in a community', async ({ browser }) => {
-  const olena = await visitor(browser, { permissions: ['clipboard-read', 'clipboard-write'] })
+/** Picks the day that many days from now, which may be in the next month. */
+async function pickDay(page: Page, days: number, nextMonth: string) {
+  const day = new Date()
+  day.setDate(day.getDate() + days)
+  const locale = await page.evaluate(() => navigator.language)
+  const label = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(day)
+  const calendar = page.getByRole('grid')
+  await calendar.waitFor()
+  const button = calendar.getByRole('button', { name: new RegExp(`\\b${label}`) })
+  if (!(await button.count())) await page.getByRole('button', { name: nextMonth }).click()
+  await button.click()
+}
+
+test('two neighbours share things', async ({ browser }) => {
+  test.setTimeout(360_000) // Komora waits a minute before it writes an email.
+  const olena = await newPage(browser, { permissions: ['clipboard-read', 'clipboard-write'] })
+  const community = `Building ${run}`
   let invite = ''
 
-  await test.step('Olena signs up and starts a community', async () => {
+  await test.step('Olena creates an account and a community', async () => {
     await olena.goto('/')
-    await register(olena, 'Olena')
+    await createAccount(olena, 'Olena', 'Create an account')
     await expect(olena.getByRole('heading', { name: 'Your communities' })).toBeVisible()
-    await olena.getByLabel('Name').fill(`Building ${run}`)
+    await olena.getByLabel('Name').fill(community)
     await olena.getByRole('button', { name: 'Create community' }).click()
     await expect(olena).toHaveURL(new RegExp(`/c/building-${run}$`))
-    await expect(olena.getByText('Olena Koval (you)')).toBeVisible()
+  })
+
+  await test.step('She adds her ladder, with a photo', async () => {
+    await olena.getByRole('link', { name: 'Add a thing' }).click()
+    const photo = await olena.screenshot({ type: 'jpeg' })
+    await olena
+      .getByLabel('Add photos')
+      .setInputFiles({ name: 'ladder.jpg', mimeType: 'image/jpeg', buffer: photo })
+    await expect(olena.getByRole('button', { name: 'Remove photo 1' })).toBeVisible()
+    await olena.getByLabel('Name').fill('Драбина, 5 м')
+    await olena.getByLabel('Category').selectOption('Tools')
+    await expect(olena.getByRole('checkbox', { name: community })).toBeChecked()
+    await olena.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(olena.getByRole('heading', { name: 'Драбина, 5 м' })).toBeVisible()
+    const shown = olena.getByRole('img', { name: 'Photo 1 of Драбина, 5 м' })
+    await expect(shown).toHaveJSProperty('naturalWidth', 1280)
   })
 
   await test.step('She creates an invite link and copies it', async () => {
+    await olena.getByRole('link', { name: community }).click()
+    await olena.getByRole('link', { name: 'People', exact: true }).click()
+    await expect(olena.getByText('Olena Koval (you)')).toBeVisible()
     await olena.getByRole('button', { name: 'Create link' }).click()
     await olena.getByRole('button', { name: 'Copy' }).click()
     await expect(olena.getByRole('button', { name: 'Copied' })).toBeVisible()
@@ -43,32 +101,91 @@ test('two neighbours meet in a community', async ({ browser }) => {
     expect(invite).toMatch(/\/join\/[\w-]{20,}$/)
   })
 
-  const taras = await visitor(browser, { locale: 'uk-UA' })
+  const taras = await newPage(browser, { locale: 'uk-UA' })
 
-  await test.step('Taras opens it in Ukrainian, signs up and joins', async () => {
+  await test.step('Taras opens it in Ukrainian, creates an account and joins', async () => {
     await taras.goto(invite)
-    await expect(taras.getByRole('heading', { name: `Building ${run}` })).toBeVisible()
+    await expect(taras.getByRole('heading', { name: community })).toBeVisible()
     await expect(taras.getByText('1 людина')).toBeVisible()
-    await register(taras, 'Taras')
+    await createAccount(taras, 'Taras', 'Створити обліковий запис')
     await expect(taras).toHaveURL(invite)
     await taras.getByRole('button', { name: 'Долучитися' }).click()
-    await expect(taras.getByText('Taras Koval (ви)')).toBeVisible()
-    await expect(taras.getByText('2 людини')).toBeVisible()
-    await expect(taras.getByRole('heading', { name: 'Запросіть людей' })).toHaveCount(0)
+    await expect(taras).toHaveURL(new RegExp(`/c/building-${run}$`))
+  })
+
+  await test.step('He finds the ladder and asks for it', async () => {
+    await taras.getByRole('searchbox').fill('шукаю пилку')
+    await expect(taras.getByText('Такого ще ніхто не додав.')).toBeVisible()
+    await taras.getByRole('searchbox').fill('драбину')
+    await expect(taras.getByText('1 річ')).toBeVisible()
+    await taras.getByRole('link', { name: /Драбина/ }).click()
+    await pickDay(taras, 0, 'Перейти до наступного місяця')
+    await pickDay(taras, 2, 'Перейти до наступного місяця')
+    await taras.getByLabel('Повідомлення').fill('Треба пофарбувати стелю.')
+    await taras.getByRole('button', { name: /Попросити на/ }).click()
+    await expect(taras.getByText('Чекає на відповідь', { exact: true })).toBeVisible()
+    await expect(taras.getByText('Треба пофарбувати стелю.')).toBeVisible()
+  })
+
+  await test.step('Olena gets an email, agrees and answers', async () => {
+    const link = (await email(olena, 'Olena', 'Драбина, 5 м')).match(/https?:\S+\/loans\/\S+/)![0]
+    await olena.goto(link)
+    await expect(olena.getByText('Taras Koval would like to borrow it.')).toBeVisible()
+    await olena.getByRole('button', { name: 'Accept' }).click()
+    await expect(olena.getByText('Agreed', { exact: true })).toBeVisible()
+    await olena.getByLabel('Write a message').fill('Come after 18:00, flat 34.')
+    await olena.getByRole('button', { name: 'Send' }).click()
+    await expect(olena.getByRole('log')).toContainText('Come after 18:00, flat 34.')
+  })
+
+  await test.step('Taras sees both in his notifications', async () => {
+    await taras.goto('/notifications')
+    await expect(taras.getByText('Нове', { exact: true })).toHaveCount(2)
+    await taras.getByRole('link', { name: /Драбина/ }).first().click()
+    await expect(taras.getByText('Домовлено', { exact: true })).toBeVisible()
+    await expect(taras.getByRole('log')).toContainText('Come after 18:00, flat 34.')
+    await expect(taras.getByRole('link', { name: 'Сповіщення' })).not.toContainText('нов')
+  })
+
+  await test.step('The ladder comes back', async () => {
+    await olena.getByRole('button', { name: 'Mark as returned' }).click()
+    await expect(olena.getByText('Returned', { exact: true })).toBeVisible()
+    await olena.getByRole('heading').getByRole('link', { name: 'Драбина, 5 м' }).click()
+    await expect(olena.getByText('Free now')).toBeVisible()
+  })
+
+  await test.step('Taras needs something that nobody has added', async () => {
+    await taras.goto(`/c/building-${run}`)
+    await taras.getByRole('searchbox').fill('Проєктор')
+    await taras.getByRole('link', { name: 'Запитати спільноту' }).click()
+    await expect(taras.getByLabel('Назвіть це кількома словами')).toHaveValue('Проєктор')
+    await taras.getByRole('button', { name: 'Запитати всіх' }).click()
+    await expect(taras.getByRole('heading', { name: 'Проєктор' })).toBeVisible()
+  })
+
+  await test.step('Olena adds it, and it is kept for him', async () => {
+    await olena.goto('/notifications')
+    await olena.getByRole('link', { name: /Проєктор/ }).click()
+    await olena.getByRole('link', { name: 'Add it' }).click()
+    await olena.getByLabel('Category').selectOption('Electronics')
+    await olena.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(olena.getByRole('heading', { name: 'Offers' })).toBeVisible()
+    // Taras still has the page of his request open, which notices it by itself.
+    await expect(taras.getByText(/Притримають для вас до/)).toBeVisible({ timeout: 70_000 })
   })
 
   await test.step('Olena turns the link off, and it stops working', async () => {
-    await olena.reload()
+    await olena.goto(`/c/building-${run}/people`)
     await expect(olena.getByText('1 person joined')).toBeVisible()
     await olena.getByRole('button', { name: 'Turn off' }).click()
     await olena.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click()
     await expect(olena.getByLabel('Invite link')).toHaveCount(0)
-    const late = await visitor(browser)
+    const late = await newPage(browser)
     await late.goto(invite)
     await expect(late.getByRole('heading', { name: /no longer works/ })).toBeVisible()
   })
 
-  await test.step('Olena signs out of Komora and Keycloak', async () => {
+  await test.step('She signs out of Komora and Keycloak', async () => {
     await olena.getByRole('button', { name: 'Your account' }).click()
     await olena.getByRole('menuitem', { name: 'Sign out' }).click()
     await olena.getByRole('link', { name: /Keycloak/ }).click()

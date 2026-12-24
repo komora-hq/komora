@@ -1,5 +1,4 @@
 import asyncio
-from collections.abc import Callable
 
 import pytest
 from conftest import SITE, Browser
@@ -7,26 +6,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from komora.communities.slugs import slugify
-
-type NewBrowser = Callable[[], Browser]
-
-
-@pytest.fixture
-async def olena(new_browser: NewBrowser) -> Browser:
-    """Signed in, and the owner of a community at /communities/building-12."""
-    browser = new_browser()
-    await browser.sign_in("Olena")
-    created = await browser.http.post("/api/communities", json={"name": "  Building 12 "})
-    assert created.status_code == 201
-    return browser
-
-
-@pytest.fixture
-async def taras(new_browser: NewBrowser) -> Browser:
-    """Signed in, and not in any community."""
-    browser = new_browser()
-    await browser.sign_in("Taras")
-    return browser
 
 
 async def invite_token(owner: Browser, days: int | None = 7) -> str:

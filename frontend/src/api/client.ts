@@ -1,5 +1,17 @@
 import createClient from 'openapi-fetch'
-import type { ErrorCode, paths, Problem } from './schema'
+import type { Language } from '@/i18n'
+import type {
+  ErrorCode,
+  ItemFields,
+  NewItem,
+  NewLoan,
+  NewRequest,
+  paths,
+  PhotoInfo,
+  Preferences,
+  Problem,
+  Seen,
+} from './schema'
 
 /** An error with a code that every translation explains, under "errors". */
 export class ApiError extends Error {
@@ -24,6 +36,7 @@ async function result<T>(
 export const api = {
   session: () => result(client.GET('/api/session')),
   signOut: () => result(client.POST('/api/auth/logout')),
+  changePreferences: (body: Preferences) => result(client.PATCH('/api/me', { body })),
 
   communities: () => result(client.GET('/api/communities')),
   createCommunity: (name: string) => result(client.POST('/api/communities', { body: { name } })),
@@ -51,4 +64,82 @@ export const api = {
     result(client.GET('/api/invites/{token}', { params: { path: { token } } })),
   acceptInvite: (token: string) =>
     result(client.POST('/api/invites/{token}/accept', { params: { path: { token } } })),
+
+  categories: () => result(client.GET('/api/categories')),
+  suggestCategory: (title: string, description: string) =>
+    result(client.POST('/api/categories/suggestion', { body: { title, description } })),
+  searchItems: (slug: string, q: string, category: string[], offset: number) =>
+    result(
+      client.GET('/api/communities/{slug}/items', {
+        params: { path: { slug }, query: { q, category, offset } },
+      }),
+    ),
+  similarItems: (slug: string, q: string, category: string[]) =>
+    result(
+      client.GET('/api/communities/{slug}/items/similar', {
+        params: { path: { slug }, query: { q, category } },
+      }),
+    ),
+
+  myItems: () => result(client.GET('/api/items')),
+  item: (id: string) =>
+    result(client.GET('/api/items/{item_id}', { params: { path: { item_id: id } } })),
+  createItem: (body: NewItem) => result(client.POST('/api/items', { body })),
+  updateItem: (id: string, body: ItemFields) =>
+    result(client.PUT('/api/items/{item_id}', { params: { path: { item_id: id } }, body })),
+  deleteItem: (id: string) =>
+    result(client.DELETE('/api/items/{item_id}', { params: { path: { item_id: id } } })),
+  uploadPhoto: (file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return result<PhotoInfo>(
+      client.POST('/api/photos', { body: body as never, bodySerializer: (form) => form }),
+    )
+  },
+
+  loans: () => result(client.GET('/api/loans')),
+  loan: (id: string) =>
+    result(client.GET('/api/loans/{loan_id}', { params: { path: { loan_id: id } } })),
+  askToBorrow: (itemId: string, body: NewLoan) =>
+    result(
+      client.POST('/api/items/{item_id}/loans', { params: { path: { item_id: itemId } }, body }),
+    ),
+  changeLoan: (id: string, action: LoanAction) =>
+    result(
+      client.POST(`/api/loans/{loan_id}/${action}`, { params: { path: { loan_id: id } } }),
+    ),
+  sendMessage: (loanId: string, text: string) =>
+    result(
+      client.POST('/api/loans/{loan_id}/messages', {
+        params: { path: { loan_id: loanId } },
+        body: { text },
+      }),
+    ),
+
+  requests: (slug: string) =>
+    result(client.GET('/api/communities/{slug}/requests', { params: { path: { slug } } })),
+  createRequest: (slug: string, body: NewRequest) =>
+    result(client.POST('/api/communities/{slug}/requests', { params: { path: { slug } }, body })),
+  request: (id: string) =>
+    result(client.GET('/api/requests/{request_id}', { params: { path: { request_id: id } } })),
+  closeRequest: (id: string) =>
+    result(
+      client.POST('/api/requests/{request_id}/close', { params: { path: { request_id: id } } }),
+    ),
+  offerItem: (id: string, itemId: string) =>
+    result(
+      client.POST('/api/requests/{request_id}/offers', {
+        params: { path: { request_id: id } },
+        body: { item_id: itemId },
+      }),
+    ),
+
+  notifications: (lang: Language) =>
+    result(client.GET('/api/notifications', { params: { query: { lang } } })),
+  markRead: (body: Seen) => result(client.POST('/api/notifications/read', { body })),
 }
+
+export type LoanAction = 'accept' | 'decline' | 'cancel' | 'return'
+
+export const photoUrl = (photo: PhotoInfo, size: 'small' | 'large') =>
+  `/api/photos/${photo.id}/${size}`

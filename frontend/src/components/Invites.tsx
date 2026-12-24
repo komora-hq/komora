@@ -3,21 +3,11 @@ import { CheckIcon, CopyIcon, Share2Icon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
-import { invitesQuery, queryClient } from '@/api/queries'
+import { invitesQuery } from '@/api/queries'
 import type { InviteInfo } from '@/api/schema'
-import { formatDate } from '@/i18n'
+import { formatDate, useLanguage } from '@/i18n'
+import { ConfirmButton } from './ConfirmButton'
 import { ErrorText } from './ErrorText'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from './ui/alert-dialog'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
@@ -29,10 +19,7 @@ export function Invites({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const { data: invites } = useSuspenseQuery(invitesQuery(slug))
   const [days, setDays] = useState<(typeof LIFETIMES)[number] | null>(7)
-  const create = useMutation({
-    mutationFn: () => api.createInvite(slug, days),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: invitesQuery(slug).queryKey }),
-  })
+  const create = useMutation({ mutationFn: () => api.createInvite(slug, days) })
   return (
     <section aria-labelledby="invites" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
@@ -86,11 +73,13 @@ export function Invites({ slug }: { slug: string }) {
 }
 
 function InviteLink({ slug, invite }: { slug: string; invite: InviteInfo }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const language = useLanguage()
   const id = useId()
+  const turnOff = useMutation({ mutationFn: () => api.turnOffInvite(slug, invite.id) })
   const until =
     invite.expires_at &&
-    formatDate(invite.expires_at, i18n.language, {
+    formatDate(invite.expires_at, language, {
       day: 'numeric',
       month: 'long',
       hour: 'numeric',
@@ -108,7 +97,15 @@ function InviteLink({ slug, invite }: { slug: string; invite: InviteInfo }) {
           {' · '}
           {t('invites.joined', { count: invite.joined_count })}
         </p>
-        <TurnOffButton slug={slug} id={invite.id} />
+        <ConfirmButton
+          variant="ghost"
+          size="sm"
+          className="-mr-2.5"
+          label={t('invites.turnOff')}
+          title={t('invites.confirmTitle')}
+          text={t('invites.confirmText')}
+          action={turnOff}
+        />
       </div>
     </li>
   )
@@ -156,41 +153,5 @@ function CopyableLink({ id, url }: { id: string; url: string }) {
         <span aria-live="polite">{copied ? t('invites.copied') : t('invites.copy')}</span>
       </Button>
     </div>
-  )
-}
-
-function TurnOffButton({ slug, id }: { slug: string; id: string }) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const turnOff = useMutation({
-    mutationFn: () => api.turnOffInvite(slug, id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: invitesQuery(slug).queryKey })
-      setOpen(false)
-    },
-  })
-  return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="-mr-2.5" />}>
-        {t('invites.turnOff')}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('invites.confirmTitle')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('invites.confirmText')}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <ErrorText error={turnOff.error} />
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('invites.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={turnOff.isPending}
-            onClick={() => turnOff.mutate()}
-          >
-            {t('invites.turnOff')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   )
 }

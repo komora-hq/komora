@@ -10,6 +10,19 @@
   "internationalizationEnabled": true,
   "supportedLocales": ["en", "uk"],
   "defaultLocale": "en",
+  "verifyEmail": "${HAS_SMTP:false}",
+  "resetPasswordAllowed": "${HAS_SMTP:false}",
+  "smtpServer": {
+    "host": "${KOMORA_SMTP_HOST:}",
+    "port": "${KOMORA_SMTP_PORT:587}",
+    "ssl": "${KOMORA_SMTP_TLS:false}",
+    "starttls": "${HAS_SMTP_USER:false}",
+    "auth": "${HAS_SMTP_USER:false}",
+    "user": "${KOMORA_SMTP_USER:}",
+    "password": "${KOMORA_SMTP_PASSWORD:}",
+    "from": "${KOMORA_SMTP_FROM:komora@localhost}",
+    "fromDisplayName": "Komora"
+  },
   "clients": [
     {
       "clientId": "komora",

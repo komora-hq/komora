@@ -1,0 +1,204 @@
+import { useMutation, useSuspenseQueries } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate, useParams } from 'react-router'
+import { api, photoUrl } from '@/api/client'
+import { itemQuery, loansQuery } from '@/api/queries'
+import type { Dates, ItemDetail } from '@/api/schema'
+import { useCategories } from '@/categories'
+import { ButtonLink } from '@/components/ButtonLink'
+import { ConfirmButton } from '@/components/ConfirmButton'
+import { DaysPicker } from '@/components/DaysPicker'
+import { ErrorText } from '@/components/ErrorText'
+import { Field } from '@/components/Field'
+import { LoanRow } from '@/components/LoanRow'
+import { PersonLine } from '@/components/PersonLine'
+import { Picture } from '@/components/Picture'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { formatDay, formatDays, useLanguage } from '@/i18n'
+
+export function Item() {
+  const { t } = useTranslation()
+  const id = useParams().id!
+  const [{ data: item }, { data: loans }] = useSuspenseQueries({
+    queries: [itemQuery(id), loansQuery],
+  })
+  const category = useCategories().find((other) => other.id === item.category_id)
+  const myLoans = loans.filter(
+    (loan) => loan.item.id === id && ['requested', 'accepted'].includes(loan.status),
+  )
+  return (
+    <div className="grid items-start gap-8 md:grid-cols-2 md:gap-12">
+      <title>{`${item.title} · ${t('name')}`}</title>
+      <Photos item={item} />
+      <div className="flex min-w-0 flex-col gap-8">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl font-semibold tracking-tight text-balance break-words">
+              {item.title}
+            </h1>
+            <Availability item={item} />
+          </div>
+          {item.description && (
+            <p className="break-words whitespace-pre-wrap">{item.description}</p>
+          )}
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span>{category?.name}</span>
+            {item.communities.map(({ slug, name }) => (
+              <Link key={slug} to={`/c/${slug}`} className="underline underline-offset-4">
+                {name}
+              </Link>
+            ))}
+            {item.mine && !item.communities.length && <span>{t('item.private')}</span>}
+          </p>
+          {!item.mine && <PersonLine name={item.owner.name}>{t('item.shares')}</PersonLine>}
+        </div>
+        {myLoans.length > 0 && (
+          <section aria-labelledby="loans" className="flex flex-col gap-2">
+            <h2 id="loans" className="text-xl font-semibold">
+              {t('item.loans')}
+            </h2>
+            <ul>
+              {myLoans.map((loan) => (
+                <LoanRow key={loan.id} loan={loan} withItem={false} />
+              ))}
+            </ul>
+          </section>
+        )}
+        {item.mine ? <OwnerButtons item={item} /> : <Borrow item={item} />}
+      </div>
+    </div>
+  )
+}
+
+function Photos({ item }: { item: ItemDetail }) {
+  const { t } = useTranslation()
+  const [shown, setShown] = useState(0)
+  const photo = item.photos[shown] ?? item.photos[0]
+  const name = (number: number) => t('item.photo', { title: item.title, number })
+  if (!photo) {
+    return (
+      <div className="flex justify-center border-b-[5px] border-primary pt-6">
+        <Picture thing={item} className="size-52" />
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <img
+        src={photoUrl(photo, 'large')}
+        width={photo.width}
+        height={photo.height}
+        alt={name(item.photos.indexOf(photo) + 1)}
+        className="max-h-[70dvh] w-full rounded-xl bg-muted object-contain"
+      />
+      {item.photos.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {item.photos.map((other, index) => (
+            <button
+              key={other.id}
+              type="button"
+              aria-label={name(index + 1)}
+              aria-current={other === photo}
+              className="rounded-lg border-2 border-transparent aria-[current=true]:border-primary"
+              onClick={() => setShown(index)}
+            >
+              <img
+                src={photoUrl(other, 'small')}
+                alt=""
+                className="size-16 rounded-md object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Availability({ item }: { item: ItemDetail }) {
+  const { t } = useTranslation()
+  const language = useLanguage()
+  if (!item.taken) return <p className="text-lg text-muted-foreground">{t('item.free')}</p>
+  return (
+    <p className="text-lg text-muted-foreground">
+      {item.back_on
+        ? t('item.outUntil', { date: formatDay(item.back_on, language) })
+        : t('item.late')}
+    </p>
+  )
+}
+
+function Borrow({ item }: { item: ItemDetail }) {
+  const { t } = useTranslation()
+  const language = useLanguage()
+  const navigate = useNavigate()
+  const [days, setDays] = useState<Dates>()
+  const [message, setMessage] = useState('')
+  const ask = useMutation({
+    mutationFn: (dates: Dates) => api.askToBorrow(item.id, { ...dates, message }),
+    onSuccess: ({ id }) => navigate(`/loans/${id}`),
+  })
+  const until = item.kept && formatDay(item.kept.until, language)
+  if (until && !item.kept?.for_me) {
+    return <p className="rounded-lg bg-muted p-4">{t('item.keptForOther', { date: until })}</p>
+  }
+  return (
+    <form
+      aria-labelledby="borrow"
+      className="flex flex-col gap-5"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (days) ask.mutate(days)
+      }}
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="borrow" className="text-xl font-semibold">
+          {t('item.borrow')}
+        </h2>
+        {until && <p>{t('item.keptForYou', { date: until })}</p>}
+        <p className="text-muted-foreground">{t('item.pickDays')}</p>
+      </div>
+      <DaysPicker booked={item.booked} onChange={setDays} />
+      <Field id="message" label={t('item.message')} optional>
+        <Textarea
+          id="message"
+          maxLength={2000}
+          placeholder={t('item.messageExample')}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </Field>
+      <ErrorText error={ask.error} />
+      <Button type="submit" size="lg" className="self-start" disabled={!days || ask.isPending}>
+        {days
+          ? t('item.askFor', { days: formatDays(days.starts_on, days.ends_on, language) })
+          : t('item.ask')}
+      </Button>
+    </form>
+  )
+}
+
+function OwnerButtons({ item }: { item: ItemDetail }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const remove = useMutation({
+    mutationFn: () => api.deleteItem(item.id),
+    onSuccess: () => navigate('/items', { replace: true }),
+  })
+  return (
+    <div className="flex flex-wrap gap-3">
+      <ButtonLink to={`/items/${item.id}/edit`} variant="outline">
+        {t('item.edit')}
+      </ButtonLink>
+      <ConfirmButton
+        variant="destructive"
+        label={t('item.delete')}
+        title={t('item.deleteTitle')}
+        text={t('item.deleteText')}
+        action={remove}
+      />
+    </div>
+  )
+}

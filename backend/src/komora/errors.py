@@ -13,6 +13,15 @@ class ErrorCode(StrEnum):
     NOT_FOUND = "not_found"
     INVITE_INVALID = "invite_invalid"
     CROSS_SITE = "cross_site"
+    PHOTO_TOO_BIG = "photo_too_big"
+    PHOTO_UNREADABLE = "photo_unreadable"
+    TOO_MANY_PHOTOS = "too_many_photos"
+    ON_LOAN = "on_loan"
+    DATES_PASSED = "dates_passed"
+    DATES_TAKEN = "dates_taken"
+    ALREADY_ASKED = "already_asked"
+    KEPT = "kept"
+    ALREADY_DECIDED = "already_decided"
 
 
 class Problem(BaseModel):

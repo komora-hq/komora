@@ -1,5 +1,5 @@
 import i18next from 'i18next'
-import { initReactI18next } from 'react-i18next'
+import { initReactI18next, useTranslation } from 'react-i18next'
 import en from './en.json'
 import uk from './uk.json'
 
@@ -37,8 +37,26 @@ export function setLanguage(language: Language) {
   void i18next.changeLanguage(language)
 }
 
-/** Dates the way this person's region writes them, in the language they picked. */
-export function formatDate(date: string, language: string, options: Intl.DateTimeFormatOptions) {
-  const locale = navigator.languages.find((tag) => tag.startsWith(language)) ?? language
-  return new Intl.DateTimeFormat(locale, options).format(new Date(date))
+export const useLanguage = () => useTranslation().i18n.language as Language
+
+/** The way this person's region writes things, in the language they picked. */
+export const localeOf = (language: Language) =>
+  navigator.languages.find((tag) => tag.startsWith(language)) ?? language
+
+export function formatDate(
+  date: string | Date,
+  language: Language,
+  options: Intl.DateTimeFormatOptions,
+) {
+  return new Intl.DateTimeFormat(localeOf(language), options).format(new Date(date))
 }
+
+/** The server sends days without a time, as 2027-01-05. They are the same day everywhere. */
+const dayFormat = (language: Language) =>
+  new Intl.DateTimeFormat(localeOf(language), { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+export const formatDay = (day: string, language: Language) =>
+  dayFormat(language).format(new Date(day))
+
+export const formatDays = (first: string, last: string, language: Language) =>
+  dayFormat(language).formatRange(new Date(first), new Date(last))

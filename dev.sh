@@ -1,12 +1,19 @@
 #!/bin/sh
 # Runs Komora for development at http://localhost:5173, reloading when the code changes.
-# PostgreSQL and Keycloak run in Docker, apart from the ones ./start.sh uses. Ctrl+C stops it all.
+# PostgreSQL, Keycloak, MinIO and a mailbox run in Docker, apart from what ./start.sh uses.
+# Ctrl+C stops everything.
 set -eu
 cd "$(dirname "$0")"
 unset VIRTUAL_ENV # Use the server's own Python packages, whatever this terminal has active.
+KOMORA_TIME_ZONE=$(readlink /etc/localtime | sed -n 's|.*/zoneinfo/||p')
+export KOMORA_TIME_ZONE
+
+own=
+[ ! -f dev.local.env ] || own=1
+export COMPOSE_ENV_FILES="dev.env${own:+,dev.local.env}" UV_ENV_FILE="../dev.env${own:+ ../dev.local.env}"
 
 compose() {
-  docker compose --env-file dev.env --project-name komora-dev --profile keycloak \
+  docker compose --project-name komora-dev --profile keycloak --profile minio \
     --file compose.yaml --file compose.dev.yaml "$@"
 }
 
@@ -16,14 +23,16 @@ stop() {
   compose stop
 }
 
-compose up --detach --wait db keycloak
+compose up --build --detach --wait db keycloak mail minio
 (
   cd backend
-  uv run --env-file ../dev.env alembic upgrade head
-  exec uv run --env-file ../dev.env uvicorn komora.main:create_app --factory --reload --port 8010
+  uv run alembic upgrade head
+  uv run python -m komora.sample_data
+  exec uv run uvicorn komora.main:create_app --factory --reload --port 8010
 ) &
 server=$!
 trap stop EXIT INT TERM
+echo "Komora: http://localhost:5173. Emails, such as the one that confirms a new account: http://localhost:8025"
 (
   cd frontend
   [ -d node_modules ] || npm ci

@@ -70,6 +70,12 @@
   }
 }
 
+/* A quick move that goes a little too far and springs back. */
+@utility hop {
+  transition: 300ms cubic-bezier(0.34, 1.8, 0.64, 1);
+  transition-property: translate, rotate, color;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

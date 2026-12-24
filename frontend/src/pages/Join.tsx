@@ -2,7 +2,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { api } from '@/api/client'
-import { inviteQuery, queryClient, useSession, communitiesQuery } from '@/api/queries'
+import { inviteQuery, useSession } from '@/api/queries'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorText } from '@/components/ErrorText'
 import { SignInButtons } from '@/components/SignInButtons'
@@ -51,11 +51,7 @@ function JoinButton({ token, name }: { token: string; name: string }) {
   const navigate = useNavigate()
   const join = useMutation({
     mutationFn: () => api.acceptInvite(token),
-    onSuccess: async ({ slug }) => {
-      void queryClient.invalidateQueries({ queryKey: communitiesQuery.queryKey })
-      await navigate(`/c/${slug}`, { replace: true })
-      queryClient.removeQueries({ queryKey: inviteQuery(token).queryKey })
-    },
+    onSuccess: ({ slug }) => navigate(`/c/${slug}`, { replace: true }),
   })
   return (
     <div className="flex flex-col items-start gap-4">

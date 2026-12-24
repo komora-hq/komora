@@ -12,14 +12,21 @@ import {
   TentIcon,
   ToolboxIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Tag } from './Tag'
 
 /** The storage room itself: neighbours' things on shelves, with one of them lent out. */
 export function Shelves() {
   const { t } = useTranslation()
+  const room = useRef<HTMLDivElement>(null)
+  useEffect(() => shakeNowAndThen(room.current!), [])
   return (
-    <div aria-hidden className="relative rounded-2xl border bg-card px-5 pt-2 pb-7 sm:px-8">
+    <div
+      ref={room}
+      aria-hidden
+      className="relative rounded-2xl border bg-card px-5 pt-2 pb-7 sm:px-8"
+    >
       <Shelf>
         <Thing icon={GuitarIcon} />
         <Thing icon={BookOpenIcon} />
@@ -27,10 +34,8 @@ export function Shelves() {
       </Shelf>
       <Shelf>
         <Thing icon={ToolboxIcon} />
-        <span className="relative size-12 rounded-t-lg border-2 border-b-0 border-dashed border-input sm:size-14">
-          <span className="absolute -top-5 left-1/2 -translate-x-1/2 -rotate-3 rounded-md bg-sun px-2 py-1 text-xs font-medium whitespace-nowrap text-[oklch(0.25_0.045_265)]">
-            {t('picture.tag')}
-          </span>
+        <span className="group relative size-12 rounded-t-lg border-2 border-b-0 border-dashed border-input sm:size-14">
+          <Tag className="-top-5 left-1/2 -translate-x-1/2">{t('picture.tag')}</Tag>
         </span>
         <Thing icon={DrillIcon} />
       </Shelf>
@@ -49,6 +54,29 @@ export function Shelves() {
   )
 }
 
+/** Every few seconds a random thing gives a little shake, as if asking to be touched. */
+function shakeNowAndThen(room: HTMLElement) {
+  const things = [...room.querySelectorAll('.hop')]
+  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let last: Element | undefined
+  let timer = setTimeout(shake, 1000)
+
+  function shake() {
+    timer = setTimeout(shake, 1200 + Math.random() * 2400)
+    if (document.hidden || lessMotion.matches || room.matches(':hover')) return
+    const others = things.filter((thing) => thing !== last)
+    last = others[Math.floor(Math.random() * others.length)]
+    const { width, height } = last.getBoundingClientRect()
+    const angle = 400 / Math.max(width, height) // Or else the top of the ladder would fly around.
+    // Hovering changes "rotate" and not "transform", so the two can happen at once.
+    last.animate(
+      { transform: [0, -1, 1, -0.7, 0.7, -0.3, 0].map((part) => `rotate(${part * angle}deg)`) },
+      { duration: 700, easing: 'ease-in-out' },
+    )
+  }
+  return () => clearTimeout(timer)
+}
+
 /** Leaves room on the right for the ladder. */
 function Shelf({ children }: { children: ReactNode }) {
   return (
@@ -58,8 +86,16 @@ function Shelf({ children }: { children: ReactNode }) {
   )
 }
 
+/** The place around it stays still, so that it cannot jump away from under the pointer. */
 function Thing({ icon: Icon }: { icon: LucideIcon }) {
-  return <Icon strokeWidth={1.4} className="size-12 shrink-0 sm:size-14" />
+  return (
+    <span className="group shrink-0">
+      <Icon
+        strokeWidth={1.4}
+        className="hop size-12 group-hover:text-primary motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:-rotate-6 sm:size-14"
+      />
+    </span>
+  )
 }
 
 function Ladder() {
@@ -68,7 +104,7 @@ function Ladder() {
   return (
     <svg
       viewBox="0 0 90 283"
-      className="absolute right-4 bottom-0 h-3/4 sm:right-6"
+      className="hop absolute right-4 bottom-0 h-3/4 origin-bottom hover:text-primary motion-safe:hover:rotate-2 sm:right-6"
       fill="none"
       stroke="currentColor"
       strokeWidth="6"

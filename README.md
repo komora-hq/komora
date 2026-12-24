@@ -2,38 +2,118 @@
 
 Share things with the people around you: a ladder, a drill, a tent.
 
-Komora is at an early stage. People can sign in, create communities and invite others. Adding and
-borrowing things comes next.
+People join a community with an invite link: their building, their office, a club. They add what they are
+happy to lend, find what they need in Ukrainian or English, and borrow it for a few days. When nobody has
+something yet, they ask everyone at once.
+
+Komora is at an early stage. You cannot leave a community, remove someone from it or rename it yet.
 
 ## Run it
 
 You need Docker.
 
 ```sh
-./start.sh
+./start.sh --sample-data
 ```
 
 Then open http://localhost:8000. The first run creates `.env` with random passwords, and starts
 PostgreSQL, Keycloak and Komora.
 
+`--sample-data` adds four people and their things, to look around with: `olena@example.org`,
+`taras@example.org`, `iryna@example.org` and `emma@example.org`. Their password is `komora`, which everyone
+knows, so leave it out if strangers can reach your Komora.
+
 - Stop it with `docker compose stop`. Remove it with all its data with `docker compose down --volumes`.
+- New people press "Create an account". Only an invite link lets them into a community.
 - Keycloak's admin page is http://localhost:8008. The user is `admin`, and the password is
   `KEYCLOAK_ADMIN_PASSWORD` in `.env`.
-- Anyone who can open the page can create an account, but only an invite link lets them into a
-  community.
-- The bundled Keycloak has no mail server, so it cannot check email addresses or reset passwords.
 - This setup is for one computer. Running it on the internet, with HTTPS, is not covered yet.
 
-### Use your own Keycloak
+## Settings
+
+They are in `.env`, with an explanation for each one. Run `./start.sh` again after a change. When you update
+Komora, look for new ones in `.env.example`.
+
+### Emails
+
+Without a mail server, people only see notifications inside Komora, and Keycloak cannot check addresses or
+reset passwords. Enter yours in the `KOMORA_SMTP_` lines before the first start.
+
+If you add it later, tell Keycloak too. On its admin page, choose the realm `komora`, and open Realm
+settings. Enter the mail server under "Email", and turn on "Forgot password" and "Verify email" under
+"Login".
+
+### Photos
+
+They are kept in a Docker volume, or in S3 storage if you fill in the `KOMORA_S3_` lines. That can be Amazon
+S3, or a MinIO that `./start.sh` runs for you. Only Komora connects to it, and it hands out the photos itself.
+
+If people have added photos before you switch to S3, copy them there after changing `.env` and running
+`./start.sh`:
+
+```sh
+docker compose exec app python -m komora.photos_to_s3
+```
+
+### AI
+
+An AI service lets people find things by what they mean, such as a ladder for "reach the ceiling", and
+suggests categories. Any service with an OpenAI-style API works. With [Ollama](https://ollama.com) on the same
+computer, get two models, and fill in the `KOMORA_AI_` lines:
+
+```sh
+ollama pull qwen3-embedding:0.6b
+ollama pull gemma4:31b
+```
+
+The first one is small and answers every search. The second one needs about 20 GB of memory, but only works
+for a few seconds when someone adds a thing. The other text models we tried made too many mistakes. Use both
+or neither: with only the first, most of what it finds is wrong.
+
+### Your own Keycloak
 
 1. In your realm, add an OpenID Connect client with client authentication on. Its redirect address is
    `<KOMORA_PUBLIC_URL>/api/auth/callback/keycloak`, and its post-logout redirect address is
    `<KOMORA_PUBLIC_URL>/`.
-2. In `.env`, remove the line `COMPOSE_PROFILES=keycloak`.
+2. In `.env`, take `keycloak` out of `COMPOSE_PROFILES`.
 3. In `KOMORA_OIDC_PROVIDERS`, set `issuer` to `https://<your Keycloak>/realms/<your realm>`, set
-   `client_id` and `client_secret`, and remove `discovery_url`.
+   `client_id` and `client_secret`, and remove `discovery_url`. Remove `registration` if people cannot create
+   accounts there by themselves.
 
 Other OpenID Connect providers work the same way. The list can hold several.
+
+## Back it up
+
+Keep a copy of `.env`, the two databases and the photos:
+
+```sh
+for name in komora keycloak; do
+  docker compose exec -T db pg_dump --username postgres --format custom $name > $name.dump
+done
+docker compose exec -T app tar -C /photos -c . > photos.tar
+```
+
+If the photos are in S3, copy the bucket instead of the last line. For the bundled MinIO, that is
+`docker compose cp minio:/data minio-data`.
+
+To put a copy back, also on another computer, start Komora with the same `.env` first. Then:
+
+```sh
+docker compose stop app keycloak
+for name in komora keycloak; do
+  docker compose exec -T db pg_restore --username postgres --clean --if-exists --create --dbname postgres < $name.dump
+done
+./start.sh
+docker compose exec -T app tar -C /photos -x < photos.tar
+```
+
+For the bundled MinIO, run this instead of the last two lines:
+
+```sh
+docker compose stop minio
+docker compose cp minio-data/. minio:/data
+./start.sh
+```
 
 ## Work on it
 
@@ -43,8 +123,18 @@ You need Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24 or 26.
 ./dev.sh
 ```
 
-This opens http://localhost:5173 and reloads when the code changes. It has its own database and
-Keycloak. The API is described at http://localhost:5173/api/docs.
+This opens http://localhost:5173 and reloads when the code changes. It is separate from what `./start.sh`
+runs, and has the sample people and things in it.
+
+| | |
+|---|---|
+| Emails, which are never really sent | http://localhost:8025 |
+| Photos in MinIO | http://localhost:9003, `komora` and `only-for-development` |
+| Keycloak | http://localhost:8009, `admin` and `admin` |
+| The API | http://localhost:5173/api/docs |
+
+Your own settings, such as an AI service, go in `dev.local.env`. Git ignores it, and it wins over `dev.env`. To
+start again with only the sample data, run `docker compose --project-name komora-dev down --volumes`.
 
 | | |
 |---|---|
@@ -56,7 +146,7 @@ Keycloak. The API is described at http://localhost:5173/api/docs.
 | After changing the API | `cd frontend && npm run api-types` |
 | After changing `models.py` | `cd backend && uv run --env-file ../dev.env alembic revision --autogenerate -m "what changed"` |
 
-Texts are in `frontend/src/i18n`, one file per language.
+Texts are in `frontend/src/i18n` and `backend/src/komora/notifications`, one file per language.
 
 ## Licence
 

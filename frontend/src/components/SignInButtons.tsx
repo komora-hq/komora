@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useSession } from '@/api/queries'
@@ -14,6 +15,7 @@ export function SignInButtons() {
   query.delete('signin')
   const page = query.size ? `${pathname}?${query}` : pathname
   const settings = new URLSearchParams({ return_to: page, lang: i18n.language })
+  const address = (id: string) => `/api/auth/login/${id}?${settings}`
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -22,16 +24,22 @@ export function SignInButtons() {
           {t('signIn.failed')}
         </p>
       )}
-      {providers.map((provider, index) => (
-        <ButtonLink
-          key={provider.id}
-          reloadDocument
-          to={`/api/auth/login/${provider.id}?${settings}`}
-          size="lg"
-          variant={index ? 'outline' : 'default'}
-        >
-          {t('signIn.with', { provider: provider.name })}
-        </ButtonLink>
+      {providers.map(({ id, name, registration }, index) => (
+        <Fragment key={id}>
+          <ButtonLink
+            reloadDocument
+            to={address(id)}
+            size="lg"
+            variant={index ? 'outline' : 'default'}
+          >
+            {t('signIn.with', { provider: name })}
+          </ButtonLink>
+          {registration && (
+            <ButtonLink reloadDocument to={`${address(id)}&new=true`} size="lg" variant="outline">
+              {t('signIn.new')}
+            </ButtonLink>
+          )}
+        </Fragment>
       ))}
     </div>
   )
