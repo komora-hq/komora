@@ -28,6 +28,8 @@ router = APIRouter(
 
 SIZES = {"large": 1600, "small": 480}
 """The longest side of each file we keep, in pixels."""
+FOR_AI = 1024
+"""The longest side of the copies that an AI service gets. Small print can still be read."""
 MAX_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 60_000_000
 MAX_UNUSED = 20
@@ -58,6 +60,17 @@ def redraw(data: bytes) -> tuple[dict[str, bytes], int, int]:
         image.save(file, "WEBP", quality=80, icc_profile=colours, exif=b"", xmp=b"")
         files[size] = file.getvalue()
     return files, width, height
+
+
+def copy_for_ai(data: bytes) -> bytes:
+    """Turn one of our files into a JPEG, because not every AI service can read WebP."""
+    with Image.open(BytesIO(data), formats=("WEBP",)) as photo:
+        image = photo.convert("RGBA")
+    image.thumbnail((FOR_AI, FOR_AI), Image.Resampling.LANCZOS)
+    on_white = Image.alpha_composite(Image.new("RGBA", image.size, "white"), image)
+    file = BytesIO()
+    on_white.convert("RGB").save(file, "JPEG", quality=85)
+    return file.getvalue()
 
 
 def file_name(photo_id: UUID, size: str) -> str:

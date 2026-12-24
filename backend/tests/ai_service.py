@@ -11,6 +11,7 @@ from server import running
 
 SEARCH_MODEL = "search-model"
 TEXT_MODEL = "text-model"
+PHOTO_MODEL = "photo-model"
 
 # Words with something in common point the same way.
 _MEANINGS = [
@@ -19,6 +20,7 @@ _MEANINGS = [
     ("drill", "дрил", "hole", "отвір", "wall"),
     ("projector", "проєктор", "film", "кіно"),
 ]
+IN_PHOTOS = {"name": "Драбина", "description": "Складана,\n з алюмінію.", "category": "tools"}
 _NOTHING: dict[str, list[str]] = {"names": [], "uses": []}
 _DESCRIPTIONS = {
     "драбина": {
@@ -36,6 +38,10 @@ class FakeAI:
         self.nonsense = False
         self.asked: list[dict[str, Any]] = []
         """Every request to the text model."""
+        self.shown: list[dict[str, Any]] = []
+        """Every request to the photo model."""
+        self.sees = IN_PHOTOS
+        """What it says about every photo."""
         self.read: list[str] = []
         """Every text the search model was given."""
 
@@ -52,6 +58,9 @@ class FakeAI:
         @app.post("/v1/chat/completions")
         async def chat(request: Request) -> dict[str, Any]:
             body = await self._body(request)
+            if body["model"] == PHOTO_MODEL:
+                self.shown.append(body)
+                return self._answer(self.sees)
             assert body["model"] == TEXT_MODEL
             self.asked.append(body)
             schema = body["response_format"]["json_schema"]["schema"]
@@ -62,10 +71,13 @@ class FakeAI:
             else:
                 known = (_DESCRIPTIONS[word] for word in _DESCRIPTIONS if word in text)
                 answer = next(known, {"uk": _NOTHING, "en": _NOTHING})
-            content = "I'm not sure!" if self.nonsense else json.dumps(answer)
-            return {"choices": [{"message": {"content": content}}]}
+            return self._answer(answer)
 
         return app
+
+    def _answer(self, answer: dict[str, Any]) -> dict[str, Any]:
+        content = "I'm not sure!" if self.nonsense else json.dumps(answer)
+        return {"choices": [{"message": {"content": content}}]}
 
     async def _body(self, request: Request) -> Any:
         assert request.headers["authorization"] == "Bearer ai-key"

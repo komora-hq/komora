@@ -58,6 +58,8 @@ class SessionInfo(BaseModel):
     user: Person | None
     """Empty when nobody is signed in."""
     providers: list[SignInOption]
+    photo_suggestions: bool
+    """Whether there is an AI service that can fill in an item from its photos."""
 
 
 class SignedOut(BaseModel):
@@ -74,6 +76,7 @@ async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
             SignInOption(id=p.id, name=p.name, registration=p.registration)
             for p in request.app.state.providers
         ],
+        photo_suggestions=bool(request.app.state.ai.photo_model),
     )
 
 

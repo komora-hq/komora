@@ -65,6 +65,15 @@ test('two neighbours share things', async ({ browser }) => {
   const community = `Building ${run}`
   let invite = ''
 
+  // There may be no AI service here, so these are its answers.
+  await olena.route('**/api/session', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), photo_suggestions: true } })
+  })
+  await olena.route('**/api/items/suggestion', (route) =>
+    route.fulfill({ json: { title: 'Ladder', description: 'It folds up.', category_id: 'tools' } }),
+  )
+
   await test.step('Olena creates an account and a community', async () => {
     await olena.goto('/')
     await createAccount(olena, 'Olena', 'Create an account')
@@ -82,7 +91,10 @@ test('two neighbours share things', async ({ browser }) => {
       .setInputFiles({ name: 'ladder.jpg', mimeType: 'image/jpeg', buffer: photo })
     await expect(olena.getByRole('button', { name: 'Remove photo 1' })).toBeVisible()
     await olena.getByLabel('Name').fill('Драбина, 5 м')
-    await olena.getByLabel('Category').selectOption('Tools')
+    await olena.getByRole('button', { name: 'Fill in from photos' }).click()
+    await expect(olena.getByLabel('Description')).toHaveValue('It folds up.')
+    await expect(olena.getByLabel('Category')).toHaveValue('tools')
+    await expect(olena.getByLabel('Name')).toHaveValue('Драбина, 5 м')
     await expect(olena.getByRole('checkbox', { name: community })).toBeChecked()
     await olena.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(olena.getByRole('heading', { name: 'Драбина, 5 м' })).toBeVisible()

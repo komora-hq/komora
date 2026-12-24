@@ -1,5 +1,6 @@
 """Things people lend, and finding them."""
 
+import asyncio
 import logging
 from datetime import date
 from typing import Annotated
@@ -16,11 +17,11 @@ from komora.auth.sessions import CurrentUser
 from komora.communities.routes import CurrentMembership
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import CommunityRef, Line, Paragraphs, PhotoInfo, Title, Today
+from komora.fields import CommunityRef, Language, Line, Paragraphs, PhotoInfo, Title, Today
 from komora.items import search
 from komora.items.access import own_item, visible_item
 from komora.items.cards import ItemCard, cards, photo_info
-from komora.items.photos import remove_files
+from komora.items.photos import copy_for_ai, file_name, remove_files
 from komora.models import (
     Category,
     Community,
@@ -67,6 +68,19 @@ class CategoryQuestion(BaseModel):
 class CategorySuggestion(BaseModel):
     category_id: str | None
     """Empty if there is no AI service, or if it could not decide."""
+
+
+class PhotosQuestion(BaseModel):
+    photos: Annotated[list[UUID], Field(min_length=1, max_length=MAX_PHOTOS)]
+    title: Title | None = None
+    """What the owner calls it, if they have typed that already."""
+    language: Language
+
+
+class ItemSuggestion(BaseModel):
+    title: str
+    description: str
+    category_id: str
 
 
 class CategoryCount(BaseModel):
@@ -147,6 +161,33 @@ async def suggest_category(
         log.warning("No category suggestion: %s", error)
         chosen = None
     return CategorySuggestion(category_id=chosen)
+
+
+@router.post("/items/suggestion")
+async def suggest_item(
+    request: Request, body: PhotosQuestion, user: CurrentUser, db: Db
+) -> ItemSuggestion:
+    """What the form for an item could say, judging by photos this person uploaded for it."""
+    ai: AI = request.app.state.ai
+    own = await db.scalars(
+        select(Photo.id).where(Photo.id.in_(body.photos), Photo.owner_id == user.id)
+    )
+    if not ai.photo_model or set(own) != set(body.photos):
+        raise ApiError(404, ErrorCode.NOT_FOUND)
+    categories = (await db.scalars(select(Category).order_by(Category.position))).all()
+    await db.commit()  # The answer takes a while, so let others use this connection.
+    photos = []
+    for photo_id in body.photos:
+        file = await asyncio.to_thread(request.app.state.photos.read, file_name(photo_id, "large"))
+        if file is None:
+            raise ApiError(404, ErrorCode.NOT_FOUND)
+        photos.append(await asyncio.to_thread(copy_for_ai, file))
+    try:
+        seen = await ai.look(photos, body.title, body.language, categories)
+    except (AIUnavailable, AIAnswerUnusable) as error:
+        log.warning("No suggestion from photos: %s", error)
+        raise ApiError(422, ErrorCode.PHOTOS_UNCLEAR) from error
+    return ItemSuggestion(title=seen.name, description=seen.description, category_id=seen.category)
 
 
 @router.get("/communities/{slug}/items")

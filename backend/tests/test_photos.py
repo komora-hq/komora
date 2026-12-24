@@ -1,8 +1,10 @@
+from base64 import b64decode
 from collections.abc import Iterator
 from io import BytesIO
 from typing import Any
 
 import pytest
+from ai_service import IN_PHOTOS, FakeAI
 from conftest import Browser, picture
 from fastapi import FastAPI
 from PIL import Image
@@ -226,3 +228,80 @@ async def test_unsaved_uploads_are_limited(olena: Browser, db: AsyncSession) -> 
         await upload(olena, picture())
     response = await olena.http.post("/api/photos", files={"file": ("photo.jpg", picture())})
     assert response.status_code == 409 and response.json() == {"code": "too_many_photos"}
+
+
+def shown_to(ai: FakeAI) -> list[Image.Image]:
+    """The photos in the last question to the AI service."""
+    pictures: list[Image.Image] = []
+    for part in ai.shown[-1]["messages"][-1]["content"][1:]:
+        kind, data = part["image_url"]["url"].split(",")
+        assert kind == "data:image/jpeg;base64"
+        assert b"Secret" not in b64decode(data)
+        pictures.append(Image.open(BytesIO(b64decode(data))))
+    return pictures
+
+
+async def test_form_is_filled_in_from_photos(olena: Browser, ai: FakeAI) -> None:
+    photos = [await upload(olena, data) for data in (picture(2000, 1000), secret_photo())]
+    question = {"photos": [photo["id"] for photo in photos], "language": "uk"}
+    filled_in = await olena.post("/items/suggestion", 200, **question, title="Драбина, 5 м")
+    assert filled_in == {
+        "title": "Драбина",
+        "description": "Складана, з алюмінію.",
+        "category_id": "tools",
+    }
+    [asked] = ai.shown
+    assert asked["reasoning_effort"] == "none"
+    wish = asked["messages"][-1]["content"][0]["text"]
+    assert wish == "Write in Ukrainian. The owner calls it: Драбина, 5 м"
+    assert [image.size for image in shown_to(ai)] == [(1024, 512), (300, 400)]
+
+    ai.sees = IN_PHOTOS | {"name": "Драбина " * 20}
+    assert len((await olena.post("/items/suggestion", 200, **question))["title"]) <= 100
+
+
+async def test_see_through_photos_are_shown_on_white(olena: Browser, ai: FakeAI) -> None:
+    file = BytesIO()
+    Image.new("RGBA", (40, 30), (0, 0, 0, 0)).save(file, "PNG")
+    photo = await upload(olena, file.getvalue())
+    await olena.post("/items/suggestion", 200, photos=[photo["id"]], language="en")
+    [image] = shown_to(ai)
+    assert image.getpixel((20, 15)) == (255, 255, 255)
+
+
+async def test_only_your_own_photos_are_analysed(
+    olena: Browser, neighbour: Browser, ai: FakeAI
+) -> None:
+    photo = await upload(olena, picture())
+    await olena.add_item("Драбина", photos=[photo["id"]])  # Now the neighbour sees it too.
+    question = {"photos": [photo["id"]], "language": "en"}
+    assert await neighbour.refused("/items/suggestion", 404, **question) == "not_found"
+    assert not ai.shown
+    await olena.post("/items/suggestion", 200, **question)
+
+
+async def test_photos_that_the_ai_cannot_describe(olena: Browser, ai: FakeAI) -> None:
+    question = {"photos": [(await upload(olena, picture()))["id"]], "language": "en"}
+
+    async def refused() -> bool:
+        reason = await olena.refused("/items/suggestion", 422, **question)
+        return reason == "photos_unclear"
+
+    ai.sees = IN_PHOTOS | {"name": "", "description": ""}
+    assert await refused()
+    ai.sees = IN_PHOTOS | {"category": "boats"}
+    assert await refused()
+    ai.nonsense = True
+    assert await refused()
+    ai.nonsense, ai.down = False, True
+    assert await refused()
+
+
+async def test_without_a_model_that_sees_photos(
+    olena: Browser, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert (await olena.get("/session"))["photo_suggestions"]
+    monkeypatch.setattr(app.state.ai, "photo_model", None)
+    assert not (await olena.get("/session"))["photo_suggestions"]
+    question = {"photos": [(await upload(olena, picture()))["id"]], "language": "en"}
+    assert await olena.refused("/items/suggestion", 404, **question) == "not_found"

@@ -1,10 +1,17 @@
 import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
+import { SparklesIcon } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '@/api/client'
-import { communitiesQuery, itemQuery, requestQuery, suggestionQuery } from '@/api/queries'
-import type { ItemDetail, ItemFields, PhotoInfo } from '@/api/schema'
+import {
+  communitiesQuery,
+  itemQuery,
+  requestQuery,
+  suggestionQuery,
+  useSession,
+} from '@/api/queries'
+import type { ItemDetail, ItemFields, ItemSuggestion, PhotoInfo } from '@/api/schema'
 import { useCategories } from '@/categories'
 import { ErrorText } from '@/components/ErrorText'
 import { Field } from '@/components/Field'
@@ -16,6 +23,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
+import { useLanguage } from '@/i18n'
 
 export function NewItem() {
   const { t } = useTranslation()
@@ -72,6 +80,8 @@ export function EditItem() {
 
 type Draft = Omit<ItemFields, 'photos'> & { photos: PhotoInfo[] }
 
+const FROM_PHOTOS = ['title', 'description', 'category_id'] as const
+
 function ItemForm({
   start,
   isEdit = false,
@@ -115,6 +125,30 @@ function ItemForm({
       }
     },
   })
+
+  // The photos fill in what is still empty, and what they filled in before. What someone typed stays.
+  const { photo_suggestions: canLook } = useSession()
+  const language = useLanguage()
+  const [fromPhotos, setFromPhotos] = useState<ItemSuggestion>()
+  const isOpen = (field: (typeof FROM_PHOTOS)[number], { [field]: value }: Draft) =>
+    !value.trim() || value === fromPhotos?.[field]
+  const look = useMutation({
+    mutationFn: () =>
+      api.suggestItem({
+        photos: draft.photos.map(({ id }) => id),
+        title: isOpen('title', draft) ? null : draft.title,
+        language,
+      }),
+    onSuccess: (seen) => {
+      setDraft((before) => {
+        const open = FROM_PHOTOS.filter((field) => isOpen(field, before))
+        return { ...before, ...Object.fromEntries(open.map((field) => [field, seen[field]])) }
+      })
+      setFromPhotos(seen)
+    },
+  })
+  const hasOpen = FROM_PHOTOS.some((field) => isOpen(field, draft))
+
   const saving = useMutation({
     mutationFn: () => {
       const { title, description, other_names, communities, photos } = draft
@@ -138,11 +172,30 @@ function ItemForm({
         saving.mutate()
       }}
     >
-      <PhotoPicker
-        photos={draft.photos}
-        upload={upload}
-        onRemove={(photo) => change({ photos: draft.photos.filter((other) => other !== photo) })}
-      />
+      <div className="flex flex-col gap-3">
+        <PhotoPicker
+          photos={draft.photos}
+          upload={upload}
+          onRemove={(photo) => change({ photos: draft.photos.filter((other) => other !== photo) })}
+        >
+          {canLook && draft.photos.length > 0 && hasOpen && (
+            <Button
+              variant="outline"
+              className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              disabled={look.isPending || upload.isPending}
+              focusableWhenDisabled
+              onClick={() => look.mutate()}
+            >
+              <SparklesIcon data-icon="inline-start" />
+              {look.isPending ? t('itemForm.looking') : t('itemForm.fillIn')}
+            </Button>
+          )}
+        </PhotoPicker>
+        <ErrorText error={look.error} />
+        <p role="status" className="text-sm empty:-mt-3">
+          {look.isSuccess && t('itemForm.filledIn')}
+        </p>
+      </div>
       <Field id="title" label={t('itemForm.title')}>
         <Input
           id="title"

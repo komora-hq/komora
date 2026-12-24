@@ -8,6 +8,7 @@ import type {
   NewRequest,
   paths,
   PhotoInfo,
+  PhotosQuestion,
   Preferences,
   Problem,
   Seen,
@@ -89,6 +90,7 @@ export const api = {
     result(client.PUT('/api/items/{item_id}', { params: { path: { item_id: id } }, body })),
   deleteItem: (id: string) =>
     result(client.DELETE('/api/items/{item_id}', { params: { path: { item_id: id } } })),
+  suggestItem: (body: PhotosQuestion) => result(client.POST('/api/items/suggestion', { body })),
   uploadPhoto: (file: File) => {
     const body = new FormData()
     body.append('file', file)

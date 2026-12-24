@@ -78,8 +78,10 @@ class Settings(BaseSettings):
     ai_key: SecretStr | None = None
     ai_text_model: str | None = None
     """Suggests categories, and writes the other names and uses that help people find an item."""
+    ai_photo_model: str | None = None
+    """Fills in the form for an item from its photos. The text model can do both if it can see."""
     ai_text_options: dict[str, Any] = {"reasoning_effort": "none"}
-    """Sent with every request to the text model. Thinking first makes it about ten times slower."""
+    """Sent with every request to these two. Thinking first makes them about ten times slower."""
     ai_search_model: str | None = None
     """An embedding model, which finds things by meaning. Changing it is safe: Komora notices."""
     ai_search_prefix: str = (

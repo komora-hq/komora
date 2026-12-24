@@ -10,7 +10,7 @@ from typing import Any
 
 import httpx2
 import pytest
-from ai_service import SEARCH_MODEL, TEXT_MODEL, FakeAI, running_ai
+from ai_service import IN_PHOTOS, PHOTO_MODEL, SEARCH_MODEL, TEXT_MODEL, FakeAI, running_ai
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
@@ -158,7 +158,8 @@ def ai_service() -> Iterator[FakeAI]:
 @pytest.fixture
 def ai(ai_service: FakeAI) -> FakeAI:
     ai_service.down = ai_service.nonsense = False
-    ai_service.asked, ai_service.read = [], []
+    ai_service.asked, ai_service.read, ai_service.shown = [], [], []
+    ai_service.sees = IN_PHOTOS
     return ai_service
 
 
@@ -214,6 +215,7 @@ def settings(
             "ai_url": ai_service.url,
             "ai_key": "ai-key",
             "ai_text_model": TEXT_MODEL,
+            "ai_photo_model": PHOTO_MODEL,
             "ai_search_model": SEARCH_MODEL,
             "smtp_host": "127.0.0.1",
             "smtp_port": mail_port,

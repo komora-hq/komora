@@ -216,6 +216,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Item
+         * @description What the form for an item could say, judging by photos this person uploaded for it.
+         */
+        post: operations["suggest_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/communities/{slug}/items": {
         parameters: {
             query?: never;
@@ -666,7 +686,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "on_loan" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -777,6 +797,15 @@ export interface components {
              * @default []
              */
             photos: string[];
+        };
+        /** ItemSuggestion */
+        ItemSuggestion: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Category Id */
+            category_id: string;
         };
         /**
          * Kept
@@ -1072,6 +1101,18 @@ export interface components {
             /** Height */
             height: number;
         };
+        /** PhotosQuestion */
+        PhotosQuestion: {
+            /** Photos */
+            photos: string[];
+            /** Title */
+            title?: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "uk";
+        };
         /**
          * Preferences
          * @description What to change. Everything left out stays as it is.
@@ -1177,6 +1218,8 @@ export interface components {
             user: components["schemas"]["Person"] | null;
             /** Providers */
             providers: components["schemas"]["SignInOption"][];
+            /** Photo Suggestions */
+            photo_suggestions: boolean;
         };
         /** SignInOption */
         SignInOption: {
@@ -1228,6 +1271,7 @@ export type InvitePreview = components['schemas']['InvitePreview'];
 export type ItemCard = components['schemas']['ItemCard'];
 export type ItemDetail = components['schemas']['ItemDetail'];
 export type ItemFields = components['schemas']['ItemFields'];
+export type ItemSuggestion = components['schemas']['ItemSuggestion'];
 export type Kept = components['schemas']['Kept'];
 export type LoanDetail = components['schemas']['LoanDetail'];
 export type LoanInfo = components['schemas']['LoanInfo'];
@@ -1248,6 +1292,7 @@ export type OfferInfo = components['schemas']['OfferInfo'];
 export type Person = components['schemas']['Person'];
 export type PersonRef = components['schemas']['PersonRef'];
 export type PhotoInfo = components['schemas']['PhotoInfo'];
+export type PhotosQuestion = components['schemas']['PhotosQuestion'];
 export type Preferences = components['schemas']['Preferences'];
 export type Problem = components['schemas']['Problem'];
 export type RequestDetail = components['schemas']['RequestDetail'];
@@ -1926,6 +1971,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategorySuggestion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotosQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSuggestion"];
                 };
             };
             /** @description Unauthorized */

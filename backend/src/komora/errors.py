@@ -16,6 +16,7 @@ class ErrorCode(StrEnum):
     PHOTO_TOO_BIG = "photo_too_big"
     PHOTO_UNREADABLE = "photo_unreadable"
     TOO_MANY_PHOTOS = "too_many_photos"
+    PHOTOS_UNCLEAR = "photos_unclear"
     ON_LOAN = "on_loan"
     DATES_PASSED = "dates_passed"
     DATES_TAKEN = "dates_taken"

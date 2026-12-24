@@ -57,9 +57,9 @@ docker compose exec app python -m komora.photos_to_s3
 
 ### AI
 
-An AI service lets people find things by what they mean, such as a ladder for "reach the ceiling", and
-suggests categories. Any service with an OpenAI-style API works. With [Ollama](https://ollama.com) on the same
-computer, get two models, and fill in the `KOMORA_AI_` lines:
+An AI service lets people find things by what they mean, such as a ladder for "reach the ceiling". It also
+suggests categories, and can fill in the form for a thing from its photos. Any service with an OpenAI-style API
+works. With [Ollama](https://ollama.com) on the same computer, get two models, and fill in the `KOMORA_AI_` lines:
 
 ```sh
 ollama pull qwen3-embedding:0.6b
@@ -69,6 +69,9 @@ ollama pull gemma4:31b
 The first one is small and answers every search. The second one needs about 20 GB of memory, but only works
 for a few seconds when someone adds a thing. The other text models we tried made too many mistakes. Use both
 or neither: with only the first, most of what it finds is wrong.
+
+`KOMORA_AI_PHOTO_MODEL` adds the button that fills in the form from photos. It needs a model that can look at
+pictures, which `gemma4:31b` can. Photos are only sent to the AI service when someone presses that button.
 
 ### Your own Keycloak
 
