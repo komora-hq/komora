@@ -41,33 +41,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces": {
+    "/api/communities": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Workspaces */
-        get: operations["list_workspaces"];
+        /** List Communities */
+        get: operations["list_communities"];
         put?: never;
-        /** Create Workspace */
-        post: operations["create_workspace"];
+        /** Create Community */
+        post: operations["create_community"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{slug}": {
+    "/api/communities/{slug}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Workspace */
-        get: operations["get_workspace"];
+        /** Get Community */
+        get: operations["get_community"];
         put?: never;
         post?: never;
         delete?: never;
@@ -76,7 +76,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{slug}/members": {
+    "/api/communities/{slug}/members": {
         parameters: {
             query?: never;
             header?: never;
@@ -93,7 +93,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{slug}/invites": {
+    "/api/communities/{slug}/invites": {
         parameters: {
             query?: never;
             header?: never;
@@ -111,7 +111,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{slug}/invites/{invite_id}": {
+    "/api/communities/{slug}/invites/{invite_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -169,6 +169,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CommunityInfo */
+        CommunityInfo: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            role: components["schemas"]["Role"];
+            /** Member Count */
+            member_count: number;
+        };
         /**
          * ErrorCode
          * @enum {string}
@@ -195,8 +205,8 @@ export interface components {
         };
         /** InvitePreview */
         InvitePreview: {
-            /** Workspace Name */
-            workspace_name: string;
+            /** Community Name */
+            community_name: string;
             /** Member Count */
             member_count: number;
             /** Already Member Of */
@@ -218,6 +228,11 @@ export interface components {
              */
             joined_at: string;
         };
+        /** NewCommunity */
+        NewCommunity: {
+            /** Name */
+            name: string;
+        };
         /** NewInvite */
         NewInvite: {
             /**
@@ -225,11 +240,6 @@ export interface components {
              * @default 7
              */
             expires_in_days: (1 | 7 | 30) | null;
-        };
-        /** NewWorkspace */
-        NewWorkspace: {
-            /** Name */
-            name: string;
         };
         /** Person */
         Person: {
@@ -283,16 +293,6 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
-        /** WorkspaceInfo */
-        WorkspaceInfo: {
-            /** Slug */
-            slug: string;
-            /** Name */
-            name: string;
-            role: components["schemas"]["Role"];
-            /** Member Count */
-            member_count: number;
-        };
     };
     responses: never;
     parameters: never;
@@ -300,13 +300,14 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type CommunityInfo = components['schemas']['CommunityInfo'];
 export type ErrorCode = components['schemas']['ErrorCode'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type InviteInfo = components['schemas']['InviteInfo'];
 export type InvitePreview = components['schemas']['InvitePreview'];
 export type Member = components['schemas']['Member'];
+export type NewCommunity = components['schemas']['NewCommunity'];
 export type NewInvite = components['schemas']['NewInvite'];
-export type NewWorkspace = components['schemas']['NewWorkspace'];
 export type Person = components['schemas']['Person'];
 export type Problem = components['schemas']['Problem'];
 export type Role = components['schemas']['Role'];
@@ -314,7 +315,6 @@ export type SessionInfo = components['schemas']['SessionInfo'];
 export type SignInOption = components['schemas']['SignInOption'];
 export type SignedOut = components['schemas']['SignedOut'];
 export type ValidationError = components['schemas']['ValidationError'];
-export type WorkspaceInfo = components['schemas']['WorkspaceInfo'];
 export type $defs = Record<string, never>;
 export interface operations {
     get_session: {
@@ -357,7 +357,7 @@ export interface operations {
             };
         };
     };
-    list_workspaces: {
+    list_communities: {
         parameters: {
             query?: never;
             header?: never;
@@ -372,7 +372,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceInfo"][];
+                    "application/json": components["schemas"]["CommunityInfo"][];
                 };
             };
             /** @description Unauthorized */
@@ -404,7 +404,7 @@ export interface operations {
             };
         };
     };
-    create_workspace: {
+    create_community: {
         parameters: {
             query?: never;
             header?: never;
@@ -413,7 +413,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewWorkspace"];
+                "application/json": components["schemas"]["NewCommunity"];
             };
         };
         responses: {
@@ -423,7 +423,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceInfo"];
+                    "application/json": components["schemas"]["CommunityInfo"];
                 };
             };
             /** @description Unauthorized */
@@ -464,7 +464,7 @@ export interface operations {
             };
         };
     };
-    get_workspace: {
+    get_community: {
         parameters: {
             query?: never;
             header?: never;
@@ -481,7 +481,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceInfo"];
+                    "application/json": components["schemas"]["CommunityInfo"];
                 };
             };
             /** @description Unauthorized */
@@ -832,7 +832,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceInfo"];
+                    "application/json": components["schemas"]["CommunityInfo"];
                 };
             };
             /** @description Unauthorized */

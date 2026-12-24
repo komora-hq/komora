@@ -3,7 +3,7 @@
   "tagline": "Share things with the people around you",
   "picture": { "tag": "back on Sunday" },
   "signIn": {
-    "intro": "Sign in to open your workspaces, or to start one for your building, office or club.",
+    "intro": "Sign in to open your communities, or to start one for your building, office or club.",
     "with": "Sign in with {{provider}}",
     "failed": "Signing in didn't work. Please try again."
   },
@@ -13,18 +13,18 @@
     "signOut": "Sign out"
   },
   "home": {
-    "title": "Your workspaces",
-    "new": "New workspace",
-    "empty": "You're not in a workspace yet. Start one here, or open an invite link that someone sent you."
+    "title": "Your communities",
+    "new": "New community",
+    "empty": "You're not in a community yet. Start one here, or open an invite link that someone sent you."
   },
-  "newWorkspace": {
-    "title": "Start a workspace",
+  "newCommunity": {
+    "title": "Start a community",
     "intro": "For a building, an office, a club or a group of friends. Only the people you invite can see it.",
     "name": "Name",
     "example": "Building 12",
-    "create": "Create workspace"
+    "create": "Create community"
   },
-  "workspace": {
+  "community": {
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",
     "peopleTitle": "People",
@@ -60,15 +60,15 @@
     "join": "Join",
     "signedInAs": "You're signed in as {{name}}.",
     "already": "You're already here.",
-    "open": "Open workspace"
+    "open": "Open community"
   },
   "errors": {
     "title": "Something went wrong",
     "retry": "Try again",
-    "home": "Go to your workspaces",
+    "home": "Go to your communities",
     "signed_out": "You've been signed out. Sign in again to continue.",
     "forbidden": "Only the owner and admins can do this.",
-    "not_found": "This page doesn't exist, or it belongs to a workspace you're not in.",
+    "not_found": "This page doesn't exist, or it belongs to a community you're not in.",
     "invite_invalid": "This invite link no longer works. Ask the person who sent it for a new one.",
     "cross_site": "Open Komora at its usual address and try again.",
     "unexpected": "Check your connection and try again."

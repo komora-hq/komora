@@ -1,4 +1,4 @@
-"""Readable web addresses made from workspace names, in English or Ukrainian."""
+"""Readable web addresses made from community names, in English or Ukrainian."""
 
 import re
 import unicodedata
@@ -21,4 +21,4 @@ def slugify(name: str) -> str:
     text = re.sub(r"(?<![\w'’ʼ])[єїйюя]", lambda match: _AT_WORD_START[match[0]], text)
     text = unicodedata.normalize("NFKD", text.translate(_LETTERS))
     text = text.encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:40].rstrip("-") or "workspace"
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:40].rstrip("-") or "community"

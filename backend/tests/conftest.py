@@ -112,7 +112,7 @@ async def db(app: FastAPI) -> AsyncIterator[AsyncSession]:
 @pytest.fixture(autouse=True)
 async def empty_database(app: FastAPI) -> None:
     async with app.state.db.begin() as session:
-        await session.execute(text("TRUNCATE users, workspaces CASCADE"))
+        await session.execute(text("TRUNCATE users, communities CASCADE"))
 
 
 @pytest.fixture

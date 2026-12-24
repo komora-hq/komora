@@ -26,16 +26,16 @@ export const queryClient = new QueryClient({
 
 export const sessionQuery = queryOptions({ queryKey: ['session'], queryFn: api.session })
 
-export const workspacesQuery = queryOptions({ queryKey: ['workspaces'], queryFn: api.workspaces })
+export const communitiesQuery = queryOptions({ queryKey: ['communities'], queryFn: api.communities })
 
-export const workspaceQuery = (slug: string) =>
-  queryOptions({ queryKey: ['workspaces', slug], queryFn: () => api.workspace(slug) })
+export const communityQuery = (slug: string) =>
+  queryOptions({ queryKey: ['communities', slug], queryFn: () => api.community(slug) })
 
 export const membersQuery = (slug: string) =>
-  queryOptions({ queryKey: ['workspaces', slug, 'members'], queryFn: () => api.members(slug) })
+  queryOptions({ queryKey: ['communities', slug, 'members'], queryFn: () => api.members(slug) })
 
 export const invitesQuery = (slug: string) =>
-  queryOptions({ queryKey: ['workspaces', slug, 'invites'], queryFn: () => api.invites(slug) })
+  queryOptions({ queryKey: ['communities', slug, 'invites'], queryFn: () => api.invites(slug) })
 
 export const inviteQuery = (token: string) =>
   queryOptions({ queryKey: ['invite', token], queryFn: () => api.invite(token) })

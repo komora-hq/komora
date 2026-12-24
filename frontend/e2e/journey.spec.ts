@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 /**
- * The first things two neighbours do, from signing up in Keycloak to sharing a workspace.
+ * The first things two neighbours do, from signing up in Keycloak to sharing a community.
  * It creates accounts, so run it against a Komora that you can throw away, such as ./dev.sh.
  */
 const run = Date.now()
@@ -21,17 +21,17 @@ async function register(page: Page, firstName: string) {
   await page.locator('[type=submit]').click()
 }
 
-test('two neighbours meet in a workspace', async ({ browser }) => {
+test('two neighbours meet in a community', async ({ browser }) => {
   const olena = await visitor(browser, { permissions: ['clipboard-read', 'clipboard-write'] })
   let invite = ''
 
-  await test.step('Olena signs up and starts a workspace', async () => {
+  await test.step('Olena signs up and starts a community', async () => {
     await olena.goto('/')
     await register(olena, 'Olena')
-    await expect(olena.getByRole('heading', { name: 'Your workspaces' })).toBeVisible()
+    await expect(olena.getByRole('heading', { name: 'Your communities' })).toBeVisible()
     await olena.getByLabel('Name').fill(`Building ${run}`)
-    await olena.getByRole('button', { name: 'Create workspace' }).click()
-    await expect(olena).toHaveURL(new RegExp(`/w/building-${run}$`))
+    await olena.getByRole('button', { name: 'Create community' }).click()
+    await expect(olena).toHaveURL(new RegExp(`/c/building-${run}$`))
     await expect(olena.getByText('Olena Koval (you)')).toBeVisible()
   })
 

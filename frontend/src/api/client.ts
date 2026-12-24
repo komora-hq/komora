@@ -25,25 +25,25 @@ export const api = {
   session: () => result(client.GET('/api/session')),
   signOut: () => result(client.POST('/api/auth/logout')),
 
-  workspaces: () => result(client.GET('/api/workspaces')),
-  createWorkspace: (name: string) => result(client.POST('/api/workspaces', { body: { name } })),
-  workspace: (slug: string) =>
-    result(client.GET('/api/workspaces/{slug}', { params: { path: { slug } } })),
+  communities: () => result(client.GET('/api/communities')),
+  createCommunity: (name: string) => result(client.POST('/api/communities', { body: { name } })),
+  community: (slug: string) =>
+    result(client.GET('/api/communities/{slug}', { params: { path: { slug } } })),
   members: (slug: string) =>
-    result(client.GET('/api/workspaces/{slug}/members', { params: { path: { slug } } })),
+    result(client.GET('/api/communities/{slug}/members', { params: { path: { slug } } })),
 
   invites: (slug: string) =>
-    result(client.GET('/api/workspaces/{slug}/invites', { params: { path: { slug } } })),
+    result(client.GET('/api/communities/{slug}/invites', { params: { path: { slug } } })),
   createInvite: (slug: string, days: 1 | 7 | 30 | null) =>
     result(
-      client.POST('/api/workspaces/{slug}/invites', {
+      client.POST('/api/communities/{slug}/invites', {
         params: { path: { slug } },
         body: { expires_in_days: days },
       }),
     ),
   turnOffInvite: (slug: string, id: string) =>
     result(
-      client.DELETE('/api/workspaces/{slug}/invites/{invite_id}', {
+      client.DELETE('/api/communities/{slug}/invites/{invite_id}', {
         params: { path: { slug, invite_id: id } },
       }),
     ),

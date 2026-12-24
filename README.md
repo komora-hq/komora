@@ -2,7 +2,7 @@
 
 Share things with the people around you: a ladder, a drill, a tent.
 
-Komora is at an early stage. People can sign in, create workspaces and invite others. Adding and
+Komora is at an early stage. People can sign in, create communities and invite others. Adding and
 borrowing things comes next.
 
 ## Run it
@@ -20,7 +20,7 @@ PostgreSQL, Keycloak and Komora.
 - Keycloak's admin page is http://localhost:8008. The user is `admin`, and the password is
   `KEYCLOAK_ADMIN_PASSWORD` in `.env`.
 - Anyone who can open the page can create an account, but only an invite link lets them into a
-  workspace.
+  community.
 - The bundled Keycloak has no mail server, so it cannot check email addresses or reset passwords.
 - This setup is for one computer. Running it on the internet, with HTTPS, is not covered yet.
 

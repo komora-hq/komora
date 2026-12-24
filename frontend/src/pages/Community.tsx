@@ -1,34 +1,34 @@
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
-import { membersQuery, useSession, workspaceQuery } from '@/api/queries'
+import { membersQuery, useSession, communityQuery } from '@/api/queries'
 import { Invites } from '@/components/Invites'
 import { PersonIcon } from '@/components/PersonIcon'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/i18n'
 
-export function Workspace() {
+export function Community() {
   const { t, i18n } = useTranslation()
   const slug = useParams().slug!
   const { user } = useSession()
-  const [{ data: workspace }, { data: members }] = useSuspenseQueries({
-    queries: [workspaceQuery(slug), membersQuery(slug)],
+  const [{ data: community }, { data: members }] = useSuspenseQueries({
+    queries: [communityQuery(slug), membersQuery(slug)],
   })
   return (
     <div className="flex max-w-2xl flex-col gap-12">
-      <title>{`${workspace.name} · ${t('name')}`}</title>
+      <title>{`${community.name} · ${t('name')}`}</title>
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight text-balance break-words">
-          {workspace.name}
+          {community.name}
         </h1>
         <p className="text-muted-foreground">
-          {t('workspace.people', { count: workspace.member_count })}
+          {t('community.people', { count: community.member_count })}
         </p>
       </div>
-      {workspace.role !== 'member' && <Invites slug={slug} />}
+      {community.role !== 'member' && <Invites slug={slug} />}
       <section aria-labelledby="people" className="flex flex-col gap-3">
         <h2 id="people" className="text-xl font-semibold">
-          {t('workspace.peopleTitle')}
+          {t('community.peopleTitle')}
         </h2>
         <ul className="divide-y">
           {members.map((member) => (
@@ -38,11 +38,11 @@ export function Workspace() {
                 <span className="truncate font-medium">
                   {member.name}
                   {member.id === user?.id && (
-                    <span className="font-normal text-muted-foreground"> ({t('workspace.you')})</span>
+                    <span className="font-normal text-muted-foreground"> ({t('community.you')})</span>
                   )}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {t('workspace.since', {
+                  {t('community.since', {
                     date: formatDate(member.joined_at, i18n.language, {
                       day: 'numeric',
                       month: 'long',

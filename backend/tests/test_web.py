@@ -21,7 +21,7 @@ def web(tmp_path: Path, settings: Settings, browser: Browser) -> Browser:
     return Browser(create_app(settings.model_copy(update={"web_dir": folder})), browser.provider)
 
 
-@pytest.mark.parametrize("path", ["/", "/w/building-12", "/join/abc"])
+@pytest.mark.parametrize("path", ["/", "/c/building-12", "/join/abc"])
 async def test_every_page_address_opens_the_web_app(web: Browser, path: str) -> None:
     page = await web.http.get(path)
     assert page.text == "the web app"
@@ -57,10 +57,10 @@ async def test_changes_from_another_site_are_refused(
 ) -> None:
     await browser.sign_in("Olena")
     body = {"name": "Not my idea"}
-    refused = await browser.http.post("/api/workspaces", json=body, headers=headers)
+    refused = await browser.http.post("/api/communities", json=body, headers=headers)
     assert refused.status_code == 403 and refused.json() == {"code": "cross_site"}
     own = {"origin": SITE, "sec-fetch-site": "same-origin"}
-    assert (await browser.http.post("/api/workspaces", json=body, headers=own)).status_code == 201
+    assert (await browser.http.post("/api/communities", json=body, headers=own)).status_code == 201
 
 
 async def test_addresses_are_not_passed_on_to_other_sites(

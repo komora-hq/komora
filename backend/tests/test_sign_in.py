@@ -77,8 +77,8 @@ async def test_provider_with_one_address_for_browsers_and_another_for_the_server
 
 @pytest.mark.parametrize("broken", ["offline", "mistyped"])
 async def test_provider_that_does_not_work_sends_people_back(browser: Browser, broken: str) -> None:
-    response = await browser.http.get(f"/api/auth/login/{broken}?return_to=/w/a?b=1")
-    assert response.headers["location"] == f"{SITE}/w/a?b=1&signin=failed"
+    response = await browser.http.get(f"/api/auth/login/{broken}?return_to=/c/a?b=1")
+    assert response.headers["location"] == f"{SITE}/c/a?b=1&signin=failed"
 
 
 async def test_signing_in_again_updates_the_same_account(
@@ -147,4 +147,4 @@ async def test_old_session_stops_working(browser: Browser, db: AsyncSession) -> 
     await db.execute(text("UPDATE login_sessions SET expires_at = now()"))
     await db.commit()
     assert await browser.user() is None
-    assert (await browser.http.get("/api/workspaces")).json() == {"code": "signed_out"}
+    assert (await browser.http.get("/api/communities")).json() == {"code": "signed_out"}

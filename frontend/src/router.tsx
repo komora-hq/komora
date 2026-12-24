@@ -3,8 +3,8 @@ import { ErrorPage, NotFound } from './pages/ErrorPage'
 import { Home } from './pages/Home'
 import { Join } from './pages/Join'
 import { Layout, MembersOnly } from './pages/Layout'
-import { NewWorkspace } from './pages/NewWorkspace'
-import { Workspace } from './pages/Workspace'
+import { NewCommunity } from './pages/NewCommunity'
+import { Community } from './pages/Community'
 
 export const router = createBrowserRouter([
   {
@@ -23,8 +23,8 @@ export const router = createBrowserRouter([
             element: <MembersOnly />,
             children: [
               { index: true, element: <Home /> },
-              { path: 'new', element: <NewWorkspace /> },
-              { path: 'w/:slug', element: <Workspace /> },
+              { path: 'new', element: <NewCommunity /> },
+              { path: 'c/:slug', element: <Community /> },
               { path: '*', element: <NotFound /> },
             ],
           },

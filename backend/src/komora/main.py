@@ -11,11 +11,11 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from komora.auth.providers import Providers
 from komora.auth.routes import router as auth_router
+from komora.communities.routes import router as communities_router
 from komora.db import Db
 from komora.errors import ApiError, api_error_response
 from komora.settings import Settings
 from komora.web import SafeHeaders, SameSiteOnly, serve_web_app
-from komora.workspaces.routes import router as workspaces_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(ApiError, api_error_response)
 
     app.include_router(auth_router, prefix="/api")
-    app.include_router(workspaces_router, prefix="/api")
+    app.include_router(communities_router, prefix="/api")
 
     @app.get("/api/health", include_in_schema=False)
     async def health(db: Db) -> dict[str, str]:

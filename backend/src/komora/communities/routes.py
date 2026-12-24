@@ -1,4 +1,4 @@
-"""Workspaces, their members and the links that let people join."""
+"""Communities, their members and the links that let people join."""
 
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -13,22 +13,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from komora.auth.sessions import CurrentUser, MaybeSession
+from komora.communities.slugs import slugify
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
-from komora.models import Invite, Membership, Role, User, Workspace
-from komora.workspaces.slugs import slugify
+from komora.models import Community, Invite, Membership, Role, User
 
 router = APIRouter(
-    tags=["workspaces"],
+    tags=["communities"],
     responses={status: {"model": Problem} for status in (401, 403, 404)},
 )
 
 
-class NewWorkspace(BaseModel):
+class NewCommunity(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
 
-class WorkspaceInfo(BaseModel):
+class CommunityInfo(BaseModel):
     slug: str
     name: str
     role: Role
@@ -55,21 +55,21 @@ class InviteInfo(BaseModel):
 
 
 class InvitePreview(BaseModel):
-    workspace_name: str
+    community_name: str
     member_count: int
     already_member_of: str | None
-    """The workspace's slug, if the person looking at the invite is already in it."""
+    """The community's slug, if the person looking at the invite is already in it."""
 
 
 async def _membership(slug: str, user: CurrentUser, db: Db) -> Membership:
     membership: Membership | None = await db.scalar(
         select(Membership)
-        .join(Membership.workspace)
-        .options(joinedload(Membership.workspace))
-        .where(Workspace.slug == slug, Membership.user_id == user.id)
+        .join(Membership.community)
+        .options(joinedload(Membership.community))
+        .where(Community.slug == slug, Membership.user_id == user.id)
     )
     if membership is None:
-        # The same answer whether or not the workspace exists, so outsiders cannot probe for names.
+        # The same answer whether or not the community exists, so outsiders cannot probe for names.
         raise ApiError(404, ErrorCode.NOT_FOUND)
     return membership
 
@@ -86,68 +86,68 @@ async def _admin_membership(membership: CurrentMembership) -> Membership:
 AdminMembership = Annotated[Membership, Depends(_admin_membership)]
 
 
-async def _member_count(db: AsyncSession, workspace_id: UUID) -> int:
+async def _member_count(db: AsyncSession, community_id: UUID) -> int:
     count = (
-        select(func.count()).select_from(Membership).where(Membership.workspace_id == workspace_id)
+        select(func.count()).select_from(Membership).where(Membership.community_id == community_id)
     )
     return await db.scalar(count) or 0
 
 
-@router.get("/workspaces")
-async def list_workspaces(user: CurrentUser, db: Db) -> list[WorkspaceInfo]:
+@router.get("/communities")
+async def list_communities(user: CurrentUser, db: Db) -> list[CommunityInfo]:
     others = Membership.__table__.alias()
     count = (
         select(func.count())
         .select_from(others)
-        .where(others.c.workspace_id == Workspace.id)
+        .where(others.c.community_id == Community.id)
         .scalar_subquery()
     )
     rows = await db.execute(
-        select(Workspace, Membership.role, count)
-        .join(Membership, Membership.workspace_id == Workspace.id)
+        select(Community, Membership.role, count)
+        .join(Membership, Membership.community_id == Community.id)
         .where(Membership.user_id == user.id)
-        .order_by(func.lower(Workspace.name), Workspace.id)
+        .order_by(func.lower(Community.name), Community.id)
     )
     return [
-        WorkspaceInfo(slug=workspace.slug, name=workspace.name, role=role, member_count=members)
-        for workspace, role, members in rows
+        CommunityInfo(slug=community.slug, name=community.name, role=role, member_count=members)
+        for community, role, members in rows
     ]
 
 
-@router.post("/workspaces", status_code=201)
-async def create_workspace(body: NewWorkspace, user: CurrentUser, db: Db) -> WorkspaceInfo:
+@router.post("/communities", status_code=201)
+async def create_community(body: NewCommunity, user: CurrentUser, db: Db) -> CommunityInfo:
     base = slug = slugify(body.name)
     while True:
-        workspace_id = await db.scalar(
-            insert(Workspace)
+        community_id = await db.scalar(
+            insert(Community)
             .values(slug=slug, name=body.name)
-            .on_conflict_do_nothing(index_elements=[Workspace.slug])
-            .returning(Workspace.id)
+            .on_conflict_do_nothing(index_elements=[Community.slug])
+            .returning(Community.id)
         )
-        if workspace_id:
+        if community_id:
             break
         slug = f"{base}-{secrets.token_hex(2)}"
-    db.add(Membership(workspace_id=workspace_id, user_id=user.id, role=Role.OWNER))
+    db.add(Membership(community_id=community_id, user_id=user.id, role=Role.OWNER))
     await db.commit()
-    return WorkspaceInfo(slug=slug, name=body.name, role=Role.OWNER, member_count=1)
+    return CommunityInfo(slug=slug, name=body.name, role=Role.OWNER, member_count=1)
 
 
-@router.get("/workspaces/{slug}")
-async def get_workspace(membership: CurrentMembership, db: Db) -> WorkspaceInfo:
-    return WorkspaceInfo(
-        slug=membership.workspace.slug,
-        name=membership.workspace.name,
+@router.get("/communities/{slug}")
+async def get_community(membership: CurrentMembership, db: Db) -> CommunityInfo:
+    return CommunityInfo(
+        slug=membership.community.slug,
+        name=membership.community.name,
         role=membership.role,
-        member_count=await _member_count(db, membership.workspace_id),
+        member_count=await _member_count(db, membership.community_id),
     )
 
 
-@router.get("/workspaces/{slug}/members")
+@router.get("/communities/{slug}/members")
 async def list_members(membership: CurrentMembership, db: Db) -> list[Member]:
     rows = await db.execute(
         select(User.id, User.name, Membership.role, Membership.joined_at)
         .join(Membership, Membership.user_id == User.id)
-        .where(Membership.workspace_id == membership.workspace_id)
+        .where(Membership.community_id == membership.community_id)
         .order_by(func.lower(User.name), User.id)
     )
     return [
@@ -170,23 +170,23 @@ def _invite_info(request: Request, invite: Invite) -> InviteInfo:
     )
 
 
-@router.get("/workspaces/{slug}/invites")
+@router.get("/communities/{slug}/invites")
 async def list_invites(request: Request, membership: AdminMembership, db: Db) -> list[InviteInfo]:
     invites = await db.scalars(
         select(Invite)
-        .where(Invite.workspace_id == membership.workspace_id, _is_usable())
+        .where(Invite.community_id == membership.community_id, _is_usable())
         .order_by(Invite.id.desc())
     )
     return [_invite_info(request, invite) for invite in invites]
 
 
-@router.post("/workspaces/{slug}/invites", status_code=201)
+@router.post("/communities/{slug}/invites", status_code=201)
 async def create_invite(
     request: Request, body: NewInvite, membership: AdminMembership, user: CurrentUser, db: Db
 ) -> InviteInfo:
     lifetime = timedelta(days=body.expires_in_days) if body.expires_in_days else None
     invite = Invite(
-        workspace_id=membership.workspace_id,
+        community_id=membership.community_id,
         token=secrets.token_urlsafe(16),
         created_by_id=user.id,
         expires_at=datetime.now(UTC) + lifetime if lifetime else None,
@@ -197,13 +197,13 @@ async def create_invite(
     return _invite_info(request, invite)
 
 
-@router.delete("/workspaces/{slug}/invites/{invite_id}", status_code=204)
+@router.delete("/communities/{slug}/invites/{invite_id}", status_code=204)
 async def revoke_invite(invite_id: UUID, membership: AdminMembership, db: Db) -> None:
     await db.execute(
         update(Invite)
         .where(
             Invite.id == invite_id,
-            Invite.workspace_id == membership.workspace_id,
+            Invite.community_id == membership.community_id,
             Invite.revoked_at.is_(None),
         )
         .values(revoked_at=func.now())
@@ -214,39 +214,39 @@ async def revoke_invite(invite_id: UUID, membership: AdminMembership, db: Db) ->
 @router.get("/invites/{token}")
 async def preview_invite(token: str, session: MaybeSession, db: Db) -> InvitePreview:
     """What an invite is for. Works before signing in, so people know what they are joining."""
-    workspace: Workspace | None = await db.scalar(
-        select(Workspace)
-        .join(Invite, Invite.workspace_id == Workspace.id)
+    community: Community | None = await db.scalar(
+        select(Community)
+        .join(Invite, Invite.community_id == Community.id)
         .where(Invite.token == token, _is_usable())
     )
-    if workspace is None:
+    if community is None:
         raise ApiError(404, ErrorCode.INVITE_INVALID)
     is_member = session is not None and await db.scalar(
         select(
             exists().where(
-                Membership.workspace_id == workspace.id, Membership.user_id == session.user_id
+                Membership.community_id == community.id, Membership.user_id == session.user_id
             )
         )
     )
     return InvitePreview(
-        workspace_name=workspace.name,
-        member_count=await _member_count(db, workspace.id),
-        already_member_of=workspace.slug if is_member else None,
+        community_name=community.name,
+        member_count=await _member_count(db, community.id),
+        already_member_of=community.slug if is_member else None,
     )
 
 
 @router.post("/invites/{token}/accept")
-async def accept_invite(token: str, user: CurrentUser, db: Db) -> WorkspaceInfo:
+async def accept_invite(token: str, user: CurrentUser, db: Db) -> CommunityInfo:
     invite: Invite | None = await db.scalar(
         select(Invite)
-        .options(joinedload(Invite.workspace, innerjoin=True))
+        .options(joinedload(Invite.community, innerjoin=True))
         .where(Invite.token == token, _is_usable())
     )
     if invite is None:
         raise ApiError(404, ErrorCode.INVITE_INVALID)
     joined = await db.scalar(
         insert(Membership)
-        .values(workspace_id=invite.workspace_id, user_id=user.id, role=Role.MEMBER)
+        .values(community_id=invite.community_id, user_id=user.id, role=Role.MEMBER)
         .on_conflict_do_nothing()
         .returning(Membership.user_id)
     )
@@ -257,10 +257,10 @@ async def accept_invite(token: str, user: CurrentUser, db: Db) -> WorkspaceInfo:
             .values(joined_count=Invite.joined_count + 1)
         )
     await db.commit()
-    membership = await db.get_one(Membership, (invite.workspace_id, user.id))
-    return WorkspaceInfo(
-        slug=invite.workspace.slug,
-        name=invite.workspace.name,
+    membership = await db.get_one(Membership, (invite.community_id, user.id))
+    return CommunityInfo(
+        slug=invite.community.slug,
+        name=invite.community.name,
         role=membership.role,
-        member_count=await _member_count(db, invite.workspace_id),
+        member_count=await _member_count(db, invite.community_id),
     )

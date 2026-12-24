@@ -74,8 +74,8 @@ class Role(StrEnum):
     MEMBER = "member"
 
 
-class Workspace(Base):
-    __tablename__ = "workspaces"
+class Community(Base):
+    __tablename__ = "communities"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
     slug: Mapped[str] = mapped_column(unique=True)
@@ -86,8 +86,8 @@ class Workspace(Base):
 class Membership(Base):
     __tablename__ = "memberships"
 
-    workspace_id: Mapped[UUID] = mapped_column(
-        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
+    community_id: Mapped[UUID] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), primary_key=True
     )
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
@@ -104,17 +104,17 @@ class Membership(Base):
     joined_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     user: Mapped[User] = relationship()
-    workspace: Mapped[Workspace] = relationship()
+    community: Mapped[Community] = relationship()
 
 
 class Invite(Base):
-    """A link that lets anyone who has it join a workspace."""
+    """A link that lets anyone who has it join a community."""
 
     __tablename__ = "invites"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
-    workspace_id: Mapped[UUID] = mapped_column(
-        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    community_id: Mapped[UUID] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), index=True
     )
     token: Mapped[str] = mapped_column(unique=True)
     created_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -123,4 +123,4 @@ class Invite(Base):
     revoked_at: Mapped[datetime | None]
     joined_count: Mapped[int] = mapped_column(server_default=text("0"), default=0)
 
-    workspace: Mapped[Workspace] = relationship()
+    community: Mapped[Community] = relationship()
