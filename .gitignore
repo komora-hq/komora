@@ -11,7 +11,8 @@ dist/
 test-results/
 playwright-report/
 
-# Backups made as in the README. They hold personal data.
+# Backups and a page made as in the README. They hold personal data.
+/reports.html
 /*.dump
 /photos.tar
 /minio-data/

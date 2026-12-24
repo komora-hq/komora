@@ -50,39 +50,39 @@ async def test_only_your_own_suggestion_is_linked(olena: Browser, neighbour: Bro
     assert mine["suggestion"]["id"] == written["id"]
 
 
-async def test_reports_can_be_read(
+async def test_page_shows_what_the_ai_wrote(
     olena: Browser, settings: Settings, db: AsyncSession, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    await reports.main(settings)
-    assert capsys.readouterr().out == "Nobody has reported a mistake yet.\n"
-
     written, photo = await fill_in(olena)
-    await olena.add_item("Стрем'янка", photos=[photo], suggestion_id=written["id"])
-    never_saved, other_photo = await fill_in(olena)
-    for each in (written, never_saved):
-        await olena.post(
-            f"/suggestions/{each['id']}/report", 204, wrong=["title"], comment="Не те.\nЗовсім."
-        )
-    await reports.main(settings)
-    first, second = capsys.readouterr().out.strip().split("\n\n")
-    assert first.split(", ", 1)[1] == (
-        f"{PHOTO_MODEL}\n"
-        "  name: Драбина\n"
-        "    is wrong, and now says: Стрем'янка\n"
-        "  description: Складана, з алюмінію.\n"
-        "  category: tools\n"
-        "  They say: Не те.\n"
-        "    Зовсім.\n"
-        f"  Photos: {photo}-large.webp"
+    await olena.add_item(
+        "Стрем'янка", photos=[photo], suggestion_id=written["id"]
+    )  # No description.
+    await olena.post(
+        f"/suggestions/{written['id']}/report",
+        204,
+        wrong=["title"],
+        comment="Не те.\n<b>Зовсім.</b>",
     )
-    assert "    is wrong\n" in second
-    assert second.endswith(f"  Photos: unsaved/{other_photo}-large.webp")
+    await fill_in(olena)
+
+    await reports.main(settings)
+    head, never_saved, reported = capsys.readouterr().out.split("<article>")
+    assert "Descriptions: 2. With a reported mistake: 1. Never saved with a thing: 1." in head
+    for part in (never_saved, reported):
+        assert PHOTO_MODEL in part and part.count('src="data:image/webp;base64,') == 1
+        assert "<dd>Драбина</dd>" in part and "<dd>Складана, з алюмінію.</dd>" in part
+    assert "never saved with a thing" in never_saved and "<mark>" not in never_saved
+    assert "never saved" not in reported and "<mark>reported</mark>" in reported
+    assert "Name <mark>wrong</mark>" in reported and "Now: Стрем&#x27;янка" in reported
+    assert "<dd>Now: <em>empty</em></dd>" in reported and reported.count("Now: ") == 2
+    assert "Не те.\n&lt;b&gt;Зовсім.&lt;/b&gt;" in reported
 
     await db.execute(text("UPDATE photos SET created_at = now() - interval '2 days'"))
     await db.commit()
     await unsaved_photos.main(settings, delete_them=True)
     await reports.main(settings)
-    assert capsys.readouterr().out.strip().endswith("  Photos: removed since")
+    never_saved = capsys.readouterr().out.split("<article>")[1]
+    assert "Photos removed since: 1" in never_saved and "<img" not in never_saved
 
 
 async def test_what_nobody_saved_or_reported_is_cleaned_up(
@@ -92,9 +92,12 @@ async def test_what_nobody_saved_or_reported_is_cleaned_up(
     await olena.add_item("Драбина", photos=[photo], suggestion_id=saved["id"])
     (reported, _), (forgotten, _) = await fill_in(olena), await fill_in(olena)
     await olena.post(f"/suggestions/{reported['id']}/report", 204, wrong=["title"])
-    await db.execute(text("UPDATE suggestions SET created_at = now() - interval '2 days'"))
-    await db.commit()
-    new, _ = await fill_in(olena)
-    await worker.clean_up()
-    left = {str(id) for id in await db.scalars(text("SELECT id FROM suggestions"))}
-    assert left == {saved["id"], reported["id"], new["id"]} and forgotten["id"] not in left
+    left = []
+    for days in (29, 31):
+        earlier = "UPDATE suggestions SET created_at = now() - make_interval(days => :days)"
+        await db.execute(text(earlier), {"days": days})
+        await db.commit()
+        await worker.clean_up()
+        left.append({str(id) for id in await db.scalars(text("SELECT id FROM suggestions"))})
+    kept = {saved["id"], reported["id"]}
+    assert left == [kept | {forgotten["id"]}, kept]

@@ -56,8 +56,8 @@ docker compose exec app python -m komora.photos_to_s3
 ```
 
 New photos wait in a folder named `unsaved`, and only move in with the others when the thing they belong to is
-saved. If someone never saves it, they stay there until you delete them. This does that for all that are more
-than a day old. Without `--delete`, it only counts them:
+saved. If that never happens, they are deleted after 30 days. This does it sooner, for all that are more than a
+day old. Without `--delete`, it only counts them:
 
 ```sh
 docker compose exec app python -m komora.unsaved_photos --delete
@@ -80,14 +80,15 @@ or neither: with only the first, most of what it finds is wrong.
 
 `KOMORA_AI_PHOTO_MODEL` adds the button that fills in the form from photos. It needs a model that can look at
 pictures, which `gemma4:31b` can. Photos are only sent to the AI service when someone presses that button.
-Afterwards they can report what it got wrong. This shows all reports, with what the AI wrote and what the thing
-says now:
+Afterwards they can report what it got wrong. This makes a page with the photos next to what the AI wrote about
+them, what the thing says now, and what people reported:
 
 ```sh
-docker compose exec app python -m komora.reports
+docker compose exec app python -m komora.reports > reports.html
 ```
 
-The photos it names are in the `/photos` folder of the `app` container, or in your bucket.
+It covers the last 30 days, also for things that were never saved. The page holds people's photos, so delete it
+when you are done.
 
 ### Your own Keycloak
 

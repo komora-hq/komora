@@ -1,5 +1,6 @@
 """Count or delete the photos that people uploaded without ever saving the thing they belong to.
 
+They are deleted by themselves after 30 days. This is for those who want to do that sooner.
 Run it with: python -m komora.unsaved_photos [--delete]
 """
 
@@ -7,10 +8,10 @@ import argparse
 import asyncio
 from datetime import timedelta
 
-from sqlalchemy import and_, delete, func, select
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from komora.items.photos import remove_files
+from komora.items.photos import delete_unsaved
 from komora.items.storage import storage
 from komora.models import Photo
 from komora.settings import Settings
@@ -21,16 +22,13 @@ WHICH = "photos that are more than a day old and were never saved with a thing"
 
 
 async def main(settings: Settings, *, delete_them: bool) -> None:
-    unsaved = and_(Photo.item_id.is_(None), Photo.created_at < func.now() - AGE)
     engine = create_async_engine(settings.database_url)
-    async with engine.begin() as db:
+    async with AsyncSession(engine) as db, db.begin():
         if delete_them:
-            deleted = await db.scalars(delete(Photo).where(unsaved).returning(Photo.id))
-            photo_ids = deleted.all()
-            await remove_files(storage(settings), photo_ids)
-            print(f"Deleted {WHICH}: {len(photo_ids)}")
+            print(f"Deleted {WHICH}: {await delete_unsaved(db, storage(settings), AGE)}")
         else:
-            count = await db.scalar(select(func.count()).where(unsaved))
+            unsaved = Photo.item_id.is_(None), Photo.created_at < func.now() - AGE
+            count = await db.scalar(select(func.count()).where(*unsaved))
             print(f"{WHICH.capitalize()}: {count}")
             if count:
                 print("To delete them, add --delete.")

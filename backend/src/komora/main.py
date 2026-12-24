@@ -37,7 +37,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     ai = AI(settings)
     photos = storage(settings)
-    worker = Worker(sessions, settings, ai)
+    worker = Worker(sessions, settings, ai, photos)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

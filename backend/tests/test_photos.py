@@ -21,7 +21,9 @@ from komora.worker import Worker
 
 
 @pytest.fixture(autouse=True, params=["folder", "bucket"])
-def photos(request: pytest.FixtureRequest, app: FastAPI, settings: Settings) -> Iterator[Storage]:
+def photos(
+    request: pytest.FixtureRequest, app: FastAPI, worker: Worker, settings: Settings
+) -> Iterator[Storage]:
     """Everything here is tried with both ways to keep files."""
     folder = app.state.photos
     photos: Storage = folder
@@ -29,9 +31,9 @@ def photos(request: pytest.FixtureRequest, app: FastAPI, settings: Settings) -> 
         photos = storage(settings.model_copy(update=request.getfixturevalue("bucket")))
         assert isinstance(photos, Bucket)
         photos.prepare()
-    app.state.photos = photos
+    app.state.photos = worker._photos = photos
     yield photos
-    app.state.photos = folder
+    app.state.photos = worker._photos = folder
 
 
 async def count_photos(db: AsyncSession) -> int:
@@ -45,8 +47,9 @@ def places(photos: Storage, photo: Any) -> set[str]:
     return {folder for folder in ("", "unsaved/") for file in files if photos.read(folder + file)}
 
 
-async def two_days_pass(db: AsyncSession) -> None:
-    await db.execute(text("UPDATE photos SET created_at = created_at - interval '2 days'"))
+async def days_pass(db: AsyncSession, days: int) -> None:
+    earlier = "UPDATE photos SET created_at = created_at - make_interval(days => :days)"
+    await db.execute(text(earlier), {"days": days})
     await db.commit()
 
 
@@ -138,7 +141,7 @@ async def test_photos_wait_apart_until_their_item_is_saved(
     olena: Browser, photos: Storage, worker: Worker, db: AsyncSession
 ) -> None:
     first, second, unused = [await upload(olena, picture()) for _ in range(3)]
-    await two_days_pass(db)  # They left the form open.
+    await days_pass(db, 29)  # They left the form open.
     await worker.clean_up()
     item = await olena.add_item("Ladder", photos=[first["id"]])
     assert [places(photos, photo) for photo in (first, second)] == [{""}, {"unsaved/"}]
@@ -241,6 +244,18 @@ async def test_nobody_can_use_someone_elses_photo(olena: Browser, neighbour: Bro
     assert await neighbour.get("/items") == []
 
 
+async def test_unsaved_photos_are_deleted_after_a_month(
+    olena: Browser, worker: Worker, db: AsyncSession, photos: Storage
+) -> None:
+    old, used = await upload(olena, picture()), await upload(olena, picture())
+    await olena.add_item("Ladder", photos=[used["id"]])
+    await days_pass(db, 31)
+    new = await upload(olena, picture())
+    await worker.clean_up()
+    assert [places(photos, photo) for photo in (old, new, used)] == [set(), {"unsaved/"}, {""}]
+    assert await count_photos(db) == 2
+
+
 async def test_unsaved_photos_are_deleted_by_a_command(
     olena: Browser,
     settings: Settings,
@@ -252,7 +267,7 @@ async def test_unsaved_photos_are_deleted_by_a_command(
     monkeypatch.setattr(unsaved_photos, "storage", lambda _: photos)
     old, used = await upload(olena, picture()), await upload(olena, picture())
     await olena.add_item("Ladder", photos=[used["id"]])
-    await two_days_pass(db)
+    await days_pass(db, 2)
     new = await upload(olena, picture())
 
     await unsaved_photos.main(settings, delete_them=False)
@@ -285,7 +300,7 @@ async def test_half_an_upload_is_deleted_too(
     with pytest.raises(ConnectionError):
         await upload(olena, picture())
     assert photos.read(saved[0])
-    await two_days_pass(db)
+    await days_pass(db, 2)
     await unsaved_photos.main(settings, delete_them=True)
     assert not photos.read(saved[0])
 
@@ -308,7 +323,7 @@ async def test_unsaved_uploads_are_limited(olena: Browser, db: AsyncSession) -> 
         await upload(olena, picture())
     response = await olena.http.post("/api/photos", files={"file": ("photo.jpg", picture())})
     assert response.status_code == 409 and response.json() == {"code": "too_many_photos"}
-    await two_days_pass(db)
+    await days_pass(db, 2)
     await upload(olena, picture())
 
 

@@ -12,6 +12,7 @@ from fastapi import APIRouter, File, Request, Response, UploadFile
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from komora.auth.sessions import CurrentUser
 from komora.db import Db
@@ -38,6 +39,8 @@ MAX_PHOTOS = 6
 """How many photos an item can have."""
 MAX_UNSAVED = 20
 """How many photos someone can upload in a day without saving the item they belong to."""
+KEEP_UNSAVED = timedelta(days=30)
+"""How long we keep those, and what the AI service wrote about them, to see where it was wrong."""
 
 _two_at_a_time = asyncio.Semaphore(2)
 """Large photos take a lot of memory while they are redrawn."""
@@ -81,10 +84,7 @@ def copy_for_ai(data: bytes) -> bytes:
 
 
 def file_name(photo_id: UUID, size: str, *, saved: bool = True) -> str:
-    """Photos wait in a folder of their own until the item they belong to is saved.
-
-    What is never saved stays there, where it is easy to delete: see komora.unsaved_photos.
-    """
+    """Photos wait in a folder of their own until the item they belong to is saved."""
     return f"{'' if saved else 'unsaved/'}{photo_id}-{size}.webp"
 
 
@@ -118,6 +118,18 @@ async def remove_files(storage: Storage, photo_ids: Sequence[UUID]) -> None:
         for size in SIZES:
             for saved in (True, False):
                 await asyncio.to_thread(storage.remove, file_name(photo_id, size, saved=saved))
+
+
+async def delete_unsaved(db: AsyncSession, storage: Storage, older_than: timedelta) -> int:
+    """Delete the photos whose item was not saved in that time. Returns how many there were."""
+    deleted = await db.scalars(
+        delete(Photo)
+        .where(Photo.item_id.is_(None), Photo.created_at < func.now() - older_than)
+        .returning(Photo.id)
+    )
+    photo_ids = deleted.all()
+    await remove_files(storage, photo_ids)
+    return len(photo_ids)
 
 
 @router.post("/photos", status_code=201)

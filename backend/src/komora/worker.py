@@ -16,6 +16,8 @@ from sqlalchemy.orm import aliased, joinedload
 
 from komora.ai import AI, AIAnswerUnusable, AIUnavailable
 from komora.items import search
+from komora.items.photos import KEEP_UNSAVED, delete_unsaved
+from komora.items.storage import Storage
 from komora.models import (
     Item,
     ItemRequest,
@@ -47,10 +49,13 @@ MORNING = 9
 
 
 class Worker:
-    def __init__(self, db: async_sessionmaker[AsyncSession], settings: Settings, ai: AI) -> None:
+    def __init__(
+        self, db: async_sessionmaker[AsyncSession], settings: Settings, ai: AI, photos: Storage
+    ) -> None:
         self._db = db
         self._settings = settings
         self._ai = ai
+        self._photos = photos
         self._new_items = asyncio.Event()
 
     def wake(self) -> None:
@@ -330,11 +335,12 @@ class Worker:
                 .values(status=LoanStatus.EXPIRED, finished_at=func.now())
             )
         async with self._db.begin() as db:
+            await delete_unsaved(db, self._photos, KEEP_UNSAVED)
             await db.execute(
                 delete(Suggestion).where(
                     Suggestion.item_id.is_(None),
                     Suggestion.reported_at.is_(None),
-                    Suggestion.created_at < func.now() - timedelta(days=1),
+                    Suggestion.created_at < func.now() - KEEP_UNSAVED,
                 )
             )
             await db.execute(
