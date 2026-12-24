@@ -1,0 +1,31 @@
+{
+  "realm": "komora",
+  "displayName": "Komora",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "uk"],
+  "defaultLocale": "en",
+  "clients": [
+    {
+      "clientId": "komora",
+      "name": "Komora",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "baseUrl": "${KOMORA_PUBLIC_URL}/",
+      "redirectUris": ["${KOMORA_PUBLIC_URL}/api/auth/callback/keycloak"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${KOMORA_PUBLIC_URL}/"
+      }
+    }
+  ]
+}

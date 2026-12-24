@@ -1,0 +1,76 @@
+{
+  "name": "Komora",
+  "tagline": "Share things with the people around you",
+  "picture": { "tag": "back on Sunday" },
+  "signIn": {
+    "intro": "Sign in to open your workspaces, or to start one for your building, office or club.",
+    "with": "Sign in with {{provider}}",
+    "failed": "Signing in didn't work. Please try again."
+  },
+  "account": {
+    "menu": "Your account",
+    "language": "Language",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "title": "Your workspaces",
+    "new": "New workspace",
+    "empty": "You're not in a workspace yet. Start one here, or open an invite link that someone sent you."
+  },
+  "newWorkspace": {
+    "title": "Start a workspace",
+    "intro": "For a building, an office, a club or a group of friends. Only the people you invite can see it.",
+    "name": "Name",
+    "example": "Building 12",
+    "create": "Create workspace"
+  },
+  "workspace": {
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "peopleTitle": "People",
+    "you": "you",
+    "since": "Here since {{date}}"
+  },
+  "roles": { "owner": "Owner", "admin": "Admin", "member": "Member" },
+  "invites": {
+    "title": "Invite people",
+    "intro": "Anyone who has the link can join, so only send it to people you want here.",
+    "lifetime": "How long the link works",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "noEnd": "Until it's turned off",
+    "create": "Create link",
+    "link": "Invite link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "share": "Share",
+    "until": "Works until {{date}}",
+    "untilTurnedOff": "Works until it's turned off",
+    "joined_zero": "nobody has joined yet",
+    "joined_one": "{{count}} person joined",
+    "joined_other": "{{count}} people joined",
+    "turnOff": "Turn off",
+    "confirmTitle": "Turn off this link?",
+    "confirmText": "Nobody else will be able to join with it. People who already joined stay.",
+    "cancel": "Cancel"
+  },
+  "join": {
+    "invited": "You're invited to join",
+    "signInFirst": "Sign in first, then you can join.",
+    "join": "Join",
+    "signedInAs": "You're signed in as {{name}}.",
+    "already": "You're already here.",
+    "open": "Open workspace"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "retry": "Try again",
+    "home": "Go to your workspaces",
+    "signed_out": "You've been signed out. Sign in again to continue.",
+    "forbidden": "Only the owner and admins can do this.",
+    "not_found": "This page doesn't exist, or it belongs to a workspace you're not in.",
+    "invite_invalid": "This invite link no longer works. Ask the person who sent it for a new one.",
+    "cross_site": "Open Komora at its usual address and try again.",
+    "unexpected": "Check your connection and try again."
+  }
+}
