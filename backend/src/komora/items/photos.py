@@ -72,7 +72,8 @@ def redraw(data: bytes) -> tuple[dict[str, bytes], int, int]:
 def copy_for_ai(data: bytes) -> bytes:
     """Turn one of our files into a JPEG, because not every AI service can read WebP.
 
-    All are squares, because Ollama 0.40 scrambles photos that are not shaped like the first one.
+    All are squares, because Ollama scrambles photos of different shapes. The docs repository
+    explains it in ollama-scrambled-images.md.
     """
     with Image.open(BytesIO(data), formats=("WEBP",)) as photo:
         image = photo.convert("RGBA")
