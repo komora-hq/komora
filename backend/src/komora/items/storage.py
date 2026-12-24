@@ -25,7 +25,9 @@ class Folder:
         self._path.mkdir(parents=True, exist_ok=True)
 
     def save(self, name: str, data: bytes) -> None:
-        (self._path / name).write_bytes(data)
+        file = self._path / name
+        file.parent.mkdir(exist_ok=True)  # Someone may have deleted the folder to tidy up.
+        file.write_bytes(data)
 
     def read(self, name: str) -> bytes | None:
         try:

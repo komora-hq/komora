@@ -1,3 +1,4 @@
+import shutil
 from base64 import b64decode
 from collections.abc import Iterator
 from io import BytesIO
@@ -13,15 +14,14 @@ from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora.items.storage import Bucket, Storage, storage
+from komora import unsaved_photos
+from komora.items.storage import Bucket, Folder, Storage, storage
 from komora.settings import Settings
 from komora.worker import Worker
 
 
 @pytest.fixture(autouse=True, params=["folder", "bucket"])
-def photos(
-    request: pytest.FixtureRequest, app: FastAPI, worker: Worker, settings: Settings
-) -> Iterator[Storage]:
+def photos(request: pytest.FixtureRequest, app: FastAPI, settings: Settings) -> Iterator[Storage]:
     """Everything here is tried with both ways to keep files."""
     folder = app.state.photos
     photos: Storage = folder
@@ -29,14 +29,25 @@ def photos(
         photos = storage(settings.model_copy(update=request.getfixturevalue("bucket")))
         assert isinstance(photos, Bucket)
         photos.prepare()
-    app.state.photos = worker._photos = photos
+    app.state.photos = photos
     yield photos
-    app.state.photos = worker._photos = folder
+    app.state.photos = folder
 
 
 async def count_photos(db: AsyncSession) -> int:
     count: int = await db.scalar(text("SELECT count(*) FROM photos"))
     return count
+
+
+def places(photos: Storage, photo: Any) -> set[str]:
+    """The folders that files of this photo are in. Those of items are not in one."""
+    files = [f"{photo['id']}-{size}.webp" for size in ("small", "large")]
+    return {folder for folder in ("", "unsaved/") for file in files if photos.read(folder + file)}
+
+
+async def two_days_pass(db: AsyncSession) -> None:
+    await db.execute(text("UPDATE photos SET created_at = created_at - interval '2 days'"))
+    await db.commit()
 
 
 async def upload(browser: Browser, data: bytes) -> Any:
@@ -69,7 +80,7 @@ async def test_hidden_details_are_removed(olena: Browser, photos: Storage) -> No
         kept = await download(olena, photo, size)
         assert kept.size == (300, 400)
         assert not kept.getexif() and set(kept.info) <= {"loop", "background", "timestamp"}
-        data = photos.read(f"{photo['id']}-{size}.webp")
+        data = photos.read(f"unsaved/{photo['id']}-{size}.webp")
         assert data and b"Secret" not in data and b"Exif" not in data and b"GPS" not in data
 
 
@@ -123,6 +134,36 @@ async def test_only_people_who_see_the_item_see_its_photos(
     assert (await browser.http.get(path)).status_code == 401
 
 
+async def test_photos_wait_apart_until_their_item_is_saved(
+    olena: Browser, photos: Storage, worker: Worker, db: AsyncSession
+) -> None:
+    first, second, unused = [await upload(olena, picture()) for _ in range(3)]
+    await two_days_pass(db)  # They left the form open.
+    await worker.clean_up()
+    item = await olena.add_item("Ladder", photos=[first["id"]])
+    assert [places(photos, photo) for photo in (first, second)] == [{""}, {"unsaved/"}]
+
+    ids = [first["id"], second["id"]]
+    fields = {"title": "Ladder", "category_id": "tools", "communities": [], "photos": ids}
+    await olena.http.put(f"/api/items/{item['id']}", json=fields)
+    assert [places(photos, photo) for photo in (first, second)] == [{""}, {""}]
+    assert places(photos, unused) == {"unsaved/"}
+    for photo in (first, second, unused):
+        await download(olena, photo)
+
+
+async def test_uploads_can_be_taken_back(
+    olena: Browser, neighbour: Browser, photos: Storage, db: AsyncSession
+) -> None:
+    unwanted, used = await upload(olena, picture()), await upload(olena, picture())
+    await olena.add_item("Ladder", photos=[used["id"]])
+    for browser, photo in ((neighbour, unwanted), (olena, used)):
+        assert (await browser.http.delete(f"/api/photos/{photo['id']}")).status_code == 404
+    assert (await olena.http.delete(f"/api/photos/{unwanted['id']}")).status_code == 204
+    assert [places(photos, photo) for photo in (unwanted, used)] == [set(), {""}]
+    assert await count_photos(db) == 1
+
+
 async def test_photos_keep_their_order_and_go_when_removed(olena: Browser, photos: Storage) -> None:
     a, b, c = [(await upload(olena, picture(width=width)))["id"] for width in (10, 20, 30)]
     item = await olena.add_item("Ladder", photos=[c, a, b])
@@ -155,6 +196,37 @@ async def test_trouble_with_the_storage_changes_nothing(
     await download(olena, photo)
 
 
+async def test_saving_can_be_tried_again_after_trouble_with_the_storage(
+    olena: Browser, photos: Storage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    photo = await upload(olena, picture())
+
+    def fail(name: str) -> None:
+        raise ConnectionError
+
+    with monkeypatch.context() as trouble:
+        trouble.setattr(photos, "remove", fail)
+        with pytest.raises(ConnectionError):
+            await olena.add_item("Ladder", photos=[photo["id"]])
+    assert await olena.get("/items") == []
+    await download(olena, photo)
+    await olena.add_item("Ladder", photos=[photo["id"]])
+    assert places(photos, photo) == {""}
+
+
+async def test_unsaved_photos_may_be_deleted_by_hand(
+    olena: Browser, photos: Storage, settings: Settings
+) -> None:
+    photo = await upload(olena, picture())
+    for size in ("small", "large"):
+        photos.remove(f"unsaved/{photo['id']}-{size}.webp")
+    if isinstance(photos, Folder):
+        shutil.rmtree(settings.photo_dir / "unsaved")
+    fields = {"title": "Ladder", "category_id": "tools", "communities": [], "photos": [photo["id"]]}
+    assert (await olena.http.post("/api/items", json=fields)).status_code == 404
+    await olena.add_item("Ladder", photos=[(await upload(olena, picture()))["id"]])
+
+
 async def test_nobody_can_use_someone_elses_photo(olena: Browser, neighbour: Browser) -> None:
     free, used = await upload(olena, picture()), await upload(olena, picture())
     await olena.add_item("Ladder", photos=[used["id"]])
@@ -169,28 +241,37 @@ async def test_nobody_can_use_someone_elses_photo(olena: Browser, neighbour: Bro
     assert await neighbour.get("/items") == []
 
 
-async def test_uploads_that_nobody_used_are_cleaned_up(
-    olena: Browser, worker: Worker, db: AsyncSession, photos: Storage
-) -> None:
-    old, new, used = [await upload(olena, picture()) for _ in range(3)]
-    await olena.add_item("Ladder", photos=[used["id"]])
-    await db.execute(
-        text("UPDATE photos SET created_at = now() - interval '2 days' WHERE id <> :new"),
-        {"new": new["id"]},
-    )
-    await db.commit()
-    await worker.clean_up()
-    kept = [bool(photos.read(f"{photo['id']}-small.webp")) for photo in (old, new, used)]
-    assert kept == [False, True, True] and await count_photos(db) == 2
-
-
-async def test_half_an_upload_is_cleaned_up(
+async def test_unsaved_photos_are_deleted_by_a_command(
     olena: Browser,
-    worker: Worker,
+    settings: Settings,
+    db: AsyncSession,
+    photos: Storage,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(unsaved_photos, "storage", lambda _: photos)
+    old, used = await upload(olena, picture()), await upload(olena, picture())
+    await olena.add_item("Ladder", photos=[used["id"]])
+    await two_days_pass(db)
+    new = await upload(olena, picture())
+
+    await unsaved_photos.main(settings, delete_them=False)
+    assert "never saved with a thing: 1\nTo delete them" in capsys.readouterr().out
+    assert places(photos, old) == {"unsaved/"}
+    await unsaved_photos.main(settings, delete_them=True)
+    assert capsys.readouterr().out.endswith("never saved with a thing: 1\n")
+    assert [places(photos, photo) for photo in (old, new, used)] == [set(), {"unsaved/"}, {""}]
+    assert await count_photos(db) == 2
+
+
+async def test_half_an_upload_is_deleted_too(
+    olena: Browser,
+    settings: Settings,
     db: AsyncSession,
     photos: Storage,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(unsaved_photos, "storage", lambda _: photos)
     saved: list[str] = []
     save = photos.save
 
@@ -204,9 +285,8 @@ async def test_half_an_upload_is_cleaned_up(
     with pytest.raises(ConnectionError):
         await upload(olena, picture())
     assert photos.read(saved[0])
-    await db.execute(text("UPDATE photos SET created_at = now() - interval '2 days'"))
-    await db.commit()
-    await worker.clean_up()
+    await two_days_pass(db)
+    await unsaved_photos.main(settings, delete_them=True)
     assert not photos.read(saved[0])
 
 
@@ -228,6 +308,8 @@ async def test_unsaved_uploads_are_limited(olena: Browser, db: AsyncSession) -> 
         await upload(olena, picture())
     response = await olena.http.post("/api/photos", files={"file": ("photo.jpg", picture())})
     assert response.status_code == 409 and response.json() == {"code": "too_many_photos"}
+    await two_days_pass(db)
+    await upload(olena, picture())
 
 
 def shown_to(ai: FakeAI) -> list[Image.Image]:

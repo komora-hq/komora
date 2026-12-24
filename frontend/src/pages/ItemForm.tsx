@@ -84,6 +84,7 @@ export function EditItem() {
 type Draft = Omit<ItemFields, 'photos' | 'suggestion_id'> & { photos: PhotoInfo[] }
 
 const FROM_PHOTOS = ['title', 'description', 'category_id'] as const
+const BETWEEN_TICKS = 250 // ms
 
 function ItemForm({
   start,
@@ -136,26 +137,32 @@ function ItemForm({
   const { photo_suggestions: canLook } = useSession()
   const language = useLanguage()
   const [written, setWritten] = useState(writtenBefore)
+  const [ticked, setTicked] = useState<string[]>([])
+  const isEmpty = (field: (typeof FROM_PHOTOS)[number], now = draft) => !now[field].trim()
   const look = useMutation({
     mutationFn: (photos: string[]) =>
       api.suggestItem({ photos, title: draft.title.trim() || null, language }),
-    onSuccess: (seen) => {
-      setDraft((before) => {
-        const empty = FROM_PHOTOS.filter((field) => !before[field].trim())
-        return { ...before, ...Object.fromEntries(empty.map((field) => [field, seen[field]])) }
-      })
+    // The answer comes all at once, but one photo and one field at a time is easier to follow.
+    onSuccess: async (seen, photos) => {
+      const tick = (step: string) => {
+        setTicked((before) => [...before, step])
+        return new Promise((resolve) => setTimeout(resolve, BETWEEN_TICKS))
+      }
       setWritten(seen)
+      for (const photo of photos) await tick(photo)
+      for (const field of FROM_PHOTOS.filter((field) => isEmpty(field))) {
+        setDraft((now) => (isEmpty(field, now) ? { ...now, [field]: seen[field] } : now))
+        await tick(field)
+      }
     },
   })
-  const hasEmpty = FROM_PHOTOS.some((field) => !draft[field].trim())
   const photoStage = ({ id }: PhotoInfo): Stage => {
-    if (!look.variables?.includes(id)) return undefined
-    return look.isPending ? 'working' : look.isSuccess ? 'done' : undefined
+    if (ticked.includes(id)) return 'done'
+    return look.isPending && look.variables.includes(id) ? 'working' : undefined
   }
   const fieldStage = (field: (typeof FROM_PHOTOS)[number]): Stage => {
-    const text = draft[field].trim()
-    if (look.isPending) return text ? undefined : 'working'
-    return look.isSuccess && text && text === written?.[field] ? 'done' : undefined
+    if (isEmpty(field)) return look.isPending ? 'working' : undefined
+    return ticked.includes(field) && draft[field] === written?.[field] ? 'done' : undefined
   }
 
   const saving = useMutation({
@@ -186,10 +193,18 @@ function ItemForm({
         <PhotoPicker
           photos={draft.photos}
           upload={upload}
-          onRemove={(photo) => change({ photos: draft.photos.filter((other) => other !== photo) })}
+          onRemove={(photo) => {
+            change({ photos: draft.photos.filter((other) => other !== photo) })
+            // The photos it had before are only deleted when it is saved without them.
+            if (!start.photos.some(({ id }) => id === photo.id)) {
+              api.deletePhoto(photo.id).catch(() => {})
+            }
+          }}
           stageOf={photoStage}
         >
-          {(written || look.isPending || (canLook && draft.photos.length > 0 && hasEmpty)) && (
+          {(written ||
+            look.isPending ||
+            (canLook && draft.photos.length > 0 && FROM_PHOTOS.some((field) => isEmpty(field)))) && (
             <AIButton
               written={written}
               isLooking={look.isPending}
@@ -200,10 +215,17 @@ function ItemForm({
           )}
         </PhotoPicker>
         <ErrorText error={look.error} />
-        <p role="status" className={cn('text-sm', !look.isSuccess && '-mt-3')}>
-          {look.isPending && <span className="sr-only">{t('itemForm.looking')}</span>}
-          {look.isSuccess && t('itemForm.filledIn')}
-        </p>
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows,margin] duration-300 motion-reduce:transition-none',
+            look.isSuccess ? 'grid-rows-[1fr]' : '-mt-3 grid-rows-[0fr]',
+          )}
+        >
+          <p role="status" className="overflow-hidden text-sm">
+            {look.isPending && <span className="sr-only">{t('itemForm.looking')}</span>}
+            {look.isSuccess && t('itemForm.filledIn')}
+          </p>
+        </div>
       </div>
       <Field id="title" label={t('itemForm.title')} stage={fieldStage('title')}>
         <Input

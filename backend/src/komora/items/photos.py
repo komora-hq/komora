@@ -2,6 +2,8 @@
 
 import asyncio
 import warnings
+from collections.abc import Sequence
+from datetime import timedelta
 from io import BytesIO
 from typing import Annotated, Literal
 from uuid import UUID, uuid7
@@ -9,7 +11,7 @@ from uuid import UUID, uuid7
 from fastapi import APIRouter, File, Request, Response, UploadFile
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import delete, exists, func, or_, select
 
 from komora.auth.sessions import CurrentUser
 from komora.db import Db
@@ -34,8 +36,8 @@ MAX_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 60_000_000
 MAX_PHOTOS = 6
 """How many photos an item can have."""
-MAX_UNUSED = 20
-"""How many photos someone can upload without saving the item they belong to."""
+MAX_UNSAVED = 20
+"""How many photos someone can upload in a day without saving the item they belong to."""
 
 _two_at_a_time = asyncio.Semaphore(2)
 """Large photos take a lot of memory while they are redrawn."""
@@ -75,24 +77,57 @@ def copy_for_ai(data: bytes) -> bytes:
     return file.getvalue()
 
 
-def file_name(photo_id: UUID, size: str) -> str:
-    return f"{photo_id}-{size}.webp"
+def file_name(photo_id: UUID, size: str, *, saved: bool = True) -> str:
+    """Photos wait in a folder of their own until the item they belong to is saved.
+
+    What is never saved stays there, where it is easy to delete: see komora.unsaved_photos.
+    """
+    return f"{'' if saved else 'unsaved/'}{photo_id}-{size}.webp"
 
 
-async def remove_files(storage: Storage, photo_ids: list[UUID]) -> None:
+async def read_file(storage: Storage, photo_id: UUID, size: str) -> bytes | None:
+    for saved in (True, False):  # Most photos that people look at belong to an item.
+        data = await asyncio.to_thread(storage.read, file_name(photo_id, size, saved=saved))
+        if data is not None:
+            return data
+    return None
+
+
+async def keep_files(storage: Storage, photo_ids: Sequence[UUID]) -> None:
+    """Move the photos of an item that is being saved to those of the other items.
+
+    Do this before saving the item, so that people can try again after a failure.
+    """
+
+    async def keep(photo_id: UUID, size: str) -> None:
+        data = await read_file(storage, photo_id, size)
+        if data is None:
+            raise ApiError(404, ErrorCode.NOT_FOUND)
+        await asyncio.to_thread(storage.save, file_name(photo_id, size), data)
+        await asyncio.to_thread(storage.remove, file_name(photo_id, size, saved=False))
+
+    await asyncio.gather(*(keep(photo_id, size) for photo_id in photo_ids for size in SIZES))
+
+
+async def remove_files(storage: Storage, photo_ids: Sequence[UUID]) -> None:
     """Do this before saving that the photos are gone, so that a failure changes nothing."""
     for photo_id in photo_ids:
         for size in SIZES:
-            await asyncio.to_thread(storage.remove, file_name(photo_id, size))
+            for saved in (True, False):
+                await asyncio.to_thread(storage.remove, file_name(photo_id, size, saved=saved))
 
 
 @router.post("/photos", status_code=201)
 async def upload_photo(
     request: Request, file: Annotated[UploadFile, File()], user: CurrentUser, db: Db
 ) -> PhotoInfo:
-    """Keep a photo until the item it belongs to is saved."""
-    unused = select(func.count()).where(Photo.owner_id == user.id, Photo.item_id.is_(None))
-    if (await db.scalar(unused) or 0) >= MAX_UNUSED:
+    """Keep a photo for the item it belongs to, which is saved later."""
+    unsaved = select(func.count()).where(
+        Photo.owner_id == user.id,
+        Photo.item_id.is_(None),
+        Photo.created_at > func.now() - timedelta(days=1),
+    )
+    if (await db.scalar(unsaved) or 0) >= MAX_UNSAVED:
         raise ApiError(409, ErrorCode.TOO_MANY_PHOTOS)
     await db.commit()  # Redrawing takes a moment, so let others use this connection.
 
@@ -107,10 +142,25 @@ async def upload_photo(
 
     photo = Photo(id=uuid7(), owner_id=user.id, width=width, height=height)
     db.add(photo)
-    await db.commit()  # First, so that the worker tidies up if the files are only half saved.
+    await db.commit()  # First, so that half an upload is known too, and can be deleted.
     for size, content in files.items():
-        await asyncio.to_thread(request.app.state.photos.save, file_name(photo.id, size), content)
+        name = file_name(photo.id, size, saved=False)
+        await asyncio.to_thread(request.app.state.photos.save, name, content)
     return photo_info(photo)
+
+
+@router.delete("/photos/{photo_id}", status_code=204)
+async def delete_photo(request: Request, photo_id: UUID, user: CurrentUser, db: Db) -> None:
+    """Take back an upload. The photos of a saved item go when its owner saves it without them."""
+    deleted = await db.scalar(
+        delete(Photo)
+        .where(Photo.id == photo_id, Photo.owner_id == user.id, Photo.item_id.is_(None))
+        .returning(Photo.id)
+    )
+    if not deleted:
+        raise ApiError(404, ErrorCode.NOT_FOUND)
+    await remove_files(request.app.state.photos, [photo_id])
+    await db.commit()
 
 
 @router.get("/photos/{photo_id}/{size}", response_class=Response)
@@ -133,7 +183,7 @@ async def get_photo(
     if not allowed:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     await db.commit()  # Reading the file may take a moment, so let others use this connection.
-    data = await asyncio.to_thread(request.app.state.photos.read, file_name(photo_id, size))
+    data = await read_file(request.app.state.photos, photo_id, size)
     if data is None:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     # The file never changes, but only this person's browser may keep it.

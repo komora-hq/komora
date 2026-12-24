@@ -22,6 +22,7 @@ export function AIButton({
 }) {
   const { t } = useTranslation()
   const [isReporting, setIsReporting] = useState(false)
+  const isDone = !!written && !isLooking
   // It stays one and the same button, so that people who use a keyboard keep their place.
   return (
     <>
@@ -29,21 +30,39 @@ export function AIButton({
         variant="outline"
         className={cn(
           // As wide as its longest text, or it would jump between lines on small phones.
-          'min-w-46 aria-disabled:pointer-events-none',
-          !written && 'aria-disabled:opacity-50', // The thanks should stay easy to read.
+          'relative min-w-46 aria-disabled:pointer-events-none',
+          // The light stays bright while the AI is looking, and the thanks stay easy to read.
+          isLooking ? 'text-muted-foreground' : !written && 'aria-disabled:opacity-50',
         )}
-        disabled={written ? written.reported : isLooking || disabled}
+        disabled={isLooking || (written ? written.reported : disabled)}
         focusableWhenDisabled
-        onClick={written ? () => setIsReporting(true) : onFillIn}
+        onClick={isDone ? () => setIsReporting(true) : onFillIn}
       >
-        {!written ? (
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-0 transition-[opacity,display] transition-discrete duration-700',
+            isDone && 'hidden opacity-0',
+          )}
+        >
+          <span
+            className={cn(
+              'absolute -inset-px blur-[6px] transition-opacity duration-700',
+              !isLooking && 'opacity-60',
+            )}
+          >
+            <span className="running-light p-[5px]" />
+          </span>
+          <span className="running-light p-0.5" />
+        </span>
+        {!isDone ? (
           <SparklesIcon data-icon="inline-start" />
         ) : written.reported ? (
           <CheckIcon data-icon="inline-start" className="text-success" />
         ) : (
           <FlagIcon data-icon="inline-start" />
         )}
-        {!written
+        {!isDone
           ? t(isLooking ? 'itemForm.looking' : 'itemForm.fillIn')
           : t(written.reported ? 'report.sent' : 'report.open')}
       </Button>

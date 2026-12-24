@@ -99,6 +99,12 @@ test('two neighbours share things', async ({ browser }) => {
       .getByLabel('Add photos')
       .setInputFiles({ name: 'ladder.jpg', mimeType: 'image/jpeg', buffer: photo })
     await expect(olena.getByRole('button', { name: 'Remove photo 1' })).toBeVisible()
+    await olena
+      .getByLabel('Add photos')
+      .setInputFiles({ name: 'mistake.jpg', mimeType: 'image/jpeg', buffer: photo })
+    const deleted = olena.waitForResponse((response) => response.request().method() === 'DELETE')
+    await olena.getByRole('button', { name: 'Remove photo 2' }).click()
+    expect((await deleted).status()).toBe(204)
     await olena.getByLabel('Name').fill('Драбина, 5 м')
     await olena.getByRole('button', { name: 'Fill in from photos' }).click()
     await expect(olena.getByLabel('Description')).toHaveValue('It folds up.')

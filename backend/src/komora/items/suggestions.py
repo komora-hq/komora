@@ -14,7 +14,7 @@ from komora.auth.sessions import CurrentUser
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
 from komora.fields import Language, Paragraphs, Title
-from komora.items.photos import MAX_PHOTOS, copy_for_ai, file_name
+from komora.items.photos import MAX_PHOTOS, copy_for_ai, read_file
 from komora.models import Category, Photo, Suggestion
 
 log = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ async def suggest_item(
     await db.commit()  # The answer takes a while, so let others use this connection.
     photos = []
     for photo_id in body.photos:
-        file = await asyncio.to_thread(request.app.state.photos.read, file_name(photo_id, "large"))
+        file = await read_file(request.app.state.photos, photo_id, "large")
         if file is None:
             raise ApiError(404, ErrorCode.NOT_FOUND)
         photos.append(await asyncio.to_thread(copy_for_ai, file))

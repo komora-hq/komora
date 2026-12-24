@@ -55,6 +55,14 @@ If people have added photos before you switch to S3, copy them there after chang
 docker compose exec app python -m komora.photos_to_s3
 ```
 
+New photos wait in a folder named `unsaved`, and only move in with the others when the thing they belong to is
+saved. If someone never saves it, they stay there until you delete them. This does that for all that are more
+than a day old. Without `--delete`, it only counts them:
+
+```sh
+docker compose exec app python -m komora.unsaved_photos --delete
+```
+
 ### AI
 
 An AI service lets people find things by what they mean, such as a ladder for "reach the ceiling". It also

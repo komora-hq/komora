@@ -106,6 +106,9 @@ export const api = {
       client.POST('/api/photos', { body: body as never, bodySerializer: (form) => form }),
     )
   },
+  /** Only for photos that are not part of an item yet. */
+  deletePhoto: (id: string) =>
+    result(client.DELETE('/api/photos/{photo_id}', { params: { path: { photo_id: id } } })),
 
   loans: () => result(client.GET('/api/loans')),
   loan: (id: string) =>

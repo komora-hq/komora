@@ -1,6 +1,7 @@
 """Things people lend, and finding them."""
 
 import logging
+from collections.abc import Sequence
 from datetime import date
 from typing import Annotated
 from uuid import UUID
@@ -20,7 +21,7 @@ from komora.fields import CommunityRef, Line, Paragraphs, PhotoInfo, Title, Toda
 from komora.items import search
 from komora.items.access import own_item, visible_item
 from komora.items.cards import ItemCard, cards, photo_info
-from komora.items.photos import MAX_PHOTOS, remove_files
+from komora.items.photos import MAX_PHOTOS, keep_files, remove_files
 from komora.items.suggestions import ItemSuggestion, suggestion_info
 from komora.models import (
     Category,
@@ -244,6 +245,7 @@ async def create_item(
     await _fill_in(db, item, body, user)
     if body.answers_request:
         await offer_item(db, body.answers_request, item, user, today)
+    await keep_files(request.app.state.photos, body.photos)
     await db.commit()
     request.app.state.worker.wake()
     return await _detail(db, item, user, today)
@@ -259,7 +261,8 @@ async def update_item(
     request: Request, item_id: UUID, body: ItemFields, user: CurrentUser, db: Db, today: Today
 ) -> ItemDetail:
     item = await own_item(db, item_id, user)
-    removed = await _fill_in(db, item, body, user)
+    added, removed = await _fill_in(db, item, body, user)
+    await keep_files(request.app.state.photos, added)
     await remove_files(request.app.state.photos, removed)
     await db.commit()
     request.app.state.worker.wake()
@@ -288,8 +291,10 @@ async def delete_item(request: Request, item_id: UUID, user: CurrentUser, db: Db
     await db.commit()
 
 
-async def _fill_in(db: AsyncSession, item: Item, body: ItemFields, user: User) -> list[UUID]:
-    """Set everything the owner typed. Returns the photos that are no longer used."""
+async def _fill_in(
+    db: AsyncSession, item: Item, body: ItemFields, user: User
+) -> tuple[Sequence[UUID], Sequence[UUID]]:
+    """Set everything the owner typed. Returns the photos that are new, and those that are gone."""
     if await db.get(Category, body.category_id) is None:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     texts = (body.title, body.description, body.other_names)
@@ -325,7 +330,11 @@ async def _fill_in(db: AsyncSession, item: Item, body: ItemFields, user: User) -
         .where(Photo.item_id == item.id, Photo.id.not_in(body.photos))
         .returning(Photo.id)
     )
-    removed_ids = list(removed)
+    removed_ids = removed.all()
+    added = await db.scalars(
+        select(Photo.id).where(Photo.id.in_(body.photos), Photo.item_id.is_(None))
+    )
+    added_ids = added.all()
     for position, photo_id in enumerate(body.photos):
         changed = await db.scalar(
             update(Photo)
@@ -349,7 +358,7 @@ async def _fill_in(db: AsyncSession, item: Item, body: ItemFields, user: User) -
             )
             .values(item_id=item.id)
         )
-    return removed_ids
+    return added_ids, removed_ids
 
 
 async def _detail(db: AsyncSession, item: Item, user: User, today: date) -> ItemDetail:

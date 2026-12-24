@@ -82,6 +82,49 @@
   transition-property: translate, rotate, color;
 }
 
+/* Colours that run around the edge of a button, as Siri's do around the screen of a phone.
+   The padding is how wide they are. */
+@utility running-light {
+  position: absolute;
+  inset: -2px;
+  overflow: hidden;
+  border-radius: calc(var(--radius) + 1px);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -25%;
+    width: 150%;
+    aspect-ratio: 1;
+    background: conic-gradient(
+      oklch(0.66 0.19 264),
+      oklch(0.66 0.22 305),
+      oklch(0.71 0.21 350),
+      oklch(0.74 0.18 35),
+      oklch(0.82 0.16 78),
+      oklch(0.71 0.21 350),
+      oklch(0.66 0.19 264)
+    );
+    transform: translateY(-50%) scaleY(0.25) rotate(0turn);
+    animation: run-around 5s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+/* Flattened to the shape of a button, so that the colours spread evenly along its edge. */
+@keyframes run-around {
+  to {
+    transform: translateY(-50%) scaleY(0.25) rotate(1turn);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

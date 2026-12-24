@@ -14,7 +14,8 @@ def main(settings: Settings) -> None:
     if not isinstance(bucket, Bucket):
         sys.exit("KOMORA_S3_BUCKET is empty, so there is nowhere to copy them to.")
     folder = Folder(settings.photo_dir)
-    names = sorted(file.name for file in settings.photo_dir.glob("*.webp"))
+    files = settings.photo_dir.rglob("*.webp")
+    names = sorted(file.relative_to(settings.photo_dir).as_posix() for file in files)
     for name in names:
         data = folder.read(name)
         if data:  # Otherwise someone has just removed it.

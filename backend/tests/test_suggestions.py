@@ -8,7 +8,7 @@ from conftest import Browser, picture
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora import reports
+from komora import reports, unsaved_photos
 from komora.settings import Settings
 from komora.worker import Worker
 
@@ -51,26 +51,18 @@ async def test_only_your_own_suggestion_is_linked(olena: Browser, neighbour: Bro
 
 
 async def test_reports_can_be_read(
-    olena: Browser,
-    settings: Settings,
-    worker: Worker,
-    db: AsyncSession,
-    capsys: pytest.CaptureFixture[str],
+    olena: Browser, settings: Settings, db: AsyncSession, capsys: pytest.CaptureFixture[str]
 ) -> None:
     await reports.main(settings)
     assert capsys.readouterr().out == "Nobody has reported a mistake yet.\n"
 
     written, photo = await fill_in(olena)
     await olena.add_item("Стрем'янка", photos=[photo], suggestion_id=written["id"])
-    never_saved, _ = await fill_in(olena)
+    never_saved, other_photo = await fill_in(olena)
     for each in (written, never_saved):
         await olena.post(
             f"/suggestions/{each['id']}/report", 204, wrong=["title"], comment="Не те.\nЗовсім."
         )
-    # Photos that were never saved with a thing do not stay for long.
-    await db.execute(text("UPDATE photos SET created_at = now() - interval '2 days'"))
-    await db.commit()
-    await worker.clean_up()
     await reports.main(settings)
     first, second = capsys.readouterr().out.strip().split("\n\n")
     assert first.split(", ", 1)[1] == (
@@ -83,7 +75,14 @@ async def test_reports_can_be_read(
         "    Зовсім.\n"
         f"  Photos: {photo}-large.webp"
     )
-    assert "    is wrong\n" in second and second.endswith("  Photos: removed since")
+    assert "    is wrong\n" in second
+    assert second.endswith(f"  Photos: unsaved/{other_photo}-large.webp")
+
+    await db.execute(text("UPDATE photos SET created_at = now() - interval '2 days'"))
+    await db.commit()
+    await unsaved_photos.main(settings, delete_them=True)
+    await reports.main(settings)
+    assert capsys.readouterr().out.strip().endswith("  Photos: removed since")
 
 
 async def test_what_nobody_saved_or_reported_is_cleaned_up(
