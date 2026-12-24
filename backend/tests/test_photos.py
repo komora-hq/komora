@@ -338,19 +338,26 @@ async def test_form_is_filled_in_from_photos(olena: Browser, ai: FakeAI) -> None
     assert asked["reasoning_effort"] == "none"
     wish = asked["messages"][-1]["content"][0]["text"]
     assert wish == "Write in Ukrainian. The owner calls it: Драбина, 5 м"
-    assert [image.size for image in shown_to(ai)] == [(1024, 512), (300, 400)]
+    assert len(shown_to(ai)) == 2
 
     ai.sees = IN_PHOTOS | {"name": "Драбина " * 20}
     assert len((await olena.post("/items/suggestion", 200, **question))["title"]) <= 100
 
 
-async def test_see_through_photos_are_shown_on_white(olena: Browser, ai: FakeAI) -> None:
-    file = BytesIO()
-    Image.new("RGBA", (40, 30), (0, 0, 0, 0)).save(file, "PNG")
-    photo = await upload(olena, file.getvalue())
-    await olena.post("/items/suggestion", 200, photos=[photo["id"]], language="en")
-    [image] = shown_to(ai)
-    assert image.getpixel((20, 15)) == (255, 255, 255)
+async def test_ai_gets_whole_photos_on_white_squares(olena: Browser, ai: FakeAI) -> None:
+    see_through = BytesIO()
+    Image.new("RGBA", (40, 30), (0, 0, 0, 0)).save(see_through, "PNG")
+    files = [picture(2000, 1000), picture(300, 400), see_through.getvalue()]
+    photos = [(await upload(olena, data))["id"] for data in files]
+    await olena.post("/items/suggestion", 200, photos=photos, language="en")
+    shown = shown_to(ai)
+    assert [image.size for image in shown] == [(1024, 1024)] * 3
+    middle, top, left = (512, 512), (512, 200), (100, 512)
+    white = [
+        {place for place in (middle, top, left) if image.getpixel(place) == (255, 255, 255)}
+        for image in shown
+    ]
+    assert white == [{top}, {left}, {middle, top, left}]
 
 
 async def test_only_your_own_photos_are_analysed(

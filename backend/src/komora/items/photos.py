@@ -31,7 +31,7 @@ router = APIRouter(
 SIZES = {"large": 1600, "small": 480}
 """The longest side of each file we keep, in pixels."""
 FOR_AI = 1024
-"""The longest side of the copies that an AI service gets. Small print can still be read."""
+"""The sides of the copies that an AI service gets, in pixels. Small print can still be read."""
 MAX_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 60_000_000
 MAX_PHOTOS = 6
@@ -67,13 +67,16 @@ def redraw(data: bytes) -> tuple[dict[str, bytes], int, int]:
 
 
 def copy_for_ai(data: bytes) -> bytes:
-    """Turn one of our files into a JPEG, because not every AI service can read WebP."""
+    """Turn one of our files into a JPEG, because not every AI service can read WebP.
+
+    All are squares, because Ollama 0.40 scrambles photos that are not shaped like the first one.
+    """
     with Image.open(BytesIO(data), formats=("WEBP",)) as photo:
         image = photo.convert("RGBA")
-    image.thumbnail((FOR_AI, FOR_AI), Image.Resampling.LANCZOS)
-    on_white = Image.alpha_composite(Image.new("RGBA", image.size, "white"), image)
+    on_white = Image.alpha_composite(Image.new("RGBA", image.size, "white"), image).convert("RGB")
+    square = ImageOps.pad(on_white, (FOR_AI, FOR_AI), Image.Resampling.LANCZOS, "white")
     file = BytesIO()
-    on_white.convert("RGB").save(file, "JPEG", quality=85)
+    square.save(file, "JPEG", quality=85)
     return file.getvalue()
 
 
