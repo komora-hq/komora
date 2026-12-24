@@ -89,6 +89,7 @@
     "search": "Пошук речей",
     "example": "драбина, дриль, намет…",
     "categories": "Категорії",
+    "clearCategories": "Скинути категорії",
     "count_one": "{{count}} річ",
     "count_few": "{{count}} речі",
     "count_many": "{{count}} речей",

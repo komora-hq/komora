@@ -174,6 +174,15 @@ test('two neighbours share things', async ({ browser }) => {
     await expect(taras.getByText(/Притримають для вас до/)).toBeVisible({ timeout: 70_000 })
   })
 
+  await test.step('She looks at one category, then at everything again', async () => {
+    await olena.goto(`/c/building-${run}`)
+    await olena.getByRole('button', { name: 'Tools' }).click()
+    await expect(olena.getByText('1 thing', { exact: true })).toBeVisible()
+    await olena.getByRole('button', { name: 'Clear categories' }).click()
+    await expect(olena.getByText('2 things')).toBeVisible()
+    await expect(olena).toHaveURL(new RegExp(`/c/building-${run}$`))
+  })
+
   await test.step('Olena turns the link off, and it stops working', async () => {
     await olena.goto(`/c/building-${run}/people`)
     await expect(olena.getByText('1 person joined')).toBeVisible()

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { PlusIcon } from 'lucide-react'
+import { PlusIcon, XIcon } from 'lucide-react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
@@ -32,6 +32,15 @@ export function Things() {
       ),
     [setParams],
   )
+  const setCategories = (categories: string[]) =>
+    setParams(
+      (previous) => {
+        previous.delete('category')
+        for (const id of categories) previous.append('category', id)
+        return previous
+      },
+      { replace: true },
+    )
   if (!found.data) return null
 
   const [first] = found.data.pages
@@ -56,21 +65,20 @@ export function Things() {
       <Categories
         counts={new Map(first.categories.map(({ id, count }) => [id, count]))}
         selected={selected}
-        onChange={(categories) =>
-          setParams(
-            (previous) => {
-              previous.delete('category')
-              for (const id of categories) previous.append('category', id)
-              return previous
-            },
-            { replace: true },
-          )
-        }
+        onChange={setCategories}
       />
-      <div aria-live="polite" className="text-muted-foreground">
-        {first.total > 0 && <p>{t('things.count', { count: first.total })}</p>}
-        {first.misspelt && <p>{t('things.misspelt')}</p>}
-        {!first.total && !similar.isLoading && <p>{t('things.nothing')}</p>}
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <div aria-live="polite" className="text-muted-foreground">
+          {first.total > 0 && <p>{t('things.count', { count: first.total })}</p>}
+          {first.misspelt && <p>{t('things.misspelt')}</p>}
+          {!first.total && !similar.isLoading && <p>{t('things.nothing')}</p>}
+        </div>
+        {selected.length > 0 && (
+          <Button variant="ghost" className="-my-2 -ml-3" onClick={() => setCategories([])}>
+            <XIcon data-icon="inline-start" />
+            {t('things.clearCategories')}
+          </Button>
+        )}
       </div>
       {items.length > 0 && (
         <Shelf>
