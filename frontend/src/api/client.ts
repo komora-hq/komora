@@ -12,6 +12,7 @@ import type {
   PhotosQuestion,
   Preferences,
   Problem,
+  Role,
   Seen,
 } from './schema'
 
@@ -46,6 +47,23 @@ export const api = {
     result(client.GET('/api/communities/{slug}', { params: { path: { slug } } })),
   members: (slug: string) =>
     result(client.GET('/api/communities/{slug}/members', { params: { path: { slug } } })),
+  renameCommunity: (slug: string, name: string) =>
+    result(client.PATCH('/api/communities/{slug}', { params: { path: { slug } }, body: { name } })),
+  changeRole: (slug: string, userId: string, role: Role) =>
+    result(
+      client.PATCH('/api/communities/{slug}/members/{user_id}', {
+        params: { path: { slug, user_id: userId } },
+        body: { role },
+      }),
+    ),
+  removeMember: (slug: string, userId: string) =>
+    result(
+      client.DELETE('/api/communities/{slug}/members/{user_id}', {
+        params: { path: { slug, user_id: userId } },
+      }),
+    ),
+  leaveCommunity: (slug: string) =>
+    result(client.POST('/api/communities/{slug}/leave', { params: { path: { slug } } })),
 
   invites: (slug: string) =>
     result(client.GET('/api/communities/{slug}/invites', { params: { path: { slug } } })),

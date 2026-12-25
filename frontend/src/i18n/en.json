@@ -43,6 +43,26 @@
     "since": "Here since {{date}}",
     "peopleTab": "People"
   },
+  "members": {
+    "menu": "What to do with {{name}}",
+    "makeAdmin": "Make admin",
+    "makeMember": "Make an ordinary member",
+    "makeOwner": "Hand the community over",
+    "handOverTitle": "Hand the community over to {{name}}?",
+    "handOverText": "{{name}} becomes the owner, and you become an admin. Only {{name}} can undo this.",
+    "remove": "Remove from the community",
+    "removeTitle": "Remove {{name}}?",
+    "removeText": "Their things are no longer shared here, and their requests here close. Loans that were agreed go on. They can come back with a new invite link.",
+    "thisCommunity": "This community",
+    "name": "Name",
+    "rename": "Rename",
+    "addressStays": "Its address stays the same, so saved links keep working.",
+    "leave": "Leave the community",
+    "leaveTitle": "Leave {{name}}?",
+    "leaveText": "Your things are no longer shared here, and your requests here close. Loans that were agreed go on. You can come back with a new invite link.",
+    "leaveLastText": "You're the only one here, so the community ends. Your things stay yours.",
+    "ownerStays": "To leave, first hand the community over to someone else: open the menu next to their name."
+  },
   "roles": {
     "owner": "Owner",
     "admin": "Admin",
@@ -281,6 +301,7 @@
     "dates_taken": "Someone else has it on some of these days.",
     "already_asked": "You've already asked for some of these days.",
     "kept": "It's kept for someone who asked for it first.",
-    "already_decided": "This has already been decided. Reload the page to see how."
+    "already_decided": "This has already been decided. Reload the page to see how.",
+    "owner_must_hand_over": "First hand the community over to someone else."
   }
 }

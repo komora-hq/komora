@@ -233,6 +233,27 @@ test('two neighbours share things', async ({ browser }) => {
     await expect(late.getByRole('heading', { name: /no longer works/ })).toBeVisible()
   })
 
+  await test.step('She makes Taras an admin, and renames the community', async () => {
+    await olena.getByRole('button', { name: 'What to do with Taras Koval' }).click()
+    await olena.getByRole('menuitem', { name: 'Make admin' }).click()
+    await expect(olena.getByRole('listitem').filter({ hasText: 'Taras' })).toContainText('Admin')
+    await olena.getByLabel('Name', { exact: true }).fill(`Home ${run}`)
+    await olena.getByRole('button', { name: 'Rename' }).click()
+    await expect(olena.getByRole('heading', { name: `Home ${run}` })).toBeVisible()
+    await expect(olena.getByText(/first hand the community over/)).toBeVisible()
+  })
+
+  await test.step('Taras leaves, and his request closes', async () => {
+    await taras.goto(`/c/building-${run}/people`)
+    await taras.getByRole('button', { name: 'Вийти зі спільноти' }).click()
+    await taras.getByRole('alertdialog').getByRole('button', { name: 'Вийти зі спільноти' }).click()
+    await expect(taras.getByRole('heading', { name: 'Ваші спільноти' })).toBeVisible()
+    await olena.reload()
+    await expect(olena.getByText('Taras Koval')).toHaveCount(0)
+    await olena.getByRole('link', { name: 'Requests' }).click()
+    await expect(olena.getByText('Проєктор')).toHaveCount(0)
+  })
+
   await test.step('She signs out of Komora and Keycloak', async () => {
     await olena.getByRole('button', { name: 'Your account' }).click()
     await olena.getByRole('menuitem', { name: 'Sign out' }).click()

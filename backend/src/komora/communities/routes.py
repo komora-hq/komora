@@ -86,7 +86,7 @@ async def _admin_membership(membership: CurrentMembership) -> Membership:
 AdminMembership = Annotated[Membership, Depends(_admin_membership)]
 
 
-async def _member_count(db: AsyncSession, community_id: UUID) -> int:
+async def member_count(db: AsyncSession, community_id: UUID) -> int:
     count = (
         select(func.count()).select_from(Membership).where(Membership.community_id == community_id)
     )
@@ -143,7 +143,7 @@ async def get_community(membership: CurrentMembership, db: Db) -> CommunityInfo:
         slug=membership.community.slug,
         name=membership.community.name,
         role=membership.role,
-        member_count=await _member_count(db, membership.community_id),
+        member_count=await member_count(db, membership.community_id),
     )
 
 
@@ -235,7 +235,7 @@ async def preview_invite(token: str, session: MaybeSession, db: Db) -> InvitePre
     )
     return InvitePreview(
         community_name=community.name,
-        member_count=await _member_count(db, community.id),
+        member_count=await member_count(db, community.id),
         already_member_of=community.slug if is_member else None,
     )
 
@@ -267,5 +267,5 @@ async def accept_invite(token: str, user: CurrentUser, db: Db) -> CommunityInfo:
         slug=invite.community.slug,
         name=invite.community.name,
         role=membership.role,
-        member_count=await _member_count(db, invite.community_id),
+        member_count=await member_count(db, invite.community_id),
     )

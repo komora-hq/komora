@@ -13,6 +13,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from komora.ai import AI
 from komora.auth.providers import Providers
 from komora.auth.routes import router as auth_router
+from komora.communities.members import router as members_router
 from komora.communities.routes import router as communities_router
 from komora.db import Db
 from komora.errors import ApiError, api_error_response
@@ -83,6 +84,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
     app.include_router(auth_router, prefix="/api")
     for router in (
         communities_router,
+        members_router,
         items_router,
         photos_router,
         suggestions_router,

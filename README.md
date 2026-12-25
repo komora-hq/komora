@@ -6,7 +6,7 @@ People join a community with an invite link: their building, their office, a clu
 happy to lend, find what they need in Ukrainian or English, and borrow it for a few days. When nobody has
 something yet, they ask everyone at once.
 
-Komora is at an early stage. You cannot leave a community, remove someone from it or rename it yet.
+Komora is at an early stage.
 
 ## Run it
 

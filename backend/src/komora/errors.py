@@ -23,6 +23,7 @@ class ErrorCode(StrEnum):
     ALREADY_ASKED = "already_asked"
     KEPT = "kept"
     ALREADY_DECIDED = "already_decided"
+    OWNER_MUST_HAND_OVER = "owner_must_hand_over"
 
 
 class Problem(BaseModel):

@@ -19,28 +19,55 @@ import { Button, type buttonVariants } from './ui/button'
 /** A button that asks once more before it does something that cannot be undone. */
 export function ConfirmButton({
   label,
-  title,
-  text,
-  keep,
-  action,
   className,
-  ...look
-}: {
+  ...rest
+}: Omit<ConfirmProps, 'open' | 'onOpenChange'> & {
+  className?: string
+} & VariantProps<typeof buttonVariants>) {
+  const [open, setOpen] = useState(false)
+  const { title, text, keep, action, confirm, ...look } = rest
+  return (
+    <ConfirmDialog
+      {...{ label, title, text, keep, action, confirm, open }}
+      onOpenChange={setOpen}
+      trigger={
+        <AlertDialogTrigger render={<Button className={className} {...look} />}>
+          {label}
+        </AlertDialogTrigger>
+      }
+    />
+  )
+}
+
+type ConfirmProps = {
   label: string
   title: string
   text: string
   /** The way out, for when "Cancel" could be misunderstood. */
   keep?: string
+  /** What the button in the dialog says, when it is not the same as the label. */
+  confirm?: string
   action: UseMutationResult<unknown, Error, void>
-  className?: string
-} & VariantProps<typeof buttonVariants>) {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+/** The question itself, for when something else, such as a menu, opens it. */
+export function ConfirmDialog({
+  label,
+  title,
+  text,
+  keep,
+  confirm,
+  action,
+  open,
+  onOpenChange,
+  trigger,
+}: ConfirmProps & { trigger?: React.ReactNode }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button className={className} {...look} />}>
-        {label}
-      </AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {trigger}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -52,9 +79,9 @@ export function ConfirmButton({
           <AlertDialogAction
             variant="destructive"
             disabled={action.isPending}
-            onClick={() => action.mutate(undefined, { onSuccess: () => setOpen(false) })}
+            onClick={() => action.mutate(undefined, { onSuccess: () => onOpenChange(false) })}
           >
-            {label}
+            {confirm ?? label}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
