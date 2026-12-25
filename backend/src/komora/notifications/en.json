@@ -15,5 +15,7 @@
   "email_hello": "Hello {name},",
   "email_open": "Open in Komora",
   "email_settings": "Choose which emails you get",
+  "email_test": "Komora can send emails",
+  "email_test_text": "This email shows that the settings for the mail server work. It was sent from {url}.",
   "months": "January February March April May June July August September October November December"
 }

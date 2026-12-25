@@ -8,7 +8,7 @@ from conftest import Browser, picture
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora import reports, unsaved_photos
+from komora import unsaved_photos
 from komora.settings import Settings
 from komora.worker import Worker
 
@@ -50,39 +50,51 @@ async def test_only_your_own_suggestion_is_linked(olena: Browser, neighbour: Bro
     assert mine["suggestion"]["id"] == written["id"]
 
 
-async def test_page_shows_what_the_ai_wrote(
-    olena: Browser, settings: Settings, db: AsyncSession, capsys: pytest.CaptureFixture[str]
+async def test_admins_see_what_the_ai_wrote(
+    olena: Browser, admin: Browser, settings: Settings, db: AsyncSession
 ) -> None:
     written, photo = await fill_in(olena)
-    await olena.add_item(
-        "Стрем'янка", photos=[photo], suggestion_id=written["id"]
-    )  # No description.
-    await olena.post(
-        f"/suggestions/{written['id']}/report",
-        204,
-        wrong=["title"],
-        comment="Не те.\n<b>Зовсім.</b>",
-    )
-    await fill_in(olena)
+    await olena.add_item("Стрем'янка", photos=[photo], suggestion_id=written["id"])
+    await olena.post(f"/suggestions/{written['id']}/report", 204, wrong=["title"], comment="Не те.")
+    _, unsaved = await fill_in(olena)
 
-    await reports.main(settings)
-    head, never_saved, reported = capsys.readouterr().out.split("<article>")
-    assert "Descriptions: 2. With a reported mistake: 1. Never saved with a thing: 1." in head
-    for part in (never_saved, reported):
-        assert PHOTO_MODEL in part and part.count('src="data:image/webp;base64,') == 1
-        assert "<dd>Драбина</dd>" in part and "<dd>Складана, з алюмінію.</dd>" in part
-    assert "never saved with a thing" in never_saved and "<mark>" not in never_saved
-    assert "never saved" not in reported and "<mark>reported</mark>" in reported
-    assert "Name <mark>wrong</mark>" in reported and "Now: Стрем&#x27;янка" in reported
-    assert "<dd>Now: <em>empty</em></dd>" in reported and reported.count("Now: ") == 2
-    assert "Не те.\n&lt;b&gt;Зовсім.&lt;/b&gt;" in reported
+    assert (await olena.http.get("/api/admin/ai-answers")).status_code == 403
+    found = await admin.get("/admin/ai-answers")
+    assert (found["reported"], found["never_saved"]) == (1, 1)
+    never_saved, reported = found["answers"]
+    assert never_saved["now"] is None and never_saved["reported_at"] is None
+    assert reported["written"] == {
+        "title": "Драбина",
+        "description": "Складана, з алюмінію.",
+        "category_id": "tools",
+    }
+    assert reported["now"] == {"title": "Стрем'янка", "description": "", "category_id": "tools"}
+    assert (reported["wrong"], reported["comment"], reported["model"]) == (
+        ["title"],
+        "Не те.",
+        PHOTO_MODEL,
+    )
+    for answer, shown in ((never_saved, unsaved), (reported, photo)):
+        assert answer["photos"] == [shown]
+        assert (await admin.http.get(f"/api/photos/{shown}/small")).status_code == 200
 
     await db.execute(text("UPDATE photos SET created_at = now() - interval '2 days'"))
     await db.commit()
     await unsaved_photos.main(settings, delete_them=True)
-    await reports.main(settings)
-    never_saved = capsys.readouterr().out.split("<article>")[1]
-    assert "Photos removed since: 1" in never_saved and "<img" not in never_saved
+    never_saved = (await admin.get("/admin/ai-answers"))["answers"][0]
+    assert (never_saved["photos"], never_saved["photos_removed"]) == ([], 1)
+
+
+async def test_admins_only_see_photos_the_ai_saw(
+    olena: Browser, admin: Browser, db: AsyncSession
+) -> None:
+    uploaded = await olena.http.post("/api/photos", files={"file": ("a.jpg", picture())})
+    photo = uploaded.json()["id"]
+    assert (await admin.http.get(f"/api/photos/{photo}/small")).status_code == 404
+    _, seen = await fill_in(olena)
+    await db.execute(text("UPDATE suggestions SET created_at = now() - interval '31 days'"))
+    await db.commit()
+    assert (await admin.http.get(f"/api/photos/{seen}/small")).status_code == 404
 
 
 async def test_what_nobody_saved_or_reported_is_cleaned_up(

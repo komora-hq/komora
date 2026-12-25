@@ -199,6 +199,17 @@ class AI:
         except (KeyError, IndexError, TypeError) as error:
             raise AIUnavailable("the model's answer has no text") from error
 
+    async def models(self) -> list[str]:
+        """The names of the models the service has."""
+        try:
+            response = await self._http.get("models", timeout=15)
+            response.raise_for_status()
+            return [str(model["id"]) for model in response.json()["data"]]
+        except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+            raise AIUnavailable(f"{type(error).__name__}: {error}") from error
+        except (KeyError, TypeError) as error:
+            raise AIUnavailable("its list of models is not in the usual form") from error
+
     async def _post(self, path: str, body: dict[str, Any], seconds: float) -> Any:
         try:
             response = await self._http.post(path, json=body, timeout=seconds)

@@ -18,6 +18,7 @@ from komora.ai import AI, AIAnswerUnusable, AIUnavailable
 from komora.items import search
 from komora.items.photos import KEEP_UNSAVED, delete_unsaved
 from komora.items.storage import Storage
+from komora.live import Live
 from komora.models import (
     Item,
     ItemRequest,
@@ -49,14 +50,20 @@ MORNING = 9
 
 
 class Worker:
-    def __init__(
-        self, db: async_sessionmaker[AsyncSession], settings: Settings, ai: AI, photos: Storage
-    ) -> None:
+    def __init__(self, db: async_sessionmaker[AsyncSession], live: Live, photos: Storage) -> None:
         self._db = db
-        self._settings = settings
-        self._ai = ai
+        self._live = live
         self._photos = photos
         self._new_items = asyncio.Event()
+
+    @property
+    def _settings(self) -> Settings:
+        return self._live.settings
+
+    @property
+    def _ai(self) -> AI:
+        """Read again each time, because an admin may change the AI service while it works."""
+        return self._live.ai
 
     def wake(self) -> None:
         """There is a new or changed item, so look at it now."""
@@ -104,7 +111,8 @@ class Worker:
 
     async def _describe_next(self) -> bool:
         """Have the text model write other names and uses for the newest item without them."""
-        if not self._ai.text_model:
+        ai = self._ai
+        if not ai.text_model:
             return False
         async with self._db() as db:
             item = await db.scalar(
@@ -117,7 +125,7 @@ class Worker:
             return False
         other_names, uses = item.other_names, ""
         try:
-            written = await self._ai.describe(item.title, item.description)
+            written = await ai.describe(item.title, item.description)
             other_names = other_names or _join(written.names, ", ", leave_out=item.title)
             uses = _join(written.uses, "; ")
         except AIAnswerUnusable as error:
@@ -132,7 +140,8 @@ class Worker:
 
     async def _read_meanings(self) -> None:
         """Get the search model's vector for every item that has none, or one of another model."""
-        model = self._ai.search_model
+        ai = self._ai
+        model = ai.search_model
         if not model:
             return
         while True:
@@ -149,7 +158,7 @@ class Worker:
                 ).all()
             if not items:
                 return
-            vectors = await self._ai.vectors([_meaning(item, uses) for item, uses in items])
+            vectors = await ai.vectors([_meaning(item, uses) for item, uses in items])
             async with self._db.begin() as db:
                 for (item, uses), vector in zip(items, vectors, strict=True):
                     await db.execute(
@@ -163,9 +172,10 @@ class Worker:
 
     async def _compare_with_requests(self, by_meaning: bool = True) -> None:
         """Tell people when something they asked for may have been added by someone else."""
-        model = self._ai.search_model
+        ai = self._ai
+        model = ai.search_model
         ready: ColumnElement[bool] = literal(by_meaning)
-        if self._ai.text_model:
+        if ai.text_model:
             ready &= Item.uses.is_not(None)
         if model:
             ready &= Item.meaning_model == model
@@ -193,14 +203,14 @@ class Worker:
             ).all()
         vectors = {}
         if model and by_meaning and requests:
-            answers = await self._ai.question_vectors([request.title for request in requests])
+            answers = await ai.question_vectors([request.title for request in requests])
             vectors = {request.id: v for request, v in zip(requests, answers, strict=True)}
 
         async with self._db.begin() as db:
             for item_id, community_id in new:
                 for request in requests:
                     if request.community_id == community_id:
-                        await self._compare(db, item_id, request, vectors.get(request.id))
+                        await self._compare(db, item_id, request, vectors.get(request.id), model)
                 await db.execute(
                     update(Share)
                     .where(Share.item_id == item_id, Share.community_id == community_id)
@@ -208,13 +218,18 @@ class Worker:
                 )
 
     async def _compare(
-        self, db: AsyncSession, item_id: object, request: ItemRequest, vector: list[float] | None
+        self,
+        db: AsyncSession,
+        item_id: object,
+        request: ItemRequest,
+        vector: list[float] | None,
+        model: str | None,
     ) -> None:
         words = search.by_words(request.title)
         fits: ColumnElement[bool] = words.condition if words else literal(False)
         if vector:
             close = search.closeness(vector) >= self._settings.ai_request_cutoff
-            fits = or_(fits, (Item.meaning_model == self._ai.search_model) & close)
+            fits = or_(fits, (Item.meaning_model == model) & close)
         item = await db.scalar(
             select(Item)
             .join(Share, Share.item_id == Item.id)  # Its owner may have just taken it back.

@@ -217,6 +217,7 @@ def settings(
             "ai_text_model": TEXT_MODEL,
             "ai_photo_model": PHOTO_MODEL,
             "ai_search_model": SEARCH_MODEL,
+            "admins": "Boss@Example.org, other@example.org",
             "smtp_host": "127.0.0.1",
             "smtp_port": mail_port,
             "oidc_providers": [
@@ -255,7 +256,8 @@ async def db(app: FastAPI) -> AsyncIterator[AsyncSession]:
 @pytest.fixture(autouse=True)
 async def empty_database(app: FastAPI) -> None:
     async with app.state.db.begin() as session:
-        await session.execute(text("TRUNCATE users, communities CASCADE"))
+        await session.execute(text("TRUNCATE users, communities, saved_settings CASCADE"))
+        await app.state.live.load(session)
 
 
 @pytest.fixture
@@ -274,6 +276,14 @@ async def olena(new_browser: NewBrowser) -> Browser:
     browser = new_browser()
     await browser.sign_in("Olena", email="olena@example.org", email_verified=True)
     await browser.post("/communities", name="  Building 12 ")
+    return browser
+
+
+@pytest.fixture
+async def admin(new_browser: NewBrowser) -> Browser:
+    """Signed in as one of the people who run this Komora, as KOMORA_ADMINS says."""
+    browser = new_browser()
+    await browser.sign_in("Boss", email="boss@example.org", email_verified=True)
     return browser
 
 

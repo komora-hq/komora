@@ -5,8 +5,8 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from pydantic import AfterValidator, BaseModel, Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, SecretStr
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 def _site_address(value: str) -> str:
@@ -14,6 +14,11 @@ def _site_address(value: str) -> str:
     if parts.scheme not in ("http", "https") or not parts.netloc or parts.path.strip("/"):
         raise ValueError("must be an address like https://komora.example.org, without a path")
     return f"{parts.scheme}://{parts.netloc}"
+
+
+def _addresses(value: str | list[str]) -> list[str]:
+    listed = value.split(",") if isinstance(value, str) else value
+    return [address.strip().lower() for address in listed if address.strip()]
 
 
 def _different_ids(providers: list[OIDCProvider]) -> list[OIDCProvider]:
@@ -58,6 +63,12 @@ class Settings(BaseSettings):
         list[OIDCProvider], Field(min_length=1), AfterValidator(_different_ids)
     ]
     session_days: Annotated[int, Field(gt=0)] = 30
+    admins: Annotated[list[str], NoDecode, BeforeValidator(_addresses)] = []
+    """Email addresses of the people who run this Komora, separated by commas.
+
+    They can change settings on screen. An address only counts once the identity provider has
+    confirmed that it belongs to the person signing in.
+    """
     photo_dir: Path = Path(".photos")
     """Folder where photos are kept, unless there is an S3 bucket for them."""
     s3_bucket: str | None = None

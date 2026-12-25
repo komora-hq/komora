@@ -1,6 +1,8 @@
 import createClient from 'openapi-fetch'
 import type { Language } from '@/i18n'
 import type {
+  AiSettingsChange,
+  EmailSettingsChange,
   ErrorCode,
   ItemFields,
   MistakeReport,
@@ -164,6 +166,19 @@ export const api = {
         body: { item_id: itemId },
       }),
     ),
+
+  serverSettings: () => result(client.GET('/api/admin/settings')),
+  saveAISettings: (body: AiSettingsChange) =>
+    result(client.PUT('/api/admin/settings/ai', { body })),
+  checkAISettings: (body: AiSettingsChange) =>
+    result(client.POST('/api/admin/settings/ai/check', { body })),
+  saveEmailSettings: (body: EmailSettingsChange) =>
+    result(client.PUT('/api/admin/settings/email', { body })),
+  checkEmailSettings: (body: EmailSettingsChange) =>
+    result(client.POST('/api/admin/settings/email/check', { body })),
+  useEnvironment: (group: 'ai' | 'email') =>
+    result(client.DELETE('/api/admin/settings/{group}', { params: { path: { group } } })),
+  aiAnswers: () => result(client.GET('/api/admin/ai-answers')),
 
   notifications: (lang: Language) =>
     result(client.GET('/api/notifications', { params: { query: { lang } } })),

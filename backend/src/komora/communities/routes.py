@@ -169,7 +169,7 @@ def _is_usable() -> ColumnElement[bool]:
 def _invite_info(request: Request, invite: Invite) -> InviteInfo:
     return InviteInfo(
         id=invite.id,
-        url=f"{request.app.state.settings.public_url}/join/{invite.token}",
+        url=f"{request.app.state.live.settings.public_url}/join/{invite.token}",
         expires_at=invite.expires_at,
         joined_count=invite.joined_count,
     )

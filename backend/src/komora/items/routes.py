@@ -142,7 +142,7 @@ async def list_categories(user: CurrentUser, db: Db) -> list[CategoryInfo]:
 async def suggest_category(
     request: Request, body: CategoryQuestion, user: CurrentUser, db: Db
 ) -> CategorySuggestion:
-    ai: AI = request.app.state.ai
+    ai: AI = request.app.state.live.ai
     if not ai.text_model:
         return CategorySuggestion(category_id=None)
     categories = (await db.scalars(select(Category).order_by(Category.position))).all()
@@ -190,7 +190,7 @@ async def search_similar_items(
 
     Always empty if there is no AI service.
     """
-    ai: AI = request.app.state.ai
+    ai: AI = request.app.state.live.ai
     if not ai.search_model:
         return []
     await db.commit()  # Let others use this connection while the AI service works.
@@ -205,7 +205,7 @@ async def search_similar_items(
         q,
         vector,
         ai.search_model,
-        request.app.state.settings.ai_search_cutoff,
+        request.app.state.live.settings.ai_search_cutoff,
         categories,
         SIMILAR,
     )

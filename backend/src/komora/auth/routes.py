@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 
 from komora.auth.accounts import Profile, account_for
 from komora.auth.providers import Providers
-from komora.auth.sessions import COOKIE, CurrentUser, MaybeSession, open_session
+from komora.auth.sessions import COOKIE, CurrentUser, MaybeSession, is_admin, open_session
 from komora.db import Db
 from komora.errors import Problem
 from komora.fields import Language
@@ -43,6 +43,8 @@ class Person(BaseModel):
     """Whether Komora can write to this person."""
     email_loans: bool
     email_requests: bool
+    admin: bool
+    """Runs this Komora, and so can change its settings."""
 
 
 class Preferences(BaseModel):
@@ -71,12 +73,12 @@ class SignedOut(BaseModel):
 async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
     """Who is signed in, and how they could sign in."""
     return SessionInfo(
-        user=_person(session.user, request.app.state.settings) if session else None,
+        user=_person(session.user, request.app.state.live.settings) if session else None,
         providers=[
             SignInOption(id=p.id, name=p.name, registration=p.registration)
-            for p in request.app.state.providers
+            for p in request.app.state.live.providers
         ],
-        photo_suggestions=bool(request.app.state.ai.photo_model),
+        photo_suggestions=bool(request.app.state.live.ai.photo_model),
     )
 
 
@@ -87,7 +89,7 @@ async def change_preferences(
     for name, value in body.model_dump(exclude_none=True).items():
         setattr(user, name, value)
     await db.commit()
-    return _person(user, request.app.state.settings)
+    return _person(user, request.app.state.live.settings)
 
 
 def _person(user: User, settings: Settings) -> Person:
@@ -100,6 +102,7 @@ def _person(user: User, settings: Settings) -> Person:
         else ("work" if user.can_email else "address_unconfirmed"),
         email_loans=user.email_loans,
         email_requests=user.email_requests,
+        admin=is_admin(user, settings),
     )
 
 
@@ -112,8 +115,8 @@ async def login(
     new: bool = False,
 ) -> Response:
     """Send someone to the identity provider, or to its registration page if they are new."""
-    settings: Settings = request.app.state.settings
-    providers: Providers = request.app.state.providers
+    settings: Settings = request.app.state.live.settings
+    providers: Providers = request.app.state.live.providers
     _, client = providers.get(provider_id)
     # Always a page of this site: the address is put after public_url when we come back.
     return_to = return_to if return_to.startswith("/") else "/"
@@ -133,8 +136,8 @@ async def login(
 
 @router.get("/auth/callback/{provider_id}", include_in_schema=False)
 async def callback(request: Request, provider_id: str, db: Db, session: MaybeSession) -> Response:
-    settings: Settings = request.app.state.settings
-    providers: Providers = request.app.state.providers
+    settings: Settings = request.app.state.live.settings
+    providers: Providers = request.app.state.live.providers
     provider, client = providers.get(provider_id)
     return_to = request.session.get("return_to", "/")
     lang = request.session.get("lang")
@@ -173,7 +176,7 @@ def _sign_in_failed(settings: Settings, return_to: str) -> Response:
 
 @router.post("/auth/logout")
 async def logout(request: Request, response: Response, db: Db, session: MaybeSession) -> SignedOut:
-    settings: Settings = request.app.state.settings
+    settings: Settings = request.app.state.live.settings
     response.delete_cookie(COOKIE, httponly=True, secure=settings.https, samesite="lax")
     if session is None:
         return SignedOut(redirect_to=None)
@@ -184,8 +187,8 @@ async def logout(request: Request, response: Response, db: Db, session: MaybeSes
 
 
 async def _provider_logout_url(request: Request, provider_id: str, id_token: str) -> str | None:
-    settings: Settings = request.app.state.settings
-    providers: Providers = request.app.state.providers
+    settings: Settings = request.app.state.live.settings
+    providers: Providers = request.app.state.live.providers
     if provider_id not in {provider.id for provider in providers}:
         return None  # The provider was removed from the settings since this person signed in.
     provider, client = providers.get(provider_id)

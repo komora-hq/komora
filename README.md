@@ -80,15 +80,18 @@ or neither: with only the first, most of what it finds is wrong.
 
 `KOMORA_AI_PHOTO_MODEL` adds the button that fills in the form from photos. It needs a model that can look at
 pictures, which `gemma4:31b` can. Photos are only sent to the AI service when someone presses that button.
-Afterwards they can report what it got wrong. This makes a page with the photos next to what the AI wrote about
-them, what the thing says now, and what people reported:
+Afterwards they can report what it got wrong. Admins see the photos next to what the AI wrote about them, what
+the thing says now, and what people reported, under Server settings, AI answers. That covers the last 30 days,
+also for things that were never saved.
 
-```sh
-docker compose exec app python -m komora.reports > reports.html
-```
+### Changing settings on screen
 
-It covers the last 30 days, also for things that were never saved. The page holds people's photos, so delete it
-when you are done.
+The people in `KOMORA_ADMINS` find Server settings in their account menu. There they can change the AI
+service and the mail server, check that they work, and go back to what `.env` says. A change made there wins
+over `.env` until then. Passwords and keys are kept encrypted with `KOMORA_SECRET_KEY`: if that changes, enter
+them again.
+
+Someone only counts as an admin once the identity provider has confirmed their address.
 
 ### Your own Keycloak
 

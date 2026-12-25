@@ -74,3 +74,18 @@ async def _require_user(session: MaybeSession) -> User:
 
 
 CurrentUser = Annotated[User, Depends(_require_user)]
+
+
+def is_admin(user: User, settings: Settings) -> bool:
+    """Whether this person runs the server. The provider must have confirmed their address."""
+    return bool(user.email and user.can_email and user.email in settings.admins)
+
+
+async def _require_admin(request: Request, user: CurrentUser) -> User:
+    if not is_admin(user, request.app.state.live.settings):
+        raise ApiError(403, ErrorCode.FORBIDDEN)
+    return user
+
+
+AdminUser = Annotated[User, Depends(_require_admin)]
+"""Someone who runs this Komora, as KOMORA_ADMINS says."""

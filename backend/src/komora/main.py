@@ -10,8 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.middleware.sessions import SessionMiddleware
 
-from komora.ai import AI
-from komora.auth.providers import Providers
+from komora.admin.routes import router as admin_router
 from komora.auth.routes import router as auth_router
 from komora.communities.members import router as members_router
 from komora.communities.routes import router as communities_router
@@ -21,6 +20,7 @@ from komora.items.photos import router as photos_router
 from komora.items.routes import router as items_router
 from komora.items.storage import storage
 from komora.items.suggestions import router as suggestions_router
+from komora.live import Live
 from komora.loans.routes import router as loans_router
 from komora.notifications.routes import router as notifications_router
 from komora.requests.routes import router as requests_router
@@ -36,20 +36,22 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
         settings.database_url, pool_pre_ping=True, pool_size=5, max_overflow=0
     )
     sessions = async_sessionmaker(engine, expire_on_commit=False)
-    ai = AI(settings)
+    live = Live(settings)
     photos = storage(settings)
-    worker = Worker(sessions, settings, ai, photos)
+    worker = Worker(sessions, live, photos)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(photos.prepare)
+        async with sessions() as db:
+            await live.load(db)
         work = asyncio.create_task(worker.run()) if run_worker else None
         yield
         if work:
             work.cancel()
             with suppress(asyncio.CancelledError):
                 await work
-        await ai.close()
+        await live.close()
         await engine.dispose()
 
     app = FastAPI(
@@ -61,12 +63,10 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
         lifespan=lifespan,
         generate_unique_id_function=lambda route: route.name,
     )
-    app.state.settings = settings
+    app.state.live = live
     app.state.db = sessions
-    app.state.ai = ai
     app.state.photos = photos
     app.state.worker = worker
-    app.state.providers = Providers(settings.oidc_providers)
 
     app.add_middleware(
         SessionMiddleware,
@@ -91,6 +91,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
         loans_router,
         requests_router,
         notifications_router,
+        admin_router,
     ):
         app.include_router(router, prefix="/api")
 

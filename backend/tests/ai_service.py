@@ -48,6 +48,12 @@ class FakeAI:
     def app(self) -> FastAPI:
         app = FastAPI()
 
+        @app.get("/v1/models")
+        async def models(request: Request) -> dict[str, Any]:
+            await self._body(request, json=False)
+            names = (SEARCH_MODEL, TEXT_MODEL, PHOTO_MODEL)
+            return {"object": "list", "data": [{"id": name, "object": "model"} for name in names]}
+
         @app.post("/v1/embeddings")
         async def embeddings(request: Request) -> dict[str, Any]:
             body = await self._body(request)
@@ -79,11 +85,12 @@ class FakeAI:
         content = "I'm not sure!" if self.nonsense else json.dumps(answer)
         return {"choices": [{"message": {"content": content}}]}
 
-    async def _body(self, request: Request) -> Any:
-        assert request.headers["authorization"] == "Bearer ai-key"
+    async def _body(self, request: Request, json: bool = True) -> Any:
+        if request.headers.get("authorization") != "Bearer ai-key":
+            raise HTTPException(401)
         if self.down:
             raise HTTPException(503)
-        return await request.json()
+        return await request.json() if json else None
 
 
 def _vector(text: str) -> list[float]:

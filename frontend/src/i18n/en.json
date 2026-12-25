@@ -22,7 +22,8 @@
     "menu": "Your account",
     "language": "Language",
     "signOut": "Sign out",
-    "settings": "Settings"
+    "settings": "Settings",
+    "admin": "Server settings"
   },
   "home": {
     "title": "Your communities",
@@ -277,6 +278,74 @@
     "notSetUp": "This Komora has no mail server, so it only tells you things here.",
     "unconfirmed": "Your address {{email}} hasn't been confirmed, so we don't write to it. Confirm it with the service you sign in with, then sign in again.",
     "sentTo": "Sent to {{email}} when you haven't seen the notification here."
+  },
+  "admin": {
+    "title": "Server settings",
+    "settingsTab": "Settings",
+    "aiTab": "AI answers",
+    "intro": "Only the people who run this Komora see these pages: {{admins}}. That list is KOMORA_ADMINS in .env.",
+    "fromEnvironment": "From .env. A change here wins over it.",
+    "changed": "Changed here by {{who}} on {{date}}. This wins over .env.",
+    "someone": "someone",
+    "save": "Save",
+    "saved": "Saved",
+    "check": {
+      "ai": "Check",
+      "email": "Send a test email"
+    },
+    "backToEnvironment": "Use .env again",
+    "backToEnvironmentTitle": "Use the settings from .env again?",
+    "backToEnvironmentText": "What was changed here is forgotten, and the settings in .env are used from now on.",
+    "secretKept": "Saved. Type a new one to replace it.",
+    "secretRemove": "Remove the saved one",
+    "ai": {
+      "title": "AI service",
+      "intro": "It finds things by meaning, suggests categories and fills in forms from photos. Any service with an OpenAI-style API works, such as Ollama. Without one, everything else still works.",
+      "url": "Address",
+      "urlHint": "Ollama on the same computer is at http://localhost:11434/v1. From inside Docker, use host.docker.internal instead of localhost.",
+      "key": "Key",
+      "searchModel": "Search model",
+      "searchHint": "An embedding model, such as qwen3-embedding:0.6b. Changing it is safe: every thing is read again.",
+      "textModel": "Text model",
+      "textHint": "Suggests categories and writes the words that help people find things, such as gemma4:31b.",
+      "photoModel": "Photo model",
+      "photoHint": "Fills in the form from photos. It has to be able to look at pictures.",
+      "works_one": "It works, and has {{count}} model.",
+      "works_other": "It works, and has {{count}} models.",
+      "missing": "It works, but doesn't have {{models}}."
+    },
+    "email": {
+      "title": "Mail server",
+      "intro": "Komora emails people about what they haven't seen here. Without a mail server, it only tells them inside Komora.",
+      "host": "Server",
+      "port": "Port",
+      "tls": "Encrypted from the start (port 465)",
+      "user": "User name",
+      "password": "Password",
+      "from": "Sent from",
+      "sent": "Sent to {{email}}. Check that it arrived.",
+      "noHost": "There's no server to send it with."
+    },
+    "answers": {
+      "intro": "What the AI service wrote about people's photos in the last 30 days, and every mistake that people reported. Use it to see whether a model is good enough. People's names are left out.",
+      "count_one": "{{count}} answer.",
+      "count_other": "{{count}} answers.",
+      "reported_one": "{{count}} with a reported mistake.",
+      "reported_other": "{{count}} with a reported mistake.",
+      "neverSaved_one": "{{count}} never saved with a thing.",
+      "neverSaved_other": "{{count}} never saved with a thing.",
+      "photo": "Photo {{number}}",
+      "removed_one": "{{count}} photo removed since",
+      "removed_other": "{{count}} photos removed since",
+      "reportedTag": "Reported",
+      "notSaved": "Not saved",
+      "title": "Name",
+      "description": "Description",
+      "category_id": "Category",
+      "wrong": "Wrong",
+      "now": "Now:",
+      "empty": "empty"
+    }
   },
   "common": {
     "cancel": "Cancel",

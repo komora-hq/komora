@@ -48,7 +48,7 @@ class PhotoInfo(BaseModel):
 
 
 def _today(request: Request) -> date:
-    return datetime.now(request.app.state.settings.time_zone).date()
+    return datetime.now(request.app.state.live.settings.time_zone).date()
 
 
 Today = Annotated[date, Depends(_today)]

@@ -108,4 +108,11 @@ export const notificationsQuery = (lang: Language) =>
     refetchInterval: 60_000,
   })
 
+export const serverSettingsQuery = queryOptions({
+  queryKey: ['admin', 'settings'],
+  queryFn: api.serverSettings,
+})
+
+export const aiAnswersQuery = queryOptions({ queryKey: ['admin', 'ai'], queryFn: api.aiAnswers })
+
 export const useSession = () => useSuspenseQuery(sessionQuery).data

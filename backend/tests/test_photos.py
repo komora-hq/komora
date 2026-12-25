@@ -407,7 +407,7 @@ async def test_without_a_model_that_sees_photos(
     olena: Browser, app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert (await olena.get("/session"))["photo_suggestions"]
-    monkeypatch.setattr(app.state.ai, "photo_model", None)
+    monkeypatch.setattr(app.state.live.ai, "photo_model", None)
     assert not (await olena.get("/session"))["photo_suggestions"]
     question = {"photos": [(await upload(olena, picture()))["id"]], "language": "en"}
     assert await olena.refused("/items/suggestion", 404, **question) == "not_found"

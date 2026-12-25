@@ -47,7 +47,7 @@ async def suggest_item(
     request: Request, body: PhotosQuestion, user: CurrentUser, db: Db
 ) -> ItemSuggestion:
     """What the form for an item could say, judging by photos this person uploaded for it."""
-    ai: AI = request.app.state.ai
+    ai: AI = request.app.state.live.ai
     own = await db.scalars(
         select(Photo.id).where(Photo.id.in_(body.photos), Photo.owner_id == user.id)
     )

@@ -7,7 +7,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from html import escape
 
-from komora.models import Notification
+from komora.models import Notification, User
 from komora.notifications import texts
 from komora.settings import Settings
 
@@ -73,10 +73,24 @@ def write(notifications: Sequence[Notification], settings: Settings) -> EmailMes
     return message
 
 
-def send(messages: Sequence[EmailMessage], settings: Settings) -> int:
+def write_test(user: User, settings: Settings) -> EmailMessage:
+    """An email to an admin who is trying out the settings for the mail server."""
+    message = EmailMessage()
+    message["Subject"] = texts.phrase(user.language, "email_test")
+    message["From"] = formataddr(("Komora", settings.smtp_from))
+    message["To"] = user.email
+    message["Date"] = formatdate()
+    message["Message-ID"] = make_msgid(domain="komora")
+    message["Auto-Submitted"] = "auto-generated"
+    message.set_content(texts.phrase(user.language, "email_test_text", url=settings.public_url))
+    return message
+
+
+def send(messages: Sequence[EmailMessage], settings: Settings, strict: bool = False) -> int:
     """Send emails, waiting for the mail server, so call it in a thread.
 
     Returns how many are done with. That is fewer than all if the server stopped answering.
+    With strict, any email that the server refuses is an error.
     """
     assert settings.smtp_host
     connect = smtplib.SMTP_SSL if settings.smtp_tls else smtplib.SMTP
@@ -98,6 +112,8 @@ def send(messages: Sequence[EmailMessage], settings: Settings) -> int:
                     smtplib.SMTPDataError,
                     smtplib.SMTPNotSupportedError,  # The address has letters like ї.
                 ) as error:
+                    if strict:
+                        raise
                     # Trying it again would only keep the ones after it waiting.
                     log.warning("The mail server refused an email: %s", type(error).__name__)
                 done += 1

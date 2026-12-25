@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { LogOutIcon, SettingsIcon } from 'lucide-react'
+import { LogOutIcon, ServerCogIcon, SettingsIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { api } from '@/api/client'
@@ -59,6 +59,12 @@ export function AccountMenu({ user }: { user: Person }) {
           <SettingsIcon />
           {t('account.settings')}
         </DropdownMenuItem>
+        {user.admin && (
+          <DropdownMenuItem render={<Link to="/admin" />}>
+            <ServerCogIcon />
+            {t('account.admin')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem closeOnClick={false} onClick={() => signOut.mutate()}>
           <LogOutIcon />
           {t('account.signOut')}

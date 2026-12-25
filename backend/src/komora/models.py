@@ -103,6 +103,21 @@ class LoginSession(Base):
     user: Mapped[User] = relationship()
 
 
+class SavedSettings(Base):
+    """Settings that an admin changed on screen. They win over the environment's."""
+
+    __tablename__ = "saved_settings"
+
+    group: Mapped[str] = mapped_column(primary_key=True)
+    """Such as "ai" or "email"."""
+    values: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    """Passwords and keys in it are encrypted with the secret key."""
+    changed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    changed_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    changed_by: Mapped[User | None] = relationship()
+
+
 class Role(StrEnum):
     OWNER = "owner"
     ADMIN = "admin"

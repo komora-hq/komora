@@ -691,10 +691,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Ai Settings */
+        put: operations["change_ai_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Email Settings */
+        put: operations["change_email_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/{group}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Use Environment
+         * @description Forget what was changed on screen, and use the environment's settings again.
+         */
+        delete: operations["use_environment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/ai/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Ai Settings
+         * @description Ask the AI service in the form which models it has, without saving anything.
+         */
+        post: operations["check_ai_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/email/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Email Settings
+         * @description Send an email to the admin with the settings in the form, without saving them.
+         */
+        post: operations["check_email_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai-answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ai Answers
+         * @description Everything from the last 30 days, and every mistake that people reported, newest first.
+         */
+        get: operations["list_ai_answers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIAnswer */
+        AIAnswer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Model */
+            model: string;
+            /** Photos */
+            photos: string[];
+            /** Photos Removed */
+            photos_removed: number;
+            written: components["schemas"]["Written"];
+            now: components["schemas"]["Written"] | null;
+            /** Reported At */
+            reported_at: string | null;
+            /** Wrong */
+            wrong: string[];
+            /** Comment */
+            comment: string;
+        };
+        /** AIAnswers */
+        AIAnswers: {
+            /** Answers */
+            answers: components["schemas"]["AIAnswer"][];
+            /** Reported */
+            reported: number;
+            /** Never Saved */
+            never_saved: number;
+        };
+        /** AICheck */
+        AICheck: {
+            /** Problem */
+            problem: string | null;
+            /** Models */
+            models: string[];
+        };
+        /** AISettingsChange */
+        AISettingsChange: {
+            /** Url */
+            url: string | null;
+            /** Text Model */
+            text_model: string | null;
+            /** Photo Model */
+            photo_model: string | null;
+            /** Search Model */
+            search_model: string | null;
+            /** Key */
+            key?: string | null;
+        };
+        /** AISettingsInfo */
+        AISettingsInfo: {
+            /** Url */
+            url: string | null;
+            /** Text Model */
+            text_model: string | null;
+            /** Photo Model */
+            photo_model: string | null;
+            /** Search Model */
+            search_model: string | null;
+            /** Key Set */
+            key_set: boolean;
+            changed: components["schemas"]["Change"] | null;
+        };
         /** Body_upload_photo */
         Body_upload_photo: {
             /**
@@ -734,6 +935,16 @@ export interface components {
             /** Category Id */
             category_id: string | null;
         };
+        /** Change */
+        Change: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+        };
         /** CommunityInfo */
         CommunityInfo: {
             /** Slug */
@@ -763,6 +974,56 @@ export interface components {
              * Format: date
              */
             ends_on: string;
+        };
+        /** EmailCheck */
+        EmailCheck: {
+            /** Problem */
+            problem: string | null;
+            /** Sent To */
+            sent_to: string | null;
+        };
+        /** EmailSettingsChange */
+        EmailSettingsChange: {
+            /** Host */
+            host: string | null;
+            /**
+             * Port
+             * @default 587
+             */
+            port: number;
+            /**
+             * Tls
+             * @default false
+             */
+            tls: boolean;
+            /** User */
+            user: string | null;
+            /** From Address */
+            from_address: string;
+            /** Password */
+            password?: string | null;
+        };
+        /** EmailSettingsInfo */
+        EmailSettingsInfo: {
+            /** Host */
+            host: string | null;
+            /**
+             * Port
+             * @default 587
+             */
+            port: number;
+            /**
+             * Tls
+             * @default false
+             */
+            tls: boolean;
+            /** User */
+            user: string | null;
+            /** From Address */
+            from_address: string;
+            /** Password Set */
+            password_set: boolean;
+            changed: components["schemas"]["Change"] | null;
         };
         /**
          * ErrorCode
@@ -1192,6 +1453,8 @@ export interface components {
             email_loans: boolean;
             /** Email Requests */
             email_requests: boolean;
+            /** Admin */
+            admin: boolean;
         };
         /** PersonRef */
         PersonRef: {
@@ -1330,6 +1593,13 @@ export interface components {
             /** Request Id */
             request_id?: string | null;
         };
+        /** ServerSettings */
+        ServerSettings: {
+            ai: components["schemas"]["AISettingsInfo"];
+            email: components["schemas"]["EmailSettingsInfo"];
+            /** Admins */
+            admins: string[];
+        };
         /** SessionInfo */
         SessionInfo: {
             user: components["schemas"]["Person"] | null;
@@ -1365,6 +1635,15 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Written */
+        Written: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Category Id */
+            category_id: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1372,14 +1651,23 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type AiAnswer = components['schemas']['AIAnswer'];
+export type AiAnswers = components['schemas']['AIAnswers'];
+export type AiCheck = components['schemas']['AICheck'];
+export type AiSettingsChange = components['schemas']['AISettingsChange'];
+export type AiSettingsInfo = components['schemas']['AISettingsInfo'];
 export type BodyUploadPhoto = components['schemas']['Body_upload_photo'];
 export type CategoryCount = components['schemas']['CategoryCount'];
 export type CategoryInfo = components['schemas']['CategoryInfo'];
 export type CategoryQuestion = components['schemas']['CategoryQuestion'];
 export type CategorySuggestion = components['schemas']['CategorySuggestion'];
+export type Change = components['schemas']['Change'];
 export type CommunityInfo = components['schemas']['CommunityInfo'];
 export type CommunityRef = components['schemas']['CommunityRef'];
 export type Dates = components['schemas']['Dates'];
+export type EmailCheck = components['schemas']['EmailCheck'];
+export type EmailSettingsChange = components['schemas']['EmailSettingsChange'];
+export type EmailSettingsInfo = components['schemas']['EmailSettingsInfo'];
 export type ErrorCode = components['schemas']['ErrorCode'];
 export type ExistingItem = components['schemas']['ExistingItem'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
@@ -1420,10 +1708,12 @@ export type RequestInfo = components['schemas']['RequestInfo'];
 export type Role = components['schemas']['Role'];
 export type SearchResult = components['schemas']['SearchResult'];
 export type Seen = components['schemas']['Seen'];
+export type ServerSettings = components['schemas']['ServerSettings'];
 export type SessionInfo = components['schemas']['SessionInfo'];
 export type SignInOption = components['schemas']['SignInOption'];
 export type SignedOut = components['schemas']['SignedOut'];
 export type ValidationError = components['schemas']['ValidationError'];
+export type Written = components['schemas']['Written'];
 export type $defs = Record<string, never>;
 export interface operations {
     get_session: {
@@ -3993,6 +4283,335 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_ai_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AISettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_email_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailSettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_environment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: "ai" | "email";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_ai_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AISettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AICheck"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_email_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailSettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailCheck"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ai_answers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIAnswers"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

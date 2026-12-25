@@ -14,6 +14,7 @@ services:
       KOMORA_OIDC_PROVIDERS: ${KOMORA_OIDC_PROVIDERS}
       KOMORA_SESSION_DAYS: ${KOMORA_SESSION_DAYS}
       # Taken from .env if they are there. See .env.example.
+      KOMORA_ADMINS:
       KOMORA_TIME_ZONE:
       KOMORA_S3_ENDPOINT:
       KOMORA_S3_BUCKET:

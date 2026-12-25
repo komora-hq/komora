@@ -1,4 +1,7 @@
 import { createBrowserRouter } from 'react-router'
+import { Admin } from './pages/Admin'
+import { AdminSettings } from './pages/AdminSettings'
+import { AIAnswers } from './pages/AIAnswers'
 import { Community } from './pages/Community'
 import { ErrorPage, NotFound } from './pages/ErrorPage'
 import { Home } from './pages/Home'
@@ -54,6 +57,14 @@ export const router = createBrowserRouter([
               { path: 'loans/:id', element: <Loan /> },
               { path: 'notifications', element: <Notifications /> },
               { path: 'settings', element: <Settings /> },
+              {
+                path: 'admin',
+                element: <Admin />,
+                children: [
+                  { index: true, element: <AdminSettings /> },
+                  { path: 'ai', element: <AIAnswers /> },
+                ],
+              },
               { path: '*', element: <NotFound /> },
             ],
           },

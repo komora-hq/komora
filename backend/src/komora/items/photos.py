@@ -11,17 +11,17 @@ from uuid import UUID, uuid7
 from fastapi import APIRouter, File, Request, Response, UploadFile
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import delete, exists, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora.auth.sessions import CurrentUser
+from komora.auth.sessions import CurrentUser, is_admin
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
 from komora.fields import PhotoInfo
 from komora.items.access import visible_to
 from komora.items.cards import photo_info
 from komora.items.storage import Storage
-from komora.models import Item, Loan, Photo
+from komora.models import Item, Loan, Photo, Suggestion
 
 register_heif_opener()  # The format iPhones save photos in.
 
@@ -192,6 +192,15 @@ async def get_photo(
                     exists().where(Item.id == Photo.item_id, visible_to(user.id)),
                     # Also in the list of what they borrowed before.
                     exists().where(Loan.item_id == Photo.item_id, Loan.borrower_id == user.id),
+                    # Admins see what the AI service was shown, to judge what it wrote.
+                    literal(is_admin(user, request.app.state.live.settings))
+                    & exists().where(
+                        Suggestion.photos.any_() == Photo.id,
+                        or_(
+                            Suggestion.reported_at.is_not(None),
+                            Suggestion.created_at > func.now() - KEEP_UNSAVED,
+                        ),
+                    ),
                 ),
             )
         )
