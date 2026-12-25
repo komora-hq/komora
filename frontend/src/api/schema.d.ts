@@ -245,6 +245,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/communities/{slug}/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Leaderboard */
+        get: operations["get_leaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -1289,6 +1306,15 @@ export interface components {
             /** For Me */
             for_me: boolean;
         };
+        /** Leaderboard */
+        Leaderboard: {
+            /** Places */
+            places: components["schemas"]["Place"][];
+            /** Mine */
+            mine: number;
+            /** Shown */
+            shown: boolean;
+        };
         /** LoanDetail */
         LoanDetail: {
             /**
@@ -1606,6 +1632,8 @@ export interface components {
             telegram_loans: boolean;
             /** Telegram Requests */
             telegram_requests: boolean;
+            /** On Leaderboard */
+            on_leaderboard: boolean;
             /** Admin */
             admin: boolean;
         };
@@ -1646,6 +1674,18 @@ export interface components {
              */
             language: "en" | "uk";
         };
+        /** Place */
+        Place: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Lent */
+            lent: number;
+        };
         /**
          * Preferences
          * @description What to change. Everything left out stays as it is.
@@ -1661,6 +1701,8 @@ export interface components {
             telegram_loans?: boolean | null;
             /** Telegram Requests */
             telegram_requests?: boolean | null;
+            /** On Leaderboard */
+            on_leaderboard?: boolean | null;
         };
         /** Problem */
         Problem: {
@@ -1894,6 +1936,7 @@ export type ItemDetail = components['schemas']['ItemDetail'];
 export type ItemFields = components['schemas']['ItemFields'];
 export type ItemSuggestion = components['schemas']['ItemSuggestion'];
 export type Kept = components['schemas']['Kept'];
+export type Leaderboard = components['schemas']['Leaderboard'];
 export type LoanDetail = components['schemas']['LoanDetail'];
 export type LoanInfo = components['schemas']['LoanInfo'];
 export type LoanItem = components['schemas']['LoanItem'];
@@ -1918,6 +1961,7 @@ export type Person = components['schemas']['Person'];
 export type PersonRef = components['schemas']['PersonRef'];
 export type PhotoInfo = components['schemas']['PhotoInfo'];
 export type PhotosQuestion = components['schemas']['PhotosQuestion'];
+export type Place = components['schemas']['Place'];
 export type Preferences = components['schemas']['Preferences'];
 export type Problem = components['schemas']['Problem'];
 export type ProviderCheck = components['schemas']['ProviderCheck'];
@@ -2861,6 +2905,55 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_leaderboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Leaderboard"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

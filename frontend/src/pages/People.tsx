@@ -1,10 +1,10 @@
-import { useMutation, useSuspenseQueries } from '@tanstack/react-query'
+import { useMutation, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
 import { CrownIcon, EllipsisIcon, ShieldIcon, UserIcon, UserMinusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '@/api/client'
-import { communityQuery, membersQuery, useSession } from '@/api/queries'
+import { communityQuery, leaderboardQuery, membersQuery, useSession } from '@/api/queries'
 import type { CommunityInfo, Member, Role } from '@/api/schema'
 import { ConfirmButton, ConfirmDialog } from '@/components/ConfirmButton'
 import { ErrorText } from '@/components/ErrorText'
@@ -37,6 +37,7 @@ export function People() {
   return (
     <div className="flex max-w-2xl flex-col gap-12">
       {canManage && <Invites slug={slug} />}
+      <Leaderboard slug={slug} />
       <section aria-labelledby="people" className="flex flex-col gap-3">
         <h2 id="people" className="text-xl font-semibold">
           {t('community.people', { count: community.member_count })}
@@ -80,6 +81,45 @@ export function People() {
         <Leave community={community} />
       </section>
     </div>
+  )
+}
+
+/** Who lends the most here. Only shown once someone has lent something. */
+function Leaderboard({ slug }: { slug: string }) {
+  const { t } = useTranslation()
+  const { data: board } = useSuspenseQuery(leaderboardQuery(slug))
+  if (!board.places.length && !board.mine) return null
+  return (
+    <section aria-labelledby="leaderboard" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="leaderboard" className="text-xl font-semibold">
+          {t('leaderboard.title')}
+        </h2>
+        <p className="text-muted-foreground">{t('leaderboard.intro')}</p>
+      </div>
+      <ol className="flex flex-col gap-2">
+        {board.places.map((place, index) => (
+          <li key={place.id} className="flex items-center gap-3">
+            <span className="w-6 text-right font-semibold text-muted-foreground tabular-nums">
+              {index + 1}
+            </span>
+            <PersonIcon name={place.name} />
+            <span className="min-w-0 flex-1 truncate font-medium">{place.name}</span>
+            <span className="text-muted-foreground">
+              {t('leaderboard.lent', { count: place.lent })}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {!board.shown && (
+        <p className="text-sm text-muted-foreground">
+          {t('leaderboard.hidden', { count: board.mine })}{' '}
+          <Link to="/settings" className="underline underline-offset-4">
+            {t('leaderboard.settings')}
+          </Link>
+        </p>
+      )}
+    </section>
   )
 }
 

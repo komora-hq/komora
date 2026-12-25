@@ -33,7 +33,29 @@ export function Settings() {
         {user.emails === 'not_set_up' && <p>{t('settings.notSetUp')}</p>}
       </section>
       {user.telegram !== 'not_set_up' && <Telegram user={user} />}
+      <LeaderboardChoice user={user} />
     </div>
+  )
+}
+
+function LeaderboardChoice({ user }: { user: Person }) {
+  const { t } = useTranslation()
+  const change = useMutation({ mutationFn: api.changePreferences })
+  const shown = change.isPending ? !!change.variables.on_leaderboard : user.on_leaderboard
+  return (
+    <section aria-labelledby="leaderboard" className="flex flex-col gap-4">
+      <h2 id="leaderboard" className="text-xl font-semibold">
+        {t('leaderboard.title')}
+      </h2>
+      <Label className="items-start text-base font-normal">
+        <Checkbox
+          checked={shown}
+          onCheckedChange={(isOn) => change.mutate({ on_leaderboard: isOn })}
+        />
+        {t('settings.onLeaderboard')}
+      </Label>
+      <ErrorText error={change.error} />
+    </section>
   )
 }
 

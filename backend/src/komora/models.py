@@ -77,6 +77,8 @@ class User(Base):
     telegram_code_expires_at: Mapped[datetime | None]
     telegram_loans: Mapped[bool] = mapped_column(server_default=true(), default=True)
     telegram_requests: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    on_leaderboard: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    """Others see how often they lent something. They can opt out."""
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

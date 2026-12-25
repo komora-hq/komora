@@ -14,6 +14,7 @@ from komora.admin.providers import router as providers_router
 from komora.admin.routes import router as admin_router
 from komora.auth.backchannel import router as backchannel_router
 from komora.auth.routes import router as auth_router
+from komora.communities.leaderboard import router as leaderboard_router
 from komora.communities.members import router as members_router
 from komora.communities.routes import router as communities_router
 from komora.db import Db
@@ -88,6 +89,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
     for router in (
         communities_router,
         members_router,
+        leaderboard_router,
         items_router,
         photos_router,
         suggestions_router,

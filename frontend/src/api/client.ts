@@ -53,6 +53,8 @@ export const api = {
     result(client.GET('/api/communities/{slug}', { params: { path: { slug } } })),
   members: (slug: string) =>
     result(client.GET('/api/communities/{slug}/members', { params: { path: { slug } } })),
+  leaderboard: (slug: string) =>
+    result(client.GET('/api/communities/{slug}/leaderboard', { params: { path: { slug } } })),
   renameCommunity: (slug: string, name: string) =>
     result(client.PATCH('/api/communities/{slug}', { params: { path: { slug } }, body: { name } })),
   changeRole: (slug: string, userId: string, role: Role) =>

@@ -64,6 +64,15 @@
     "leaveLastText": "You're the only one here, so the community ends. Your things stay yours.",
     "ownerStays": "To leave, first hand the community over to someone else: open the menu next to their name."
   },
+  "leaderboard": {
+    "title": "Who lends the most",
+    "intro": "How often someone's things came back from someone here.",
+    "lent_one": "lent {{count}} time",
+    "lent_other": "lent {{count}} times",
+    "hidden_one": "You lent {{count}} time, but others don't see you here.",
+    "hidden_other": "You lent {{count}} times, but others don't see you here.",
+    "settings": "Change this in your settings"
+  },
   "roles": {
     "owner": "Owner",
     "admin": "Admin",
@@ -284,7 +293,8 @@
     "telegramOpen": "Open the bot in Telegram",
     "telegramPressStart": "Press Start there. This page notices by itself. The link works for an hour.",
     "telegramConnected": "Komora's bot writes to you when you haven't seen the notification here.",
-    "telegramDisconnect": "Disconnect Telegram"
+    "telegramDisconnect": "Disconnect Telegram",
+    "onLeaderboard": "Show me on the list of who lends the most in my communities"
   },
   "admin": {
     "title": "Server settings",

@@ -233,6 +233,14 @@ test('two neighbours share things', async ({ browser }) => {
     await expect(late.getByRole('heading', { name: /no longer works/ })).toBeVisible()
   })
 
+  await test.step('She is on the board of who lends the most', async () => {
+    const board = olena.getByRole('region', { name: 'Who lends the most' })
+    await expect(board.getByRole('listitem')).toHaveText([/Olena Koval\s*lent 1 time/])
+    if (process.env.SCREENSHOTS) {
+      await olena.screenshot({ path: `${process.env.SCREENSHOTS}/people.png`, fullPage: true })
+    }
+  })
+
   await test.step('She makes Taras an admin, and renames the community', async () => {
     await olena.getByRole('button', { name: 'What to do with Taras Koval' }).click()
     await olena.getByRole('menuitem', { name: 'Make admin' }).click()

@@ -50,6 +50,7 @@ class Person(BaseModel):
     """Whether Komora writes to this person through its Telegram bot, or has no bot."""
     telegram_loans: bool
     telegram_requests: bool
+    on_leaderboard: bool
     admin: bool
     """Runs this Komora, and so can change its settings."""
 
@@ -68,6 +69,7 @@ class Preferences(BaseModel):
     email_requests: bool | None = None
     telegram_loans: bool | None = None
     telegram_requests: bool | None = None
+    on_leaderboard: bool | None = None
 
 
 class SessionInfo(BaseModel):
@@ -121,6 +123,7 @@ def _person(user: User, settings: Settings) -> Person:
         else ("connected" if user.telegram_chat else "not_connected"),
         telegram_loans=user.telegram_loans,
         telegram_requests=user.telegram_requests,
+        on_leaderboard=user.on_leaderboard,
         admin=is_admin(user, settings),
     )
 

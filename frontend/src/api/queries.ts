@@ -41,6 +41,12 @@ export const communityQuery = (slug: string) =>
 export const membersQuery = (slug: string) =>
   queryOptions({ queryKey: ['communities', slug, 'members'], queryFn: () => api.members(slug) })
 
+export const leaderboardQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ['communities', slug, 'leaderboard'],
+    queryFn: () => api.leaderboard(slug),
+  })
+
 export const invitesQuery = (slug: string) =>
   queryOptions({ queryKey: ['communities', slug, 'invites'], queryFn: () => api.invites(slug) })
 
