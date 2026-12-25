@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
  */
 const shots = process.env.SCREENSHOTS
 
-test('an admin checks the mail server and the AI answers', async ({ page }) => {
+test('an admin looks at the settings, sign-in and AI answers', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: /Sign in with/ }).click()
   await page.locator('#username').fill('olena@example.org')
@@ -20,6 +20,12 @@ test('an admin checks the mail server and the AI answers', async ({ page }) => {
   await page.getByRole('button', { name: 'Send a test email' }).click()
   await expect(page.getByRole('status')).toContainText('Sent to olena@example.org')
   if (shots) await page.screenshot({ path: `${shots}/admin-settings.png`, fullPage: true })
+
+  await page.getByRole('link', { name: 'Sign-in' }).click()
+  await expect(page.getByText('From .env', { exact: true })).toBeVisible()
+  await page.getByLabel('Microsoft, for one organization').check()
+  await expect(page.getByText(/callback\/microsoft$/)).toBeVisible()
+  if (shots) await page.screenshot({ path: `${shots}/admin-sign-in.png`, fullPage: true })
 
   await page.getByRole('link', { name: 'AI answers' }).click()
   await expect(page.getByText(/answers?\./)).toBeVisible()

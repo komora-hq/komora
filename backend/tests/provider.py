@@ -49,6 +49,21 @@ class FakeProvider:
         self._codes[code] = (asked, defaults | claims)
         return f"{asked['redirect_uri']}?{urlencode({'code': code, 'state': asked['state']})}"
 
+    def logout_token(self, name: str, key: RSAKey | None = None, **claims: Any) -> str:
+        """What the provider sends to apps when someone signs out there."""
+        now = int(time.time())
+        defaults = {
+            "iss": f"{self.url}/{name}",
+            "aud": CLIENT_ID,
+            "iat": now,
+            "jti": secrets.token_urlsafe(),
+            "events": {"http://schemas.openid.net/event/backchannel-logout": {}},
+        }
+        header = {"alg": "RS256", "kid": "test"}
+        return jwt.encode(
+            header, {k: v for k, v in (defaults | claims).items() if v is not None}, key or self.key
+        )
+
     def app(self) -> FastAPI:
         app = FastAPI()
 

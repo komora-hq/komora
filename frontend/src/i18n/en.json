@@ -345,6 +345,45 @@
       "wrong": "Wrong",
       "now": "Now:",
       "empty": "empty"
+    },
+    "signInTab": "Sign-in",
+    "providers": {
+      "title": "Who people sign in with",
+      "intro": "Komora never stores passwords: people sign in with one of these. Those from .env can only be changed there.",
+      "fromEnvironment": "From .env",
+      "checksEmail": "Checks email addresses",
+      "redirect": "Redirect address:",
+      "remove": "Remove",
+      "removeTitle": "Remove {{name}}?",
+      "removeText": "People who only sign in with it won't be able to sign in until it's added again. Their accounts and things stay.",
+      "add": "Add a provider",
+      "addIntro": "First register Komora with the provider. It gives you a client ID and a secret to enter here.",
+      "kind": "Provider",
+      "kinds": {
+        "google": "Google",
+        "microsoft": "Microsoft, for one organization",
+        "other": "Another OpenID Connect provider"
+      },
+      "how": {
+        "google": "In the Google Cloud console, under APIs & Services, Credentials, create an OAuth client ID for a web application, with the redirect address below.",
+        "microsoft": "In the Microsoft Entra admin center, register an app for accounts in this organization only, with the redirect address below as a Web platform. Create a client secret for it. Its overview page shows the client and tenant IDs. Microsoft doesn't say whether addresses are confirmed, so Komora only emails these people, and accepts them as admins, with the email check below turned on.",
+        "other": "Such as Keycloak, Authentik or Zitadel. Press Check to see the redirect address it needs."
+      },
+      "redirectToGive": "Redirect address to give it:",
+      "tenant": "Directory (tenant) ID",
+      "tenantHint": "Or a domain of the organization, such as example.org.",
+      "name": "Name",
+      "nameHint": "On the sign-in button.",
+      "issuer": "Address",
+      "issuerHint": "The issuer, such as https://id.example.org/realms/home.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "trustEmail": "It checks that email addresses belong to the people who use them",
+      "trustEmailHint": "Then someone can sign in with it to an account they made elsewhere with the same address. Turn this on only if the provider really checks: otherwise anyone could take over an account by claiming its address.",
+      "registration": "People can create an account there by themselves",
+      "check": "Check",
+      "addButton": "Add",
+      "works": "Found it at {{issuer}}."
     }
   },
   "common": {
@@ -371,6 +410,9 @@
     "already_asked": "You've already asked for some of these days.",
     "kept": "It's kept for someone who asked for it first.",
     "already_decided": "This has already been decided. Reload the page to see how.",
-    "owner_must_hand_over": "First hand the community over to someone else."
+    "owner_must_hand_over": "First hand the community over to someone else.",
+    "provider_incomplete": "Fill in every field for this provider.",
+    "provider_unreachable": "The provider couldn't be reached at this address. Press Check to see why.",
+    "provider_exists": "There already is a provider with this name."
   }
 }

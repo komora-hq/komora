@@ -24,6 +24,9 @@ class ErrorCode(StrEnum):
     KEPT = "kept"
     ALREADY_DECIDED = "already_decided"
     OWNER_MUST_HAND_OVER = "owner_must_hand_over"
+    PROVIDER_INCOMPLETE = "provider_incomplete"
+    PROVIDER_UNREACHABLE = "provider_unreachable"
+    PROVIDER_EXISTS = "provider_exists"
 
 
 class Problem(BaseModel):

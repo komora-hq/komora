@@ -29,6 +29,7 @@ async def open_session(
     user: User,
     provider: str,
     id_token: str,
+    provider_session: str | None = None,
 ) -> None:
     token = secrets.token_urlsafe(32)
     lifetime = timedelta(days=settings.session_days)
@@ -38,6 +39,7 @@ async def open_session(
             user=user,
             provider=provider,
             id_token=id_token,
+            provider_session=provider_session,
             expires_at=datetime.now(UTC) + lifetime,
         )
     )

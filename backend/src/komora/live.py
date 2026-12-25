@@ -22,7 +22,7 @@ from sqlalchemy.orm import joinedload
 from komora.ai import AI
 from komora.auth.providers import Providers
 from komora.models import SavedSettings
-from komora.settings import Settings
+from komora.settings import OIDCProvider, Settings
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +32,10 @@ GROUPS: dict[str, tuple[str, ...]] = {
 }
 """The settings that can be changed on screen, in the groups they are changed in together."""
 
-SECRET = {"ai_key", "smtp_password"}
+PROVIDERS = "providers"
+"""The group for identity providers that admins added on screen. Those from the environment stay."""
+
+SECRET = {"ai_key", "smtp_password", "client_secret"}
 
 _OLD_ONES_LIVE = 120
 """Seconds that a replaced AI client stays open, for the questions it is still answering."""
@@ -62,13 +65,23 @@ class Live:
         )
         self._use({row.group: row for row in saved})
 
-    def values(self, group: str, settings: Settings | None = None) -> dict[str, Any]:
-        """The group's settings, as in use now."""
-        return {name: getattr(settings or self.settings, name) for name in GROUPS[group]}
-
     def stored(self, group: str, values: Mapping[str, Any]) -> dict[str, Any]:
         """How a group's settings are kept in the database: passwords and keys encrypted."""
+        if group == PROVIDERS:
+            added: list[OIDCProvider] = values[PROVIDERS]
+            return {
+                PROVIDERS: [
+                    provider.model_dump(mode="json")
+                    | {"client_secret": self._seal("client_secret", provider.client_secret)}
+                    for provider in added
+                ]
+            }
         return {name: self._seal(name, values[name]) for name in GROUPS[group]}
+
+    def added_providers(self) -> list[OIDCProvider]:
+        """The identity providers that admins added on screen."""
+        fixed = {provider.id for provider in self.env.oidc_providers}
+        return [provider for provider in self.settings.oidc_providers if provider.id not in fixed]
 
     def trial(self, changes: Mapping[str, Any]) -> Settings:
         """The settings with these changes, without using them."""
@@ -79,6 +92,11 @@ class Live:
         for group, row in saved.items():
             if group in GROUPS:
                 changes |= {name: self._open(name, row.values.get(name)) for name in GROUPS[group]}
+        if PROVIDERS in saved:
+            changes["oidc_providers"] = [
+                *self.env.oidc_providers,
+                *self._providers(saved[PROVIDERS].values.get(PROVIDERS, [])),
+            ]
         settings = self.env.model_copy(update=changes)
         old_ai = self.ai
         self.saved, self.settings = saved, settings
@@ -107,6 +125,15 @@ class Live:
             await db.delete(row)
             await db.commit()
         self._use({name: row for name, row in self.saved.items() if name != group})
+
+    def _providers(self, stored: list[dict[str, Any]]) -> list[OIDCProvider]:
+        fixed = {provider.id for provider in self.env.oidc_providers}
+        found = []
+        for raw in stored:
+            secret = self._open("client_secret", raw.get("client_secret"))
+            if secret is not None and raw.get("id") not in fixed:
+                found.append(OIDCProvider.model_validate(raw | {"client_secret": secret}))
+        return found
 
     async def close(self) -> None:
         await self.ai.close()

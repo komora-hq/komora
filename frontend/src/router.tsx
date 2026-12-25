@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { Admin } from './pages/Admin'
+import { AdminProviders } from './pages/AdminProviders'
 import { AdminSettings } from './pages/AdminSettings'
 import { AIAnswers } from './pages/AIAnswers'
 import { Community } from './pages/Community'
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
                 element: <Admin />,
                 children: [
                   { index: true, element: <AdminSettings /> },
+                  { path: 'sign-in', element: <AdminProviders /> },
                   { path: 'ai', element: <AIAnswers /> },
                 ],
               },

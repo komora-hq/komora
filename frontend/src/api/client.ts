@@ -8,6 +8,7 @@ import type {
   MistakeReport,
   NewItem,
   NewLoan,
+  NewProvider,
   NewRequest,
   paths,
   PhotoInfo,
@@ -179,6 +180,13 @@ export const api = {
   useEnvironment: (group: 'ai' | 'email') =>
     result(client.DELETE('/api/admin/settings/{group}', { params: { path: { group } } })),
   aiAnswers: () => result(client.GET('/api/admin/ai-answers')),
+  providers: () => result(client.GET('/api/admin/providers')),
+  checkProvider: (body: NewProvider) => result(client.POST('/api/admin/providers/check', { body })),
+  addProvider: (body: NewProvider) => result(client.POST('/api/admin/providers', { body })),
+  removeProvider: (id: string) =>
+    result(
+      client.DELETE('/api/admin/providers/{provider_id}', { params: { path: { provider_id: id } } }),
+    ),
 
   notifications: (lang: Language) =>
     result(client.GET('/api/notifications', { params: { query: { lang } } })),

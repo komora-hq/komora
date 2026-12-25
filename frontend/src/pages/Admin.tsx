@@ -12,6 +12,7 @@ export function Admin() {
   if (!user?.admin) return <NotFound />
   const tabs = [
     { to: '/admin', label: t('admin.settingsTab'), end: true },
+    { to: '/admin/sign-in', label: t('admin.signInTab') },
     { to: '/admin/ai', label: t('admin.aiTab') },
   ]
   return (

@@ -97,6 +97,8 @@ class LoginSession(Base):
     provider: Mapped[str]
     id_token: Mapped[str]
     """Sent back to the provider on sign-out, so it can end its own session too."""
+    provider_session: Mapped[str | None] = mapped_column(index=True)
+    """The provider's own session ("sid"), which it names when it signs someone out of it."""
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(index=True)
 

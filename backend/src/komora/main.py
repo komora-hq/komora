@@ -10,7 +10,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.middleware.sessions import SessionMiddleware
 
+from komora.admin.providers import router as providers_router
 from komora.admin.routes import router as admin_router
+from komora.auth.backchannel import router as backchannel_router
 from komora.auth.routes import router as auth_router
 from komora.communities.members import router as members_router
 from komora.communities.routes import router as communities_router
@@ -82,6 +84,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
     app.add_exception_handler(ApiError, api_error_response)
 
     app.include_router(auth_router, prefix="/api")
+    app.include_router(backchannel_router, prefix="/api")
     for router in (
         communities_router,
         members_router,
@@ -92,6 +95,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
         requests_router,
         notifications_router,
         admin_router,
+        providers_router,
     ):
         app.include_router(router, prefix="/api")
 

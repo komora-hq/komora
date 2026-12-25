@@ -163,7 +163,10 @@ async def callback(request: Request, provider_id: str, db: Db, session: MaybeSes
     response = RedirectResponse(settings.public_url + return_to, 303)
     if session:
         await db.delete(session)
-    await open_session(db, response, settings, user, provider_id, token["id_token"])
+    sid = token["userinfo"].get("sid")
+    await open_session(
+        db, response, settings, user, provider_id, token["id_token"], str(sid) if sid else None
+    )
     await db.commit()
     return response
 

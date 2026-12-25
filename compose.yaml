@@ -82,6 +82,8 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # Filled in to docker/realm.json, which is only read on the first start.
       KOMORA_PUBLIC_URL: ${KOMORA_PUBLIC_URL}
+      # Where Keycloak tells Komora that someone signed out, or was switched off.
+      KOMORA_INSIDE_URL: http://app:8000
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
       KOMORA_SMTP_HOST:
       KOMORA_SMTP_PORT:

@@ -1,5 +1,4 @@
 import { useMutation, useSuspenseQuery, type UseMutationResult } from '@tanstack/react-query'
-import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react'
 import { type FormEvent, type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
@@ -13,6 +12,7 @@ import type {
   EmailSettingsChange,
   EmailSettingsInfo,
 } from '@/api/schema'
+import { Fine, Problem } from '@/components/CheckResult'
 import { ConfirmButton } from '@/components/ConfirmButton'
 import { ErrorText } from '@/components/ErrorText'
 import { Field } from '@/components/Field'
@@ -306,22 +306,4 @@ function EmailResult({ result }: { result: EmailCheck }) {
   if (result.problem) return <Problem text={result.problem} />
   if (!result.sent_to) return <Problem text={t('admin.email.noHost')} />
   return <Fine text={t('admin.email.sent', { email: result.sent_to })} />
-}
-
-function Problem({ text }: { text: string }) {
-  return (
-    <p role="alert" className="flex gap-2 text-sm break-words text-destructive">
-      <CircleAlertIcon className="size-5 shrink-0" aria-hidden />
-      <span className="min-w-0">{text}</span>
-    </p>
-  )
-}
-
-function Fine({ text }: { text: string }) {
-  return (
-    <p role="status" className="flex gap-2 text-sm">
-      <CircleCheckIcon className="size-5 shrink-0 text-primary" aria-hidden />
-      {text}
-    </p>
-  )
 }

@@ -37,7 +37,9 @@
       "redirectUris": ["${KOMORA_PUBLIC_URL}/api/auth/callback/keycloak"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${KOMORA_PUBLIC_URL}/"
+        "post.logout.redirect.uris": "${KOMORA_PUBLIC_URL}/",
+        "backchannel.logout.url": "${KOMORA_INSIDE_URL}/api/auth/backchannel-logout/keycloak",
+        "backchannel.logout.session.required": "true"
       }
     }
   ]

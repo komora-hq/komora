@@ -93,17 +93,25 @@ them again.
 
 Someone only counts as an admin once the identity provider has confirmed their address.
 
+### Signing in with Google, Microsoft and others
+
+Admins add them under Server settings, Sign-in, which explains what to do at Google or Microsoft first. Any
+other OpenID Connect provider works too. Those in `KOMORA_OIDC_PROVIDERS` can only be changed in `.env`.
+
 ### Your own Keycloak
 
 1. In your realm, add an OpenID Connect client with client authentication on. Its redirect address is
    `<KOMORA_PUBLIC_URL>/api/auth/callback/keycloak`, and its post-logout redirect address is
-   `<KOMORA_PUBLIC_URL>/`.
+   `<KOMORA_PUBLIC_URL>/`. Under "Logout settings", set the backchannel logout URL to
+   `<KOMORA_PUBLIC_URL>/api/auth/backchannel-logout/keycloak`, with "Backchannel logout session required"
+   on. Then Komora signs people out as soon as Keycloak does, for example when they are switched off there.
 2. In `.env`, take `keycloak` out of `COMPOSE_PROFILES`.
 3. In `KOMORA_OIDC_PROVIDERS`, set `issuer` to `https://<your Keycloak>/realms/<your realm>`, set
    `client_id` and `client_secret`, and remove `discovery_url`. Remove `registration` if people cannot create
    accounts there by themselves.
 
-Other OpenID Connect providers work the same way. The list can hold several.
+The bundled Keycloak is set up like this on its first start. If yours started before December 2026, set the
+backchannel logout URL by hand in its admin page, under Clients, komora: `http://app:8000/api/auth/backchannel-logout/keycloak`.
 
 ## Back it up
 
