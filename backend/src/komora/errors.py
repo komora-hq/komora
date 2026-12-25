@@ -27,6 +27,7 @@ class ErrorCode(StrEnum):
     PROVIDER_INCOMPLETE = "provider_incomplete"
     PROVIDER_UNREACHABLE = "provider_unreachable"
     PROVIDER_EXISTS = "provider_exists"
+    TELEGRAM_UNAVAILABLE = "telegram_unavailable"
 
 
 class Problem(BaseModel):

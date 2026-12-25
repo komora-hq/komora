@@ -11,6 +11,8 @@ import type {
   EmailCheck,
   EmailSettingsChange,
   EmailSettingsInfo,
+  TelegramCheck,
+  TelegramSettingsInfo,
 } from '@/api/schema'
 import { Fine, Problem } from '@/components/CheckResult'
 import { ConfirmButton } from '@/components/ConfirmButton'
@@ -33,6 +35,7 @@ export function AdminSettings() {
       {/* A new key starts the form again from what was saved. */}
       <AIForm key={`ai-${settings.ai.changed?.at}`} saved={settings.ai} />
       <EmailForm key={`email-${settings.email.changed?.at}`} saved={settings.email} />
+      <TelegramForm key={`telegram-${settings.telegram.changed?.at}`} saved={settings.telegram} />
     </div>
   )
 }
@@ -48,7 +51,7 @@ function Section({
   checked,
   children,
 }: {
-  group: 'ai' | 'email'
+  group: 'ai' | 'email' | 'telegram'
   title: string
   intro: string
   changed: Change | null
@@ -306,4 +309,41 @@ function EmailResult({ result }: { result: EmailCheck }) {
   if (result.problem) return <Problem text={result.problem} />
   if (!result.sent_to) return <Problem text={t('admin.email.noHost')} />
   return <Fine text={t('admin.email.sent', { email: result.sent_to })} />
+}
+
+function TelegramForm({ saved }: { saved: TelegramSettingsInfo }) {
+  const { t } = useTranslation()
+  const [token, setToken] = useState('')
+  const [removeToken, setRemoveToken] = useState(false)
+  const body = () => ({ token: secret(token, removeToken) })
+  const save = useMutation({ mutationFn: () => api.saveTelegramSettings(body()) })
+  const check = useMutation({ mutationFn: () => api.checkTelegramSettings(body()) })
+  return (
+    <Section
+      group="telegram"
+      title={t('admin.telegram.title')}
+      intro={t('admin.telegram.intro')}
+      changed={saved.changed}
+      save={save}
+      check={check}
+      checked={check.data && <TelegramResult result={check.data} />}
+    >
+      <SecretField
+        id="telegram-token"
+        label={t('admin.telegram.token')}
+        isSet={saved.token_set}
+        value={token}
+        remove={removeToken}
+        onChange={setToken}
+        onRemove={setRemoveToken}
+      />
+    </Section>
+  )
+}
+
+function TelegramResult({ result }: { result: TelegramCheck }) {
+  const { t } = useTranslation()
+  if (result.problem) return <Problem text={result.problem} />
+  if (!result.bot) return <Problem text={t('admin.telegram.noToken')} />
+  return <Fine text={t('admin.telegram.works', { bot: result.bot })} />
 }

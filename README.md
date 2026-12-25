@@ -43,6 +43,13 @@ If you add it later, tell Keycloak too. On its admin page, choose the realm `kom
 settings. Enter the mail server under "Email", and turn on "Forgot password" and "Verify email" under
 "Login".
 
+### Telegram
+
+People can also get notifications from a Telegram bot. Create one with @BotFather in Telegram: send it `/newbot`,
+and put the token it gives you in `KOMORA_TELEGRAM_TOKEN`, or under Server settings. Then each person connects
+it in their own settings. Komora asks Telegram for new messages itself, so the bot also works on a server that
+the internet cannot reach.
+
 ### Photos
 
 They are kept in a Docker volume, or in S3 storage if you fill in the `KOMORA_S3_` lines. That can be Amazon
@@ -110,7 +117,7 @@ other OpenID Connect provider works too. Those in `KOMORA_OIDC_PROVIDERS` can on
    `client_id` and `client_secret`, and remove `discovery_url`. Remove `registration` if people cannot create
    accounts there by themselves.
 
-The bundled Keycloak is set up like this on its first start. If yours started before December 2026, set the
+The bundled Keycloak is set up like this on its first start. If yours started with an older Komora, set the
 backchannel logout URL by hand in its admin page, under Clients, komora: `http://app:8000/api/auth/backchannel-logout/keycloak`.
 
 ## Back it up

@@ -9,6 +9,7 @@ from pgvector import HalfVector
 from pgvector.sqlalchemy import HALFVEC
 from sqlalchemy import (
     ARRAY,
+    BigInteger,
     CheckConstraint,
     Computed,
     DateTime,
@@ -69,6 +70,13 @@ class User(Base):
     """For emails. The web app follows each browser."""
     email_loans: Mapped[bool] = mapped_column(server_default=true(), default=True)
     email_requests: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    telegram_chat: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    """Their chat with the bot, once they have connected it."""
+    telegram_code: Mapped[str | None] = mapped_column(unique=True)
+    """In the link that connects their Telegram. It works once, for an hour."""
+    telegram_code_expires_at: Mapped[datetime | None]
+    telegram_loans: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    telegram_requests: Mapped[bool] = mapped_column(server_default=true(), default=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -433,6 +441,11 @@ class Notification(Base):
             "id",
             postgresql_where=text("emailed_at IS NULL AND read_at IS NULL"),
         ),
+        Index(
+            "ix_notifications_to_telegram",
+            "id",
+            postgresql_where=text("telegrammed_at IS NULL AND read_at IS NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
@@ -447,6 +460,8 @@ class Notification(Base):
     read_at: Mapped[datetime | None]
     emailed_at: Mapped[datetime | None]
     """When it was emailed, or when it was decided that it should not be."""
+    telegrammed_at: Mapped[datetime | None]
+    """The same for Telegram."""
 
     user: Mapped[User] = relationship(foreign_keys=[user_id])
     actor: Mapped[User | None] = relationship(foreign_keys=[actor_id])

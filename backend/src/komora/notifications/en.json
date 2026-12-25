@@ -17,5 +17,10 @@
   "email_settings": "Choose which emails you get",
   "email_test": "Komora can send emails",
   "email_test_text": "This email shows that the settings for the mail server work. It was sent from {url}.",
+  "telegram_connected": "Hello {name}! Komora will tell you here what happens to your loans and requests. You can choose what in Komora's settings, and stop it at any time with /stop.",
+  "telegram_link_expired": "This link no longer works. Open the settings in Komora at {url} and connect Telegram again.",
+  "telegram_stopped": "Komora won't write to you here any more. To start again, connect Telegram in Komora's settings at {url}.",
+  "telegram_only_notifications": "I only bring news from Komora, and can't read messages. Answer people in Komora: {url}",
+  "telegram_not_connected": "I bring news from Komora. To get it here, connect Telegram in Komora's settings: {url}",
   "months": "January February March April May June July August September October November December"
 }

@@ -41,6 +41,27 @@ export interface paths {
         patch: operations["change_preferences"];
         trace?: never;
     };
+    "/api/me/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Telegram
+         * @description A link to the bot. When the person presses Start there, Komora can write to them.
+         */
+        post: operations["connect_telegram"];
+        /** Disconnect Telegram */
+        delete: operations["disconnect_telegram"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/logout": {
         parameters: {
             query?: never;
@@ -742,6 +763,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Telegram Settings */
+        put: operations["change_telegram_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/settings/{group}": {
         parameters: {
             query?: never;
@@ -796,6 +834,26 @@ export interface paths {
          * @description Send an email to the admin with the settings in the form, without saving them.
          */
         post: operations["check_email_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/telegram/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Telegram Settings
+         * @description Ask Telegram for the bot's name with the token in the form, without saving it.
+         */
+        post: operations["check_telegram_settings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1087,7 +1145,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -1539,6 +1597,15 @@ export interface components {
             email_loans: boolean;
             /** Email Requests */
             email_requests: boolean;
+            /**
+             * Telegram
+             * @enum {string}
+             */
+            telegram: "connected" | "not_connected" | "not_set_up";
+            /** Telegram Loans */
+            telegram_loans: boolean;
+            /** Telegram Requests */
+            telegram_requests: boolean;
             /** Admin */
             admin: boolean;
         };
@@ -1590,6 +1657,10 @@ export interface components {
             email_loans?: boolean | null;
             /** Email Requests */
             email_requests?: boolean | null;
+            /** Telegram Loans */
+            telegram_loans?: boolean | null;
+            /** Telegram Requests */
+            telegram_requests?: boolean | null;
         };
         /** Problem */
         Problem: {
@@ -1718,6 +1789,7 @@ export interface components {
         ServerSettings: {
             ai: components["schemas"]["AISettingsInfo"];
             email: components["schemas"]["EmailSettingsInfo"];
+            telegram: components["schemas"]["TelegramSettingsInfo"];
             /** Admins */
             admins: string[];
         };
@@ -1742,6 +1814,29 @@ export interface components {
         SignedOut: {
             /** Redirect To */
             redirect_to: string | null;
+        };
+        /** TelegramCheck */
+        TelegramCheck: {
+            /** Problem */
+            problem: string | null;
+            /** Bot */
+            bot: string | null;
+        };
+        /** TelegramLink */
+        TelegramLink: {
+            /** Url */
+            url: string;
+        };
+        /** TelegramSettingsChange */
+        TelegramSettingsChange: {
+            /** Token */
+            token?: string | null;
+        };
+        /** TelegramSettingsInfo */
+        TelegramSettingsInfo: {
+            /** Token Set */
+            token_set: boolean;
+            changed: components["schemas"]["Change"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1837,6 +1932,10 @@ export type ServerSettings = components['schemas']['ServerSettings'];
 export type SessionInfo = components['schemas']['SessionInfo'];
 export type SignInOption = components['schemas']['SignInOption'];
 export type SignedOut = components['schemas']['SignedOut'];
+export type TelegramCheck = components['schemas']['TelegramCheck'];
+export type TelegramLink = components['schemas']['TelegramLink'];
+export type TelegramSettingsChange = components['schemas']['TelegramSettingsChange'];
+export type TelegramSettingsInfo = components['schemas']['TelegramSettingsInfo'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Written = components['schemas']['Written'];
 export type $defs = Record<string, never>;
@@ -1899,6 +1998,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_telegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramLink"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disconnect_telegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4552,12 +4718,63 @@ export interface operations {
             };
         };
     };
+    change_telegram_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramSettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     use_environment: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                group: "ai" | "email";
+                group: "ai" | "email" | "telegram";
             };
             cookie?: never;
         };
@@ -4672,6 +4889,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailCheck"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_telegram_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramSettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramCheck"];
                 };
             };
             /** @description Unauthorized */

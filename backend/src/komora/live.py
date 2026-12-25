@@ -29,13 +29,14 @@ log = logging.getLogger(__name__)
 GROUPS: dict[str, tuple[str, ...]] = {
     "ai": ("ai_url", "ai_key", "ai_text_model", "ai_photo_model", "ai_search_model"),
     "email": ("smtp_host", "smtp_port", "smtp_tls", "smtp_user", "smtp_password", "smtp_from"),
+    "telegram": ("telegram_token",),
 }
 """The settings that can be changed on screen, in the groups they are changed in together."""
 
 PROVIDERS = "providers"
 """The group for identity providers that admins added on screen. Those from the environment stay."""
 
-SECRET = {"ai_key", "smtp_password", "client_secret"}
+SECRET = {"ai_key", "smtp_password", "client_secret", "telegram_token"}
 
 _OLD_ONES_LIVE = 120
 """Seconds that a replaced AI client stays open, for the questions it is still answering."""

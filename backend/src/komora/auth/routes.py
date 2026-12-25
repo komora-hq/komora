@@ -1,6 +1,8 @@
 """Signing in and out."""
 
 import logging
+import secrets
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from urllib.parse import urlencode
 from uuid import UUID
@@ -16,9 +18,10 @@ from komora.auth.accounts import Profile, account_for
 from komora.auth.providers import Providers
 from komora.auth.sessions import COOKIE, CurrentUser, MaybeSession, is_admin, open_session
 from komora.db import Db
-from komora.errors import Problem
+from komora.errors import ApiError, ErrorCode, Problem
 from komora.fields import Language
 from komora.models import User
+from komora.notifications.telegram import Telegram, TelegramUnavailable
 from komora.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -43,8 +46,17 @@ class Person(BaseModel):
     """Whether Komora can write to this person."""
     email_loans: bool
     email_requests: bool
+    telegram: Literal["connected", "not_connected", "not_set_up"]
+    """Whether Komora writes to this person through its Telegram bot, or has no bot."""
+    telegram_loans: bool
+    telegram_requests: bool
     admin: bool
     """Runs this Komora, and so can change its settings."""
+
+
+class TelegramLink(BaseModel):
+    url: str
+    """Opens the bot in Telegram, which connects this person's chat. Works once, for an hour."""
 
 
 class Preferences(BaseModel):
@@ -54,6 +66,8 @@ class Preferences(BaseModel):
     """For emails."""
     email_loans: bool | None = None
     email_requests: bool | None = None
+    telegram_loans: bool | None = None
+    telegram_requests: bool | None = None
 
 
 class SessionInfo(BaseModel):
@@ -102,8 +116,40 @@ def _person(user: User, settings: Settings) -> Person:
         else ("work" if user.can_email else "address_unconfirmed"),
         email_loans=user.email_loans,
         email_requests=user.email_requests,
+        telegram="not_set_up"
+        if not settings.telegram_token
+        else ("connected" if user.telegram_chat else "not_connected"),
+        telegram_loans=user.telegram_loans,
+        telegram_requests=user.telegram_requests,
         admin=is_admin(user, settings),
     )
+
+
+@router.post("/me/telegram", responses={401: {"model": Problem}, 503: {"model": Problem}})
+async def connect_telegram(request: Request, user: CurrentUser, db: Db) -> TelegramLink:
+    """A link to the bot. When the person presses Start there, Komora can write to them."""
+    settings: Settings = request.app.state.live.settings
+    if not settings.telegram_token:
+        raise ApiError(404, ErrorCode.NOT_FOUND)
+    bot = Telegram(settings.telegram_token.get_secret_value(), settings.telegram_api)
+    try:
+        name = await bot.name()
+    except TelegramUnavailable as error:
+        log.warning("Telegram does not work: %s", error)
+        raise ApiError(503, ErrorCode.TELEGRAM_UNAVAILABLE) from error
+    finally:
+        await bot.close()
+    user.telegram_code = secrets.token_urlsafe(24)  # Telegram allows up to 64 letters.
+    user.telegram_code_expires_at = datetime.now(UTC) + timedelta(hours=1)
+    await db.commit()
+    return TelegramLink(url=f"https://t.me/{name}?start={user.telegram_code}")
+
+
+@router.delete("/me/telegram", responses={401: {"model": Problem}})
+async def disconnect_telegram(request: Request, user: CurrentUser, db: Db) -> Person:
+    user.telegram_chat = user.telegram_code = user.telegram_code_expires_at = None
+    await db.commit()
+    return _person(user, request.app.state.live.settings)
 
 
 @router.get("/auth/login/{provider_id}", include_in_schema=False)

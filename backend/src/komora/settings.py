@@ -113,6 +113,10 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_from: str = "komora@localhost"
 
+    telegram_token: SecretStr | None = None
+    """From @BotFather in Telegram. People can then get notifications from that bot."""
+    telegram_api: str = "https://api.telegram.org"
+
     @property
     def https(self) -> bool:
         return self.public_url.startswith("https://")

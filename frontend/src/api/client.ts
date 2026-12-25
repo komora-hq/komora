@@ -17,6 +17,7 @@ import type {
   Problem,
   Role,
   Seen,
+  TelegramSettingsChange,
 } from './schema'
 
 /** An error with a code that every translation explains, under "errors". */
@@ -43,6 +44,8 @@ export const api = {
   session: () => result(client.GET('/api/session')),
   signOut: () => result(client.POST('/api/auth/logout')),
   changePreferences: (body: Preferences) => result(client.PATCH('/api/me', { body })),
+  connectTelegram: () => result(client.POST('/api/me/telegram')),
+  disconnectTelegram: () => result(client.DELETE('/api/me/telegram')),
 
   communities: () => result(client.GET('/api/communities')),
   createCommunity: (name: string) => result(client.POST('/api/communities', { body: { name } })),
@@ -177,7 +180,11 @@ export const api = {
     result(client.PUT('/api/admin/settings/email', { body })),
   checkEmailSettings: (body: EmailSettingsChange) =>
     result(client.POST('/api/admin/settings/email/check', { body })),
-  useEnvironment: (group: 'ai' | 'email') =>
+  saveTelegramSettings: (body: TelegramSettingsChange) =>
+    result(client.PUT('/api/admin/settings/telegram', { body })),
+  checkTelegramSettings: (body: TelegramSettingsChange) =>
+    result(client.POST('/api/admin/settings/telegram/check', { body })),
+  useEnvironment: (group: 'ai' | 'email' | 'telegram') =>
     result(client.DELETE('/api/admin/settings/{group}', { params: { path: { group } } })),
   aiAnswers: () => result(client.GET('/api/admin/ai-answers')),
   providers: () => result(client.GET('/api/admin/providers')),

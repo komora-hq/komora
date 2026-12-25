@@ -277,7 +277,14 @@
     "requests": "Requests: when someone is looking for something, once a day at most",
     "notSetUp": "This Komora has no mail server, so it only tells you things here.",
     "unconfirmed": "Your address {{email}} hasn't been confirmed, so we don't write to it. Confirm it with the service you sign in with, then sign in again.",
-    "sentTo": "Sent to {{email}} when you haven't seen the notification here."
+    "sentTo": "Sent to {{email}} when you haven't seen the notification here.",
+    "telegram": "Telegram",
+    "telegramIntro": "Get the same news from Komora's bot in Telegram.",
+    "telegramConnect": "Connect Telegram",
+    "telegramOpen": "Open the bot in Telegram",
+    "telegramPressStart": "Press Start there. This page notices by itself. The link works for an hour.",
+    "telegramConnected": "Komora's bot writes to you when you haven't seen the notification here.",
+    "telegramDisconnect": "Disconnect Telegram"
   },
   "admin": {
     "title": "Server settings",
@@ -291,7 +298,8 @@
     "saved": "Saved",
     "check": {
       "ai": "Check",
-      "email": "Send a test email"
+      "email": "Send a test email",
+      "telegram": "Check"
     },
     "backToEnvironment": "Use .env again",
     "backToEnvironmentTitle": "Use the settings from .env again?",
@@ -384,6 +392,13 @@
       "check": "Check",
       "addButton": "Add",
       "works": "Found it at {{issuer}}."
+    },
+    "telegram": {
+      "title": "Telegram bot",
+      "intro": "People can get notifications from a Telegram bot of this Komora. Create one with @BotFather in Telegram: send it /newbot, and it gives you a token. Komora asks Telegram for messages itself, so this also works on a server that the internet can't reach.",
+      "token": "Token",
+      "works": "It works: the bot is @{{bot}}.",
+      "noToken": "There's no token to check."
     }
   },
   "common": {
@@ -413,6 +428,7 @@
     "owner_must_hand_over": "First hand the community over to someone else.",
     "provider_incomplete": "Fill in every field for this provider.",
     "provider_unreachable": "The provider couldn't be reached at this address. Press Check to see why.",
-    "provider_exists": "There already is a provider with this name."
+    "provider_exists": "There already is a provider with this name.",
+    "telegram_unavailable": "Telegram isn't answering right now. Try again in a while."
   }
 }

@@ -20,6 +20,8 @@ from provider import CLIENT_ID, CLIENT_SECRET, OUTSIDE, FakeProvider, running_pr
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from telegram_service import TOKEN as TELEGRAM_TOKEN
+from telegram_service import FakeTelegram, running_telegram
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import HttpWaitStrategy
@@ -164,6 +166,19 @@ def ai(ai_service: FakeAI) -> FakeAI:
 
 
 @pytest.fixture(scope="session")
+def telegram_service() -> Iterator[FakeTelegram]:
+    with running_telegram() as service:
+        yield service
+
+
+@pytest.fixture
+def telegram(telegram_service: FakeTelegram) -> FakeTelegram:
+    """Telegram's Bot API, as Komora's bot sees it."""
+    telegram_service.reset()
+    return telegram_service
+
+
+@pytest.fixture(scope="session")
 def running_mail_server() -> FakeMailServer:
     return FakeMailServer()
 
@@ -192,6 +207,7 @@ def settings(
     provider: FakeProvider,
     ai_service: FakeAI,
     mail_port: int,
+    telegram_service: FakeTelegram,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Settings:
     def oidc(name: str, **changes: Any) -> dict[str, Any]:
@@ -218,6 +234,8 @@ def settings(
             "ai_photo_model": PHOTO_MODEL,
             "ai_search_model": SEARCH_MODEL,
             "admins": "Boss@Example.org, other@example.org",
+            "telegram_token": TELEGRAM_TOKEN,
+            "telegram_api": telegram_service.url,
             "smtp_host": "127.0.0.1",
             "smtp_port": mail_port,
             "oidc_providers": [

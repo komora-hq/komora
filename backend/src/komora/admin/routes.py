@@ -19,6 +19,7 @@ from komora.items.photos import KEEP_UNSAVED
 from komora.live import Live
 from komora.models import Item, Photo, Suggestion
 from komora.notifications import mail
+from komora.notifications.telegram import Telegram, TelegramUnavailable
 
 log = logging.getLogger(__name__)
 router = APIRouter(
@@ -75,9 +76,20 @@ class EmailSettingsChange(EmailSettings):
     """Leave it out to keep the one there is. An empty one removes it."""
 
 
+class TelegramSettingsInfo(BaseModel):
+    token_set: bool
+    changed: Change | None
+
+
+class TelegramSettingsChange(BaseModel):
+    token: str | None = None
+    """From @BotFather. Leave it out to keep the one there is. An empty one removes it."""
+
+
 class ServerSettings(BaseModel):
     ai: AISettingsInfo
     email: EmailSettingsInfo
+    telegram: TelegramSettingsInfo
     admins: list[str]
     """From KOMORA_ADMINS. It can only be changed there."""
 
@@ -94,7 +106,13 @@ class EmailCheck(BaseModel):
     sent_to: str | None
 
 
-Group = Literal["ai", "email"]
+class TelegramCheck(BaseModel):
+    problem: str | None
+    bot: str | None
+    """The bot's user name."""
+
+
+Group = Literal["ai", "email", "telegram"]
 
 _AI = {
     "url": "ai_url",
@@ -145,8 +163,14 @@ def _server_settings(live: Live) -> ServerSettings:
             password_set=s.smtp_password is not None,
             changed=_change(live, "email"),
         ),
+        telegram=TelegramSettingsInfo(
+            token_set=s.telegram_token is not None, changed=_change(live, "telegram")
+        ),
         admins=s.admins,
     )
+
+
+_TELEGRAM = {"token": "telegram_token"}
 
 
 def _values(live: Live, body: BaseModel, names: dict[str, str], secret: str) -> dict[str, Any]:
@@ -183,6 +207,15 @@ async def change_email_settings(
 ) -> ServerSettings:
     live = _live(request)
     await live.save(db, "email", _values(live, body, _EMAIL, "password"), by=user.id)
+    return _server_settings(live)
+
+
+@router.put("/settings/telegram")
+async def change_telegram_settings(
+    request: Request, body: TelegramSettingsChange, user: AdminUser, db: Db
+) -> ServerSettings:
+    live = _live(request)
+    await live.save(db, "telegram", _values(live, body, _TELEGRAM, "token"), by=user.id)
     return _server_settings(live)
 
 
@@ -224,6 +257,24 @@ async def check_email_settings(
     except (OSError, smtplib.SMTPException) as error:
         return EmailCheck(problem=f"{type(error).__name__}: {error}", sent_to=None)
     return EmailCheck(problem=None, sent_to=user.email)
+
+
+@router.post("/settings/telegram/check")
+async def check_telegram_settings(
+    request: Request, body: TelegramSettingsChange, admin: AdminUser
+) -> TelegramCheck:
+    """Ask Telegram for the bot's name with the token in the form, without saving it."""
+    live = _live(request)
+    trial = live.trial(_values(live, body, _TELEGRAM, "token"))
+    if not trial.telegram_token:
+        return TelegramCheck(problem=None, bot=None)
+    bot = Telegram(trial.telegram_token.get_secret_value(), trial.telegram_api)
+    try:
+        return TelegramCheck(problem=None, bot=await bot.name())
+    except TelegramUnavailable as error:
+        return TelegramCheck(problem=str(error), bot=None)
+    finally:
+        await bot.close()
 
 
 # What the AI service wrote about photos

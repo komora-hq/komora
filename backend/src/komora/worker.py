@@ -6,7 +6,9 @@ What is still to be done is read from the tables themselves, so nothing is lost 
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Sequence
+from contextlib import suppress
 from datetime import datetime, timedelta
+from typing import Any
 
 from pgvector import HalfVector
 from sqlalchemy import ColumnElement, and_, delete, exists, func, literal, or_, select, update
@@ -29,8 +31,9 @@ from komora.models import (
     Offer,
     Share,
     Suggestion,
+    User,
 )
-from komora.notifications import mail
+from komora.notifications import mail, telegram, texts
 from komora.notifications.notify import about_offer, with_details
 from komora.settings import Settings
 
@@ -45,6 +48,8 @@ READING_TIME = timedelta(minutes=1)
 TOO_OLD_TO_EMAIL = timedelta(days=2)
 AI_PATIENCE = timedelta(minutes=10)
 """How long a new item waits for the AI service before it is compared with requests without it."""
+TELEGRAM_WAIT = 25
+"""Seconds that Telegram may keep a question open while there is no new message to the bot."""
 MORNING = 9
 """Reminders are sent after this hour."""
 
@@ -55,6 +60,8 @@ class Worker:
         self._live = live
         self._photos = photos
         self._new_items = asyncio.Event()
+        self._telegram: tuple[tuple[str, str], telegram.Telegram] | None = None
+        self._telegram_offset: int | None = None
 
     @property
     def _settings(self) -> Settings:
@@ -75,6 +82,7 @@ class Worker:
             group.create_task(self._repeat(self.read_items, self._new_items))
             group.create_task(self._repeat(self.tell_people, asyncio.Event()))
             group.create_task(self._repeat(self.clean_up, asyncio.Event()))
+            group.create_task(self.listen_to_telegram())
 
     async def _repeat(self, work: Callable[[], Awaitable[None]], wake: asyncio.Event) -> None:
         failures = 0
@@ -86,6 +94,9 @@ class Worker:
             except AIUnavailable as error:
                 failures += 1
                 log.warning("The AI service does not work: %s", error)
+            except telegram.TelegramUnavailable as error:
+                failures += 1
+                log.warning("Telegram does not work: %s", error)
             except Exception:
                 failures += 1
                 log.exception("%s failed", work.__name__)
@@ -257,6 +268,8 @@ class Worker:
         await self.remind()
         if self._settings.smtp_host:
             await self.send_emails()
+        if self._settings.telegram_token:
+            await self.send_telegrams()
 
     async def remind(self) -> None:
         """Remind people the day before the end of a loan, and once when it is late."""
@@ -304,13 +317,112 @@ class Worker:
                 for notification in letter:
                     notification.emailed_at = func.now()
 
-    async def _letters(self, db: AsyncSession) -> list[list[Notification]]:
-        """Unread notifications that nobody was emailed about yet, one list for each email."""
+    async def send_telegrams(self) -> None:
+        bot = self._bot()
+        trouble = None
+        async with self._db.begin() as db:
+            for letter in await self._letters(db, sent="telegrammed_at"):
+                user = letter[0].user
+                if user.telegram_chat and _wants(letter[0], "telegram"):
+                    try:
+                        text = telegram.message(letter, self._settings.public_url)
+                        await bot.send(user.telegram_chat, text)
+                    except telegram.Blocked:
+                        log.info("Someone stopped the Telegram bot, so it no longer writes to them")
+                        user.telegram_chat = None
+                    except telegram.TelegramUnavailable as error:
+                        trouble = error  # Keep what was sent, and send the rest later.
+                        break
+                for notification in letter:
+                    notification.telegrammed_at = func.now()
+        if trouble:
+            raise trouble
+
+    async def listen_to_telegram(self) -> None:
+        """Answer people who write to the bot, such as when they connect it to Komora."""
+        failures = 0
+        while True:
+            if not self._settings.telegram_token:
+                await asyncio.sleep(PAUSE)
+                continue
+            try:
+                await self.read_telegram(wait=TELEGRAM_WAIT)
+                failures = 0
+            except telegram.TelegramUnavailable as error:
+                failures += 1
+                log.warning("Telegram does not work: %s", error)
+                await asyncio.sleep(min(PAUSE * 2**failures, LONGEST_PAUSE))
+            except Exception:
+                failures += 1
+                log.exception("Reading messages to the Telegram bot failed")
+                await asyncio.sleep(min(PAUSE * 2**failures, LONGEST_PAUSE))
+
+    async def read_telegram(self, wait: int = 0) -> None:
+        """Read what people wrote to the bot since last time, waiting up to `wait` seconds."""
+        bot = self._bot()
+        for news in await bot.updates(self._telegram_offset, wait):
+            self._telegram_offset = int(news["update_id"]) + 1
+            message = news.get("message")
+            if isinstance(message, dict) and message.get("chat", {}).get("type") == "private":
+                answer = await self._answer_telegram(message)
+                if answer:
+                    with suppress(telegram.Blocked):
+                        await bot.send(int(message["chat"]["id"]), answer)
+
+    async def _answer_telegram(self, message: dict[str, Any]) -> str | None:
+        chat = int(message["chat"]["id"])
+        words = str(message.get("text", "")).split()
+        sender = message.get("from") or {}
+        language = "uk" if str(sender.get("language_code", "")).startswith("uk") else "en"
+        url = self._settings.public_url
+        async with self._db.begin() as db:
+            connected = await db.scalar(select(User).where(User.telegram_chat == chat))
+            if words[:1] == ["/start"] and len(words) == 2:
+                user = await db.scalar(
+                    select(User)
+                    .where(
+                        User.telegram_code == words[1],
+                        User.telegram_code_expires_at > func.now(),
+                    )
+                    .with_for_update()
+                )
+                if user is None:
+                    return texts.phrase(language, "telegram_link_expired", url=url)
+                if connected and connected is not user:
+                    connected.telegram_chat = None
+                    await db.flush()
+                user.telegram_chat, user.telegram_code = chat, None
+                user.telegram_code_expires_at = None
+                return texts.phrase(user.language, "telegram_connected", name=user.name)
+            if words[:1] == ["/stop"] and connected:
+                connected.telegram_chat = None
+                return texts.phrase(connected.language, "telegram_stopped", url=url)
+            if connected:
+                return texts.phrase(connected.language, "telegram_only_notifications", url=url)
+            return texts.phrase(language, "telegram_not_connected", url=url)
+
+    def _bot(self) -> telegram.Telegram:
+        """A client for the bot, made again when an admin gives it another token."""
+        token = self._settings.telegram_token
+        assert token
+        key = (token.get_secret_value(), self._settings.telegram_api)
+        if self._telegram is None or self._telegram[0] != key:
+            self._telegram = (key, telegram.Telegram(*key))
+            self._telegram_offset = None
+        return self._telegram[1]
+
+    async def _letters(
+        self, db: AsyncSession, sent: str = "emailed_at"
+    ) -> list[list[Notification]]:
+        """Unread notifications that nobody was emailed about yet, one list for each email.
+
+        With sent="telegrammed_at", the same for Telegram messages.
+        """
         waiting = (
             select(Notification)
             .options(joinedload(Notification.user), *with_details())
             .where(
-                Notification.emailed_at.is_(None),
+                getattr(Notification, sent).is_(None),
                 Notification.read_at.is_(None),
                 Notification.created_at < func.now() - READING_TIME,
                 Notification.created_at > func.now() - TOO_OLD_TO_EMAIL,
@@ -326,7 +438,7 @@ class Worker:
         had_one_today = exists().where(
             earlier.user_id == Notification.user_id,
             earlier.kind == NotificationKind.REQUEST_NEW,
-            earlier.emailed_at > func.now() - timedelta(days=1),
+            getattr(earlier, sent) > func.now() - timedelta(days=1),
         )
         still_open = exists().where(
             ItemRequest.id == Notification.request_id, ItemRequest.closed_at.is_(None)
@@ -391,5 +503,10 @@ def _join(phrases: Sequence[str], separator: str, leave_out: str = "") -> str:
 
 def _wants_email(notification: Notification) -> bool:
     user = notification.user
-    wanted = user.email_loans if notification.loan_id else user.email_requests
-    return bool(wanted and user.email and user.can_email)
+    return bool(_wants(notification, "email") and user.email and user.can_email)
+
+
+def _wants(notification: Notification, channel: str) -> bool:
+    """Whether the person wants to hear about this kind of thing by email or Telegram."""
+    about = "loans" if notification.loan_id else "requests"
+    return bool(getattr(notification.user, f"{channel}_{about}"))

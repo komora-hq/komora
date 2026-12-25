@@ -1,10 +1,13 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { SendIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
-import { useSession } from '@/api/queries'
-import type { Person } from '@/api/schema'
+import { sessionQuery, useSession } from '@/api/queries'
+import type { Person, Preferences } from '@/api/schema'
+import { ButtonLink } from '@/components/ButtonLink'
 import { ErrorText } from '@/components/ErrorText'
 import { PageHead } from '@/components/PageHead'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 
@@ -12,44 +15,113 @@ export function Settings() {
   const { t } = useTranslation()
   const user = useSession().user!
   return (
-    <div className="flex max-w-xl flex-col gap-8">
+    <div className="flex max-w-xl flex-col gap-12">
       <PageHead title={t('settings.title')} />
       <section aria-labelledby="emails" className="flex flex-col gap-4">
         <h2 id="emails" className="text-xl font-semibold">
           {t('settings.emails')}
         </h2>
-        {user.emails === 'work' && <EmailChoices user={user} />}
+        {user.emails === 'work' && (
+          <>
+            <p className="text-muted-foreground">{t('settings.sentTo', { email: user.email })}</p>
+            <Choices user={user} channel="email" />
+          </>
+        )}
         {user.emails === 'address_unconfirmed' && (
           <p>{t('settings.unconfirmed', { email: user.email })}</p>
         )}
         {user.emails === 'not_set_up' && <p>{t('settings.notSetUp')}</p>}
       </section>
+      {user.telegram !== 'not_set_up' && <Telegram user={user} />}
     </div>
   )
 }
 
-function EmailChoices({ user }: { user: Person }) {
+/** What someone wants to hear about, by email or Telegram. */
+function Choices({ user, channel }: { user: Person; channel: 'email' | 'telegram' }) {
   const { t } = useTranslation()
   const change = useMutation({ mutationFn: api.changePreferences })
-  const { email_loans, email_requests } = { ...user, ...(change.isPending && change.variables) }
+  const loans = `${channel}_loans` as const
+  const requests = `${channel}_requests` as const
+  const current: Preferences = { ...user, ...(change.isPending && change.variables) }
   return (
     <>
-      <p className="text-muted-foreground">{t('settings.sentTo', { email: user.email })}</p>
       <Label className="items-start text-base font-normal">
         <Checkbox
-          checked={!!email_loans}
-          onCheckedChange={(isOn) => change.mutate({ email_loans: isOn })}
+          checked={!!current[loans]}
+          onCheckedChange={(isOn) => change.mutate({ [loans]: isOn })}
         />
         {t('settings.loans')}
       </Label>
       <Label className="items-start text-base font-normal">
         <Checkbox
-          checked={!!email_requests}
-          onCheckedChange={(isOn) => change.mutate({ email_requests: isOn })}
+          checked={!!current[requests]}
+          onCheckedChange={(isOn) => change.mutate({ [requests]: isOn })}
         />
         {t('settings.requests')}
       </Label>
       <ErrorText error={change.error} />
     </>
+  )
+}
+
+function Telegram({ user }: { user: Person }) {
+  const { t } = useTranslation()
+  const connect = useMutation({ mutationFn: api.connectTelegram })
+  const disconnect = useMutation({ mutationFn: api.disconnectTelegram })
+  const waiting = user.telegram === 'not_connected' && connect.isSuccess
+  // Notice when the person has pressed Start in Telegram.
+  useQuery({ ...sessionQuery, refetchInterval: waiting ? 2000 : false })
+  return (
+    <section aria-labelledby="telegram" className="flex flex-col gap-4">
+      <h2 id="telegram" className="text-xl font-semibold">
+        {t('settings.telegram')}
+      </h2>
+      {user.telegram === 'connected' ? (
+        <>
+          <p className="text-muted-foreground">{t('settings.telegramConnected')}</p>
+          <Choices user={user} channel="telegram" />
+          <Button
+            variant="outline"
+            className="self-start"
+            disabled={disconnect.isPending}
+            onClick={() => {
+              connect.reset()
+              disconnect.mutate()
+            }}
+          >
+            {t('settings.telegramDisconnect')}
+          </Button>
+          <ErrorText error={disconnect.error} />
+        </>
+      ) : (
+        <>
+          <p className="text-muted-foreground">{t('settings.telegramIntro')}</p>
+          {waiting ? (
+            <>
+              <ButtonLink
+                to={connect.data.url}
+                target="_blank"
+                rel="noreferrer"
+                className="self-start"
+              >
+                <SendIcon />
+                {t('settings.telegramOpen')}
+              </ButtonLink>
+              <p role="status">{t('settings.telegramPressStart')}</p>
+            </>
+          ) : (
+            <Button
+              className="self-start"
+              disabled={connect.isPending}
+              onClick={() => connect.mutate()}
+            >
+              {t('settings.telegramConnect')}
+            </Button>
+          )}
+          <ErrorText error={connect.error} />
+        </>
+      )}
+    </section>
   )
 }
