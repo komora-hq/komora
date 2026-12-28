@@ -44,7 +44,7 @@ const GROUPS = [
 export function Home() {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col gap-24 sm:gap-32">
+    <div className="flex flex-col gap-16 sm:gap-20">
       <title>{`${t('name')} · ${t('tagline')}`}</title>
       <div className="grid items-center gap-12 md:grid-cols-[1fr_minmax(0,26rem)] md:gap-16">
         <div className="flex flex-col gap-6">
@@ -154,7 +154,7 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-8">
+    <section aria-labelledby={id} className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <h2 id={id} className="text-3xl font-semibold tracking-tight text-balance">
           {title}
