@@ -168,9 +168,9 @@ function Borrow({ item }: { item: ItemDetail }) {
   const language = useLanguage()
   const navigate = useNavigate()
   const [days, setDays] = useState<Dates>()
-  const [message, setMessage] = useState('')
+  const [note, setNote] = useState('')
   const ask = useMutation({
-    mutationFn: (dates: Dates) => api.askToBorrow(item.id, { ...dates, message }),
+    mutationFn: (dates: Dates) => api.askToBorrow(item.id, { ...dates, note }),
     onSuccess: ({ id }) => navigate(`/loans/${id}`),
   })
   const until = item.kept && formatDay(item.kept.until, language)
@@ -194,13 +194,13 @@ function Borrow({ item }: { item: ItemDetail }) {
         <p className="text-muted-foreground">{t('item.pickDays')}</p>
       </div>
       <DaysPicker booked={item.booked} onChange={setDays} />
-      <Field id="message" label={t('item.message')} optional>
+      <Field id="note" label={t('item.note')} optional>
         <Textarea
-          id="message"
+          id="note"
           maxLength={2000}
-          placeholder={t('item.messageExample')}
-          value={message}
-          onChange={(event) => setMessage(event.target.value)}
+          placeholder={t('item.noteExample')}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
         />
       </Field>
       <ErrorText error={ask.error} />

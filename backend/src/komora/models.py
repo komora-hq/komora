@@ -356,19 +356,11 @@ class Loan(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime | None]
     """When it was declined, cancelled or returned, or expired."""
+    note: Mapped[str] = mapped_column(server_default="", default="")
+    """What the borrower wrote with the question. There is no chat: people get in touch."""
 
     item: Mapped[Item] = relationship()
     borrower: Mapped[User] = relationship()
-
-
-class LoanMessage(Base):
-    __tablename__ = "loan_messages"
-
-    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
-    loan_id: Mapped[UUID] = mapped_column(ForeignKey("loans.id", ondelete="CASCADE"), index=True)
-    author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    text: Mapped[str]
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class ItemRequest(Base):
@@ -419,7 +411,6 @@ class NotificationKind(StrEnum):
     LOAN_CANCELLED = "loan_cancelled"
     LOAN_LEFT_COMMUNITY = "loan_left_community"
     """Cancelled because someone left the community, or was removed from it."""
-    LOAN_MESSAGE = "loan_message"
     LOAN_DUE = "loan_due"
     LOAN_OVERDUE = "loan_overdue"
     REQUEST_NEW = "request_new"
@@ -433,14 +424,6 @@ class Notification(Base):
     __tablename__ = "notifications"
     __table_args__ = (
         Index("ix_notifications_user_id_created_at", "user_id", "created_at"),
-        # Several messages in a row are one notification until it is read.
-        Index(
-            "uq_notifications_unread_message",
-            "user_id",
-            "loan_id",
-            unique=True,
-            postgresql_where=text("kind = 'loan_message' AND read_at IS NULL"),
-        ),
         # A reminder is only sent once, whoever sends it.
         Index(
             "uq_notifications_reminder",

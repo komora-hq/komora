@@ -1,5 +1,4 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { api, type LoanAction } from '@/api/client'
@@ -11,9 +10,8 @@ import { ErrorText } from '@/components/ErrorText'
 import { LoanStatusBadge } from '@/components/LoanRow'
 import { Picture } from '@/components/Picture'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { isLate, today } from '@/days'
-import { formatDate, formatDay, formatDays, useLanguage } from '@/i18n'
+import { formatDay, formatDays, useLanguage } from '@/i18n'
 
 export function Loan() {
   const { t } = useTranslation()
@@ -43,8 +41,8 @@ export function Loan() {
           </p>
         </div>
       </div>
+      <Note loan={loan} />
       <NextStep loan={loan} />
-      <Messages loan={loan} />
     </div>
   )
 }
@@ -118,62 +116,18 @@ function NextStep({ loan }: { loan: LoanDetail }) {
   )
 }
 
-function Messages({ loan }: { loan: LoanDetail }) {
+/** What the borrower wrote with the question. There is no chat: people get in touch. */
+function Note({ loan }: { loan: LoanDetail }) {
   const { t } = useTranslation()
-  const language = useLanguage()
-  const [text, setText] = useState('')
-  const send = useMutation({
-    mutationFn: () => api.sendMessage(loan.id, text),
-    onSuccess: () => setText(''),
-  })
-  const other = loan.i_lend ? loan.borrower : loan.lender
+  if (!loan.note) return null
   return (
-    <section aria-labelledby="messages" className="flex flex-col gap-4">
-      <h2 id="messages" className="text-xl font-semibold">
-        {t('loan.messages')}
-      </h2>
-      {!loan.messages.length && <p className="text-muted-foreground">{t('loan.noMessages')}</p>}
-      <div role="log" aria-labelledby="messages">
-        <ol className="flex flex-col gap-3">
-          {loan.messages.map((message) => (
-            <li
-              key={message.id}
-              className={`flex max-w-[85%] flex-col gap-1 rounded-xl px-4 py-3 ${message.mine ? 'self-end bg-primary/12' : 'self-start bg-muted'}`}
-            >
-              <span className="text-sm text-muted-foreground">
-                {message.mine ? t('loan.you') : other.name}
-                {' · '}
-                {formatDate(message.created_at, language, {
-                  day: 'numeric',
-                  month: 'long',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </span>
-              <span className="break-words whitespace-pre-wrap">{message.text}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <form
-        className="flex flex-col items-start gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (text.trim()) send.mutate()
-        }}
-      >
-        <Textarea
-          aria-label={t('loan.write')}
-          placeholder={t('loan.write')}
-          maxLength={2000}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <ErrorText error={send.error} />
-        <Button type="submit" disabled={!text.trim() || send.isPending}>
-          {t('loan.send')}
-        </Button>
-      </form>
-    </section>
+    <figure className="flex flex-col gap-1">
+      <figcaption className="text-sm text-muted-foreground">
+        {loan.i_lend ? t('loan.noteFrom', { name: loan.borrower.name }) : t('loan.yourNote')}
+      </figcaption>
+      <blockquote className="rounded-xl bg-muted px-4 py-3 break-words whitespace-pre-wrap">
+        {loan.note}
+      </blockquote>
+    </figure>
   )
 }

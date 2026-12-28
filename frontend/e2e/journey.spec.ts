@@ -160,29 +160,26 @@ test('two neighbours share things', async ({ browser }) => {
     await taras.getByRole('link', { name: /Драбина/ }).click()
     await pickDay(taras, 0, 'Перейти до наступного місяця')
     await pickDay(taras, 2, 'Перейти до наступного місяця')
-    await taras.getByLabel('Повідомлення').fill('Треба пофарбувати стелю.')
+    await taras.getByLabel('Примітка').fill('Треба пофарбувати стелю.')
     await taras.getByRole('button', { name: /Попросити на/ }).click()
     await expect(taras.getByText('Чекає на відповідь', { exact: true })).toBeVisible()
     await expect(taras.getByText('Треба пофарбувати стелю.')).toBeVisible()
   })
 
-  await test.step('Olena gets an email, agrees and answers', async () => {
+  await test.step('Olena gets an email, reads the note and agrees', async () => {
     const link = (await email(olena, 'Olena', 'Драбина, 5 м')).match(/https?:\S+\/loans\/\S+/)![0]
     await olena.goto(link)
     await expect(olena.getByText('Taras Koval would like to borrow it.')).toBeVisible()
+    await expect(olena.getByText('Треба пофарбувати стелю.')).toBeVisible()
     await olena.getByRole('button', { name: 'Accept' }).click()
     await expect(olena.getByText('Agreed', { exact: true })).toBeVisible()
-    await olena.getByLabel('Write a message').fill('Come after 18:00, flat 34.')
-    await olena.getByRole('button', { name: 'Send' }).click()
-    await expect(olena.getByRole('log')).toContainText('Come after 18:00, flat 34.')
   })
 
-  await test.step('Taras sees both in his notifications', async () => {
+  await test.step('Taras sees it in his notifications', async () => {
     await taras.goto('/notifications')
-    await expect(taras.getByText('Нове', { exact: true })).toHaveCount(2)
+    await expect(taras.getByText('Нове', { exact: true })).toHaveCount(1)
     await taras.getByRole('link', { name: /Драбина/ }).first().click()
     await expect(taras.getByText('Домовлено', { exact: true })).toBeVisible()
-    await expect(taras.getByRole('log')).toContainText('Come after 18:00, flat 34.')
     await expect(taras.getByRole('link', { name: 'Сповіщення' })).not.toContainText('нов')
   })
 

@@ -24,7 +24,6 @@ from komora.models import (
     Item,
     ItemRequest,
     Loan,
-    LoanMessage,
     LoanStatus,
     Membership,
     Notification,
@@ -206,17 +205,12 @@ async def _add_loan(
         status=sample.status,
         created_at=asked_at,
         finished_at=None if is_open else now + timedelta(days=sample.last),
+        note=sample.note,
     )
     db.add(loan)
     await db.flush()
     if sample.status == LoanStatus.REQUESTED:
         _tell(db, owner, NotificationKind.LOAN_REQUESTED, borrower, asked_at, loan_id=loan.id)
-    for number, (username, text) in enumerate(sample.messages):
-        author, at = people[username], asked_at + timedelta(minutes=10 * number)
-        db.add(LoanMessage(loan_id=loan.id, author_id=author.id, text=text, created_at=at))
-        if number:  # The first one came with the question.
-            other = owner if author is borrower else borrower
-            _tell(db, other, NotificationKind.LOAN_MESSAGE, author, at, loan_id=loan.id)
 
 
 async def _add_request(

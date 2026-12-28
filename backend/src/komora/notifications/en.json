@@ -5,7 +5,6 @@
   "loan_taken": "Someone else will have it, {dates}. You can ask for other dates",
   "loan_cancelled": "{who} cancelled the loan, {dates}",
   "loan_left_community": "{who} is no longer in {community}, so the loan was cancelled, {dates}",
-  "loan_message": "New message from {who}",
   "loan_due": "Please give it back to {who} tomorrow",
   "loan_overdue_borrower": "It was due back on {end}. Please give it back to {who}",
   "loan_overdue_lender": "It was due back from {who} on {end}. If you have it, mark it as returned",
@@ -21,7 +20,7 @@
   "telegram_connected": "Hello {name}! Komora will tell you here what happens to your loans and requests. You can choose what in Komora's settings, and stop it at any time with /stop.",
   "telegram_link_expired": "This link no longer works. Open the settings in Komora at {url} and connect Telegram again.",
   "telegram_stopped": "Komora won't write to you here any more. To start again, connect Telegram in Komora's settings at {url}.",
-  "telegram_only_notifications": "I only bring news from Komora, and can't read messages. Answer people in Komora: {url}",
+  "telegram_only_notifications": "I only bring news from Komora, and can't read messages. Open Komora: {url}",
   "telegram_not_connected": "I bring news from Komora. To get it here, connect Telegram in Komora's settings: {url}",
   "months": "January February March April May June July August September October November December"
 }

@@ -147,13 +147,6 @@ export const api = {
     result(
       client.POST(`/api/loans/{loan_id}/${action}`, { params: { path: { loan_id: id } } }),
     ),
-  sendMessage: (loanId: string, text: string) =>
-    result(
-      client.POST('/api/loans/{loan_id}/messages', {
-        params: { path: { loan_id: loanId } },
-        body: { text },
-      }),
-    ),
 
   requests: (slug: string) =>
     result(client.GET('/api/communities/{slug}/requests', { params: { path: { slug } } })),

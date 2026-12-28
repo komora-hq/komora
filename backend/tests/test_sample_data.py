@@ -53,7 +53,7 @@ async def test_there_is_something_to_see_for_everyone(
         "iryna": ["accepted", "returned"],
         "emma": ["requested", "accepted", "declined", "returned", "returned"],
     }
-    assert len(await taras.told()) == 4
+    assert len(await taras.told()) == 3
     assert await iryna.told() == []
     assert await emma.told() == [
         "Sewing machine: Олена Коваль has this: Швейна машинка. It's kept for you for two days",

@@ -34,8 +34,8 @@ class SampleLoan:
     """The days are counted from today."""
     last: int
     status: LoanStatus
-    messages: tuple[tuple[str, str], ...] = ()
-    """Who wrote what."""
+    note: str = ""
+    """What the borrower wrote with the question."""
 
 
 @dataclass(frozen=True)
@@ -240,10 +240,7 @@ LOANS = [
         -1,
         3,
         LoanStatus.ACCEPTED,
-        (
-            ("taras", "Привіт! Хочу пофарбувати стелю. Можна зайти ввечері?"),
-            ("olena", "Так, після 18:00. Квартира 34, третій поверх."),
-        ),
+        "Привіт! Хочу пофарбувати стелю. Можна зайти ввечері?",
     ),
     SampleLoan("Проєктор", "olena", -6, -2, LoanStatus.ACCEPTED),  # Should be back already.
     SampleLoan(
@@ -252,7 +249,7 @@ LOANS = [
         5,
         6,
         LoanStatus.REQUESTED,
-        (("olena", "Треба повісити дві полиці."),),
+        "Треба повісити дві полиці.",
     ),
     SampleLoan(
         "Дриль-шуруповерт Bosch",
@@ -260,7 +257,7 @@ LOANS = [
         6,
         7,
         LoanStatus.REQUESTED,
-        (("emma", "Hi! I have a wardrobe to put together."),),
+        "Hi! I have a wardrobe to put together.",
     ),
     SampleLoan("Raclette grill", "taras", 7, 8, LoanStatus.ACCEPTED),
     SampleLoan("Генератор, 2,8 кВт", "emma", -9, -9, LoanStatus.DECLINED),

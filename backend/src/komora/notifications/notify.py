@@ -2,8 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import func, select, text, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 from sqlalchemy.sql.base import ExecutableOption
@@ -32,19 +31,6 @@ def about_loan(
 ) -> None:
     db.add(
         Notification(user_id=to, kind=kind, loan_id=loan.id, actor_id=actor, community_id=community)
-    )
-
-
-async def about_message(db: AsyncSession, loan: Loan, to: UUID, actor: UUID) -> None:
-    """Several unread messages in a row are one notification, and so one email."""
-    await db.execute(
-        insert(Notification)
-        .values(user_id=to, kind=NotificationKind.LOAN_MESSAGE, loan_id=loan.id, actor_id=actor)
-        .on_conflict_do_update(
-            index_elements=[Notification.user_id, Notification.loan_id],
-            index_where=text("kind = 'loan_message' AND read_at IS NULL"),
-            set_={"created_at": func.now()},
-        )
     )
 
 

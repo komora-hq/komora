@@ -98,7 +98,7 @@ export const loanQuery = (id: string) =>
   queryOptions({
     queryKey: ['loans', id],
     queryFn: () => api.loan(id),
-    refetchInterval: 15_000, // New messages.
+    refetchInterval: 15_000, // An answer.
   })
 
 export const requestsQuery = (slug: string) =>

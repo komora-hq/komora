@@ -1,6 +1,6 @@
 """Borrowing: someone asks for dates, the owner answers, and later marks the item as returned."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Annotated, Self
 from uuid import UUID
 
@@ -23,13 +23,12 @@ from komora.models import (
     Item,
     ItemRequest,
     Loan,
-    LoanMessage,
     LoanStatus,
     NotificationKind,
     Offer,
     User,
 )
-from komora.notifications.notify import about_loan, about_message
+from komora.notifications.notify import about_loan
 from komora.requests.offers import kept_offer
 
 router = APIRouter(
@@ -43,22 +42,13 @@ PAST = 50
 class NewLoan(BaseModel):
     starts_on: date
     ends_on: date
-    message: Paragraphs = ""
+    note: Paragraphs = ""
+    """What it is for, and when they could pick it up."""
 
     @model_validator(mode="after")
     def _in_order(self) -> Self:
         if not timedelta(0) <= self.ends_on - self.starts_on <= timedelta(days=366):
             raise ValueError("ends_on must be within a year after starts_on")
-        return self
-
-
-class NewMessage(BaseModel):
-    text: Paragraphs
-
-    @model_validator(mode="after")
-    def _not_empty(self) -> Self:
-        if not self.text:
-            raise ValueError("the message is empty")
         return self
 
 
@@ -81,15 +71,8 @@ class LoanInfo(BaseModel):
     status: LoanStatus
 
 
-class Message(BaseModel):
-    id: UUID
-    mine: bool
-    text: str
-    created_at: datetime
-
-
 class LoanDetail(LoanInfo):
-    messages: list[Message]
+    note: str
     also_asked: int
     """How many others want the item on the same days. Accepting this loan turns them down."""
 
@@ -155,9 +138,6 @@ def _info(loan: Loan, user: User) -> LoanInfo:
 
 
 async def _detail(db: AsyncSession, loan: Loan, user: User) -> LoanDetail:
-    messages = await db.scalars(
-        select(LoanMessage).where(LoanMessage.loan_id == loan.id).order_by(LoanMessage.id)
-    )
     others = select(func.count()).where(
         Loan.item_id == loan.item_id,
         Loan.id != loan.id,
@@ -167,10 +147,7 @@ async def _detail(db: AsyncSession, loan: Loan, user: User) -> LoanDetail:
     waiting = loan.item.owner_id == user.id and loan.status == LoanStatus.REQUESTED
     return LoanDetail(
         **_info(loan, user).model_dump(),
-        messages=[
-            Message(id=m.id, mine=m.author_id == user.id, text=m.text, created_at=m.created_at)
-            for m in messages
-        ],
+        note=loan.note,
         also_asked=(await db.scalar(others) or 0) if waiting else 0,
     )
 
@@ -209,15 +186,17 @@ async def ask_to_borrow(
         raise ApiError(409, ErrorCode.DATES_TAKEN)
 
     loan = Loan(
-        item_id=item.id, borrower_id=user.id, starts_on=body.starts_on, ends_on=body.ends_on
+        item_id=item.id,
+        borrower_id=user.id,
+        starts_on=body.starts_on,
+        ends_on=body.ends_on,
+        note=body.note,
     )
     db.add(loan)
     try:
         await db.flush()
     except IntegrityError as error:
         raise ApiError(409, ErrorCode.ALREADY_ASKED) from error
-    if body.message:
-        db.add(LoanMessage(loan_id=loan.id, author_id=user.id, text=body.message))
     if kept:
         kept.kept_until = None  # They had first go, and used it.
     about_loan(db, NotificationKind.LOAN_REQUESTED, loan, to=item.owner_id, actor=user.id)
@@ -293,15 +272,6 @@ async def mark_returned(loan: LoanILend, user: CurrentUser, db: Db) -> LoanDetai
     """The owner has it back. The rest of the booked days become free."""
     _must_be(loan, LoanStatus.ACCEPTED)
     loan.status, loan.finished_at = LoanStatus.RETURNED, func.now()
-    await db.commit()
-    return await _detail(db, loan, user)
-
-
-@router.post("/loans/{loan_id}/messages", status_code=201)
-async def send_message(loan: MyLoan, body: NewMessage, user: CurrentUser, db: Db) -> LoanDetail:
-    db.add(LoanMessage(loan_id=loan.id, author_id=user.id, text=body.text))
-    other = loan.borrower_id if loan.item.owner_id == user.id else loan.item.owner_id
-    await about_message(db, loan, to=other, actor=user.id)
     await db.commit()
     return await _detail(db, loan, user)
 

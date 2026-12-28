@@ -26,7 +26,7 @@ async def test_borrowing_from_a_neighbour(olena: Browser, neighbour: Browser, la
 
     seen = await olena.get(f"/loans/{asked['id']}")
     assert seen["i_lend"] and seen["borrower"]["name"] == "Taras"
-    assert [(m["text"], m["mine"]) for m in seen["messages"]] == [("To hang a lamp", False)]
+    assert seen["note"] == "To hang a lamp"
 
     accepted = await olena.post(f"/loans/{asked['id']}/accept", status=200)
     assert accepted["status"] == "accepted"
@@ -62,7 +62,6 @@ async def test_loans_are_between_two_people(
     assert (await iryna.http.get(f"/api{path}")).status_code == 404
     for action in ("accept", "decline", "cancel", "return"):
         assert await iryna.refused(f"{path}/{action}", 404) == "not_found"
-    assert await iryna.refused(f"{path}/messages", 404, text="Hi") == "not_found"
     assert await iryna.get("/loans") == []
     for action in ("accept", "decline", "return"):  # Only the owner decides.
         assert await neighbour.refused(f"{path}/{action}", 403) == "forbidden"
@@ -168,24 +167,14 @@ async def test_a_question_nobody_answers_in_time(
     ]
 
 
-async def test_messages(olena: Browser, neighbour: Browser, ladder: Any) -> None:
-    path = f"/loans/{(await neighbour.ask(ladder, 1, 2))['id']}"
-    await neighbour.post(f"{path}/messages", text="Hello!")
-    await neighbour.post(f"{path}/messages", text="Is it heavy?")
-    assert [told for told in await olena.told() if "message" in told] == [
-        "Ladder: New message from Taras"  # Once, however many there are.
-    ]
-    await olena.post("/notifications/read", status=204, loan_id=path.split("/")[-1])
-    assert await olena.told() == []
-    answered = await olena.post(f"{path}/messages", text="Take a friend\n\nIt is")
-    assert [(m["mine"], m["text"]) for m in answered["messages"]] == [
-        (False, "Hello!"),
-        (False, "Is it heavy?"),
-        (True, "Take a friend\n\nIt is"),
-    ]
-    await neighbour.post(f"{path}/messages", text="Thanks")
-    assert await olena.told() == ["Ladder: New message from Taras"]
-    await neighbour.post(f"{path}/messages", status=422, text=" \n ")
+async def test_there_is_no_chat_only_a_note(
+    olena: Browser, neighbour: Browser, ladder: Any
+) -> None:
+    loan = await neighbour.ask(ladder, 1, 2, "  To hang a lamp\n\nTomorrow evening?  ")
+    assert loan["note"] == "To hang a lamp\n\nTomorrow evening?"
+    assert (await olena.get(f"/loans/{loan['id']}"))["note"] == loan["note"]
+    response = await neighbour.http.post(f"/api/loans/{loan['id']}/messages", json={"text": "Hi"})
+    assert response.status_code in (404, 405)
 
 
 async def test_lists(olena: Browser, neighbour: Browser, ladder: Any) -> None:

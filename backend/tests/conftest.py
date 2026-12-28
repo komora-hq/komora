@@ -84,10 +84,10 @@ class Browser:
         }
         return await self.post("/items", **(fields | changes))
 
-    async def ask(self, item: Any, first: int, last: int, message: str = "") -> Any:
+    async def ask(self, item: Any, first: int, last: int, note: str = "") -> Any:
         """Ask to borrow something. The days are counted from today."""
         dates: dict[str, Any] = {"starts_on": in_days(first), "ends_on": in_days(last)}
-        return await self.post(f"/items/{item['id']}/loans", **dates, message=message)
+        return await self.post(f"/items/{item['id']}/loans", **dates, note=note)
 
     async def refused(self, path: str, status: int = 409, **body: Any) -> str:
         """Try something that is not possible. Returns the reason."""
