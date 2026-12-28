@@ -6,6 +6,7 @@ import { loanQuery } from '@/api/queries'
 import type { LoanDetail } from '@/api/schema'
 import { useMarkRead } from '@/api/useMarkRead'
 import { ConfirmButton } from '@/components/ConfirmButton'
+import { ContactLinks, hasContacts } from '@/components/Contacts'
 import { ErrorText } from '@/components/ErrorText'
 import { LoanStatusBadge } from '@/components/LoanRow'
 import { Picture } from '@/components/Picture'
@@ -42,6 +43,14 @@ export function Loan() {
         </div>
       </div>
       <Note loan={loan} />
+      {hasContacts(loan.contacts) && (
+        <section aria-labelledby="contacts" className="flex flex-col gap-2">
+          <h2 id="contacts" className="text-lg font-semibold">
+            {t('contacts.reach', { name: loan.i_lend ? loan.borrower.name : loan.lender.name })}
+          </h2>
+          <ContactLinks contacts={loan.contacts} />
+        </section>
+      )}
       <NextStep loan={loan} />
     </div>
   )

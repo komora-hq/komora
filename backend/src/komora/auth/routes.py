@@ -17,9 +17,10 @@ from sqlalchemy.exc import IntegrityError
 from komora.auth.accounts import Profile, account_for
 from komora.auth.providers import Providers
 from komora.auth.sessions import COOKIE, CurrentUser, MaybeSession, is_admin, open_session
+from komora.contacts import contacts_of
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import Language
+from komora.fields import Contacts, Language
 from komora.models import User
 from komora.notifications.telegram import Telegram, TelegramUnavailable
 from komora.settings import Settings
@@ -51,6 +52,8 @@ class Person(BaseModel):
     telegram_loans: bool
     telegram_requests: bool
     on_leaderboard: bool
+    contacts: Contacts
+    """How others reach them. Needed before they lend or borrow."""
     admin: bool
     """Runs this Komora, and so can change its settings."""
 
@@ -70,6 +73,8 @@ class Preferences(BaseModel):
     telegram_loans: bool | None = None
     telegram_requests: bool | None = None
     on_leaderboard: bool | None = None
+    contacts: Contacts | None = None
+    """All three at once: an empty one is removed."""
 
 
 class SessionInfo(BaseModel):
@@ -106,8 +111,14 @@ async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
 async def change_preferences(
     request: Request, body: Preferences, user: CurrentUser, db: Db
 ) -> Person:
-    for name, value in body.model_dump(exclude_none=True).items():
+    for name, value in body.model_dump(exclude_none=True, exclude={"contacts"}).items():
         setattr(user, name, value)
+    if body.contacts is not None:
+        user.phone, user.telegram, user.whatsapp = (
+            body.contacts.phone,
+            body.contacts.telegram,
+            body.contacts.whatsapp,
+        )
     await db.commit()
     return _person(user, request.app.state.live.settings)
 
@@ -128,6 +139,7 @@ def _person(user: User, settings: Settings) -> Person:
         telegram_loans=user.telegram_loans,
         telegram_requests=user.telegram_requests,
         on_leaderboard=user.on_leaderboard,
+        contacts=contacts_of(user),
         admin=is_admin(user, settings),
     )
 

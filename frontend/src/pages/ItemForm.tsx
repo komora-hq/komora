@@ -14,6 +14,7 @@ import {
 import type { ItemDetail, ItemFields, ItemSuggestion, PhotoInfo } from '@/api/schema'
 import { useCategories } from '@/categories'
 import { AIButton } from '@/components/AIButton'
+import { ContactsForm, hasContacts } from '@/components/Contacts'
 import { ErrorText } from '@/components/ErrorText'
 import { Field } from '@/components/Field'
 import { PageHead } from '@/components/PageHead'
@@ -35,6 +36,7 @@ export function NewItem() {
   const request = requests.at(0)?.data
   const only = communities.length === 1 ? communities[0].slug : undefined
   const community = request?.community.slug ?? params.get('community') ?? only
+  const { contacts } = useSession().user!
   return (
     <div className="flex max-w-xl flex-col gap-8">
       <div className="flex flex-col gap-2">
@@ -45,6 +47,12 @@ export function NewItem() {
           </p>
         )}
       </div>
+      {!hasContacts(contacts) && (
+        <section className="flex flex-col gap-2 rounded-xl bg-muted p-5">
+          <h2 className="text-lg font-semibold">{t('contacts.title')}</h2>
+          <ContactsForm contacts={contacts} intro={t('contacts.before')} />
+        </section>
+      )}
       <ItemForm
         start={{
           title: params.get('title') ?? '',

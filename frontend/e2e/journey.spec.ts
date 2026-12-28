@@ -94,6 +94,10 @@ test('two neighbours share things', async ({ browser }) => {
 
   await test.step('She adds her ladder, with a photo', async () => {
     await olena.getByRole('link', { name: 'Add a thing' }).click()
+    // There is no chat, so first she says how people reach her.
+    await olena.getByLabel('Telegram username').fill('@olena_e2e')
+    await olena.getByRole('button', { name: 'Save' }).click()
+    await expect(olena.getByLabel('Telegram username')).toHaveCount(0)
     const photo = await olena.screenshot({ type: 'jpeg' })
     await olena
       .getByLabel('Add photos')
@@ -158,6 +162,9 @@ test('two neighbours share things', async ({ browser }) => {
     await taras.getByRole('searchbox').fill('драбину')
     await expect(taras.getByText('1 річ')).toBeVisible()
     await taras.getByRole('link', { name: /Драбина/ }).click()
+    await taras.getByLabel('Телефон').fill('+380 55 555 01 02')
+    await taras.getByRole('button', { name: 'Зберегти' }).click()
+    await expect(taras.getByLabel('Телефон')).toHaveCount(0)
     await pickDay(taras, 0, 'Перейти до наступного місяця')
     await pickDay(taras, 2, 'Перейти до наступного місяця')
     await taras.getByLabel('Примітка').fill('Треба пофарбувати стелю.')
@@ -171,6 +178,7 @@ test('two neighbours share things', async ({ browser }) => {
     await olena.goto(link)
     await expect(olena.getByText('Taras Koval would like to borrow it.')).toBeVisible()
     await expect(olena.getByText('Треба пофарбувати стелю.')).toBeVisible()
+    await expect(olena.getByRole('link', { name: '+380 55 555 01 02' })).toBeVisible()
     await olena.getByRole('button', { name: 'Accept' }).click()
     await expect(olena.getByText('Agreed', { exact: true })).toBeVisible()
   })

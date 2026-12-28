@@ -12,9 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, joinedload
 
 from komora.auth.sessions import CurrentUser
+from komora.contacts import contacts_of, must_be_reachable
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import Paragraphs, PersonRef, PhotoInfo, Today
+from komora.fields import Contacts, Paragraphs, PersonRef, PhotoInfo, Today
 from komora.items.access import OPEN, visible_item
 from komora.items.cards import photo_info
 from komora.models import (
@@ -73,6 +74,8 @@ class LoanInfo(BaseModel):
 
 class LoanDetail(LoanInfo):
     note: str
+    contacts: Contacts
+    """How to get in touch with the other one: the lender, or the borrower."""
     also_asked: int
     """How many others want the item on the same days. Accepting this loan turns them down."""
 
@@ -148,6 +151,7 @@ async def _detail(db: AsyncSession, loan: Loan, user: User) -> LoanDetail:
     return LoanDetail(
         **_info(loan, user).model_dump(),
         note=loan.note,
+        contacts=contacts_of(loan.borrower if loan.item.owner_id == user.id else loan.item.owner),
         also_asked=(await db.scalar(others) or 0) if waiting else 0,
     )
 
@@ -170,6 +174,7 @@ async def ask_to_borrow(
     item = await visible_item(db, item_id, user, lock=True)
     if item.owner_id == user.id:
         raise ApiError(403, ErrorCode.FORBIDDEN)
+    must_be_reachable(user)
     if (await db.get_one(Category, item.category_id)).kind == CategoryKind.HELP:
         raise ApiError(409, ErrorCode.NOT_LENT)
     if body.starts_on < today - timedelta(days=1):  # It may still be yesterday for them.

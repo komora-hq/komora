@@ -409,6 +409,20 @@
       "noToken": "There's no token to check."
     }
   },
+  "contacts": {
+    "title": "How people reach you",
+    "intro": "Komora has no chat. People you lend to or borrow from see these, and get in touch with you directly. Fill in at least one.",
+    "before": "Komora has no chat, so before you lend or borrow, add how people can reach you. Only people in your communities see it.",
+    "phone": "Phone",
+    "telegram": "Telegram username",
+    "whatsapp": "WhatsApp number",
+    "save": "Save",
+    "saved": "Saved",
+    "wrong": "Check the numbers and the username. A Telegram username has at least 5 letters.",
+    "reach": "Get in touch with {{name}}",
+    "inTelegram": "{{name}} in Telegram",
+    "inWhatsapp": "WhatsApp"
+  },
   "common": {
     "cancel": "Cancel",
     "optional": "optional"
@@ -429,6 +443,7 @@
     "photos_unclear": "We couldn't tell what's in these photos. Try again, or fill in the form yourself.",
     "on_loan": "It's lent out or promised to someone. Finish or cancel that loan first.",
     "not_lent": "This is help, not a thing to borrow. Get in touch with its owner instead.",
+    "contacts_needed": "Add a phone number, Telegram or WhatsApp first, so that people can reach you.",
     "dates_passed": "These days have already passed.",
     "dates_taken": "Someone else has it on some of these days.",
     "already_asked": "You've already asked for some of these days.",

@@ -29,6 +29,42 @@ Line = Annotated[str, StringConstraints(max_length=300), AfterValidator(_one_lin
 Paragraphs = Annotated[str, StringConstraints(max_length=2000), AfterValidator(_paragraphs)]
 
 
+def _phone(value: str) -> str:
+    """As typed, with single spaces. Empty, or 7 to 15 digits, as international numbers have."""
+    value = " ".join(value.split())
+    if value and (
+        re.fullmatch(r"\+?[\d\s().-]+", value) is None
+        or not 7 <= len(re.sub(r"\D", "", value)) <= 15
+    ):
+        raise ValueError("not a phone number")
+    return value
+
+
+def _telegram(value: str) -> str:
+    """The username alone, whether they typed @name, name or a t.me link."""
+    value = re.sub(r"^(https?://)?(www\.)?(t|telegram)\.me/|^@", "", value.strip())
+    if value and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", value) is None:
+        raise ValueError("not a Telegram username")
+    return value
+
+
+Phone = Annotated[str, StringConstraints(max_length=30), AfterValidator(_phone)]
+TelegramName = Annotated[str, StringConstraints(max_length=60), AfterValidator(_telegram)]
+
+
+class Contacts(BaseModel):
+    """How to reach someone. Komora has no chat, so people get in touch this way."""
+
+    phone: Phone = ""
+    telegram: TelegramName = ""
+    """A username, without the @."""
+    whatsapp: Phone = ""
+    """The phone number they use WhatsApp with."""
+
+    def __bool__(self) -> bool:
+        return bool(self.phone or self.telegram or self.whatsapp)
+
+
 class PersonRef(BaseModel):
     id: UUID
     name: str

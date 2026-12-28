@@ -4,11 +4,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, photoUrl } from '@/api/client'
-import { itemQuery, loansQuery } from '@/api/queries'
+import { itemQuery, loansQuery, useSession } from '@/api/queries'
 import type { Dates, ItemDetail, ItemSuggestion } from '@/api/schema'
 import { useCategories } from '@/categories'
 import { ButtonLink } from '@/components/ButtonLink'
 import { ConfirmButton } from '@/components/ConfirmButton'
+import { ContactLinks, ContactsForm, hasContacts } from '@/components/Contacts'
 import { DaysPicker } from '@/components/DaysPicker'
 import { ErrorText } from '@/components/ErrorText'
 import { Field } from '@/components/Field'
@@ -54,7 +55,12 @@ export function Item() {
             ))}
             {item.mine && !item.communities.length && <span>{t('item.private')}</span>}
           </p>
-          {!item.mine && <PersonLine name={item.owner.name}>{t('item.shares')}</PersonLine>}
+          {!item.mine && (
+            <div className="flex flex-col gap-3">
+              <PersonLine name={item.owner.name}>{t('item.shares')}</PersonLine>
+              <ContactLinks contacts={item.contacts} />
+            </div>
+          )}
           {item.suggestion && <ByAI suggestion={item.suggestion} />}
         </div>
         {myLoans.length > 0 && (
@@ -173,9 +179,20 @@ function Borrow({ item }: { item: ItemDetail }) {
     mutationFn: (dates: Dates) => api.askToBorrow(item.id, { ...dates, note }),
     onSuccess: ({ id }) => navigate(`/loans/${id}`),
   })
+  const { contacts } = useSession().user!
   const until = item.kept && formatDay(item.kept.until, language)
   if (until && !item.kept?.for_me) {
     return <p className="rounded-lg bg-muted p-4">{t('item.keptForOther', { date: until })}</p>
+  }
+  if (!hasContacts(contacts)) {
+    return (
+      <section aria-labelledby="borrow" className="flex flex-col gap-2 rounded-xl bg-muted p-5">
+        <h2 id="borrow" className="text-xl font-semibold">
+          {t('item.borrow')}
+        </h2>
+        <ContactsForm contacts={contacts} intro={t('contacts.before')} />
+      </section>
+    )
   }
   return (
     <form

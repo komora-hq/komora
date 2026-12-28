@@ -5,6 +5,7 @@ import { api } from '@/api/client'
 import { sessionQuery, useSession } from '@/api/queries'
 import type { Person, Preferences } from '@/api/schema'
 import { ButtonLink } from '@/components/ButtonLink'
+import { ContactsForm } from '@/components/Contacts'
 import { ErrorText } from '@/components/ErrorText'
 import { PageHead } from '@/components/PageHead'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,12 @@ export function Settings() {
   return (
     <div className="flex max-w-xl flex-col gap-12">
       <PageHead title={t('settings.title')} />
+      <section aria-labelledby="contacts" className="flex flex-col gap-4">
+        <h2 id="contacts" className="text-xl font-semibold">
+          {t('contacts.title')}
+        </h2>
+        <ContactsForm contacts={user.contacts} />
+      </section>
       <section aria-labelledby="emails" className="flex flex-col gap-4">
         <h2 id="emails" className="text-xl font-semibold">
           {t('settings.emails')}

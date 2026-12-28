@@ -79,6 +79,11 @@ class User(Base):
     telegram_requests: Mapped[bool] = mapped_column(server_default=true(), default=True)
     on_leaderboard: Mapped[bool] = mapped_column(server_default=true(), default=True)
     """Others see how often they lent something. They can opt out."""
+    phone: Mapped[str] = mapped_column(server_default="", default="")
+    telegram: Mapped[str] = mapped_column(server_default="", default="")
+    """A username, without the @."""
+    whatsapp: Mapped[str] = mapped_column(server_default="", default="")
+    """How others reach them. One is needed before they lend or borrow, because there is no chat."""
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

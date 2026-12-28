@@ -18,6 +18,8 @@ class ErrorCode(StrEnum):
     TOO_MANY_PHOTOS = "too_many_photos"
     PHOTOS_UNCLEAR = "photos_unclear"
     ON_LOAN = "on_loan"
+    CONTACTS_NEEDED = "contacts_needed"
+    """Fill in a phone number, Telegram or WhatsApp first."""
     NOT_LENT = "not_lent"
     """Help, such as advice, is not booked: people get in touch instead."""
     DATES_PASSED = "dates_passed"

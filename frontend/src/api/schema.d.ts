@@ -1084,6 +1084,27 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * Contacts
+         * @description How to reach someone. Komora has no chat, so people get in touch this way.
+         */
+        Contacts: {
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Telegram
+             * @default
+             */
+            telegram: string;
+            /**
+             * Whatsapp
+             * @default
+             */
+            whatsapp: string;
+        };
         /** Dates */
         Dates: {
             /**
@@ -1151,7 +1172,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -1239,6 +1260,7 @@ export interface components {
             booked: components["schemas"]["Dates"][];
             kept: components["schemas"]["Kept"] | null;
             suggestion: components["schemas"]["ItemSuggestion"] | null;
+            contacts: components["schemas"]["Contacts"];
         };
         /** ItemFields */
         ItemFields: {
@@ -1329,6 +1351,7 @@ export interface components {
             status: components["schemas"]["LoanStatus"];
             /** Note */
             note: string;
+            contacts: components["schemas"]["Contacts"];
             /** Also Asked */
             also_asked: number;
         };
@@ -1601,6 +1624,7 @@ export interface components {
             telegram_requests: boolean;
             /** On Leaderboard */
             on_leaderboard: boolean;
+            contacts: components["schemas"]["Contacts"];
             /** Admin */
             admin: boolean;
         };
@@ -1670,6 +1694,7 @@ export interface components {
             telegram_requests?: boolean | null;
             /** On Leaderboard */
             on_leaderboard?: boolean | null;
+            contacts?: components["schemas"]["Contacts"] | null;
         };
         /** Problem */
         Problem: {
@@ -1892,6 +1917,7 @@ export type CategorySuggestion = components['schemas']['CategorySuggestion'];
 export type Change = components['schemas']['Change'];
 export type CommunityInfo = components['schemas']['CommunityInfo'];
 export type CommunityRef = components['schemas']['CommunityRef'];
+export type Contacts = components['schemas']['Contacts'];
 export type Dates = components['schemas']['Dates'];
 export type EmailCheck = components['schemas']['EmailCheck'];
 export type EmailSettingsChange = components['schemas']['EmailSettingsChange'];

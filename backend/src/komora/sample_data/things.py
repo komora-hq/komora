@@ -11,6 +11,10 @@ class SamplePerson:
     first_name: str
     last_name: str
     language: Language
+    phone: str = ""
+    telegram: str = ""
+    whatsapp: str = ""
+    """Made up: 555 numbers and usernames that nobody has."""
 
 
 @dataclass(frozen=True)
@@ -49,10 +53,10 @@ class SampleRequest:
 
 
 PEOPLE = {
-    "olena": SamplePerson("Олена", "Коваль", "uk"),
-    "taras": SamplePerson("Тарас", "Бондар", "uk"),
-    "iryna": SamplePerson("Ірина", "Мельник", "uk"),
-    "emma": SamplePerson("Emma", "Wilson", "en"),
+    "olena": SamplePerson("Олена", "Коваль", "uk", telegram="olena_sample_komora"),
+    "taras": SamplePerson("Тарас", "Бондар", "uk", phone="+380 55 555 01 02"),
+    "iryna": SamplePerson("Ірина", "Мельник", "uk", whatsapp="+380 55 555 01 03"),
+    "emma": SamplePerson("Emma", "Wilson", "en", phone="+44 20 5555 0104"),
 }
 
 HOME = "Садова, 12"

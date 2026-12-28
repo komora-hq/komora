@@ -59,7 +59,10 @@ class Browser:
         """Sign in as `name`. Extra claims replace what the provider says about them."""
         details = {"sub": f"id-of-{name}", "name": name} | claims
         page = await self.start_sign_in(provider, return_to)
-        return await self.http.get(self.provider.approve(page, details))
+        signed_in = await self.http.get(self.provider.approve(page, details))
+        # Lending and borrowing need a way to get in touch. Tests of that remove it again.
+        await self.http.patch("/api/me", json={"contacts": {"telegram": f"{name}_tg"}})
+        return signed_in
 
     async def user(self) -> dict[str, Any] | None:
         user: dict[str, Any] | None = (await self.http.get("/api/session")).json()["user"]

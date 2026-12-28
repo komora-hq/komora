@@ -15,9 +15,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from komora.ai import AI, AIAnswerUnusable, AIUnavailable
 from komora.auth.sessions import CurrentUser
 from komora.communities.routes import CurrentMembership
+from komora.contacts import contacts_of, must_be_reachable
 from komora.db import Db
 from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import CommunityRef, Line, Paragraphs, PhotoInfo, Title, Today
+from komora.fields import CommunityRef, Contacts, Line, Paragraphs, PhotoInfo, Title, Today
 from komora.items import search
 from komora.items.access import own_item, visible_item
 from komora.items.cards import ItemCard, cards, photo_info
@@ -128,6 +129,8 @@ class ItemDetail(ItemCard):
     kept: Kept | None
     suggestion: ItemSuggestion | None
     """What the AI service wrote from the photos. Only for its owner."""
+    contacts: Contacts
+    """How to get in touch with its owner."""
 
 
 class MyItem(ItemCard):
@@ -246,6 +249,7 @@ async def list_my_items(user: CurrentUser, db: Db, today: Today) -> list[MyItem]
 async def create_item(
     request: Request, body: NewItem, user: CurrentUser, db: Db, today: Today
 ) -> ItemDetail:
+    must_be_reachable(user)
     item = Item(owner_id=user.id, title=body.title)
     await _fill_in(db, item, body, user)
     if body.answers_request:
@@ -405,4 +409,5 @@ async def _detail(db: AsyncSession, item: Item, user: User, today: date) -> Item
         if kept and kept.kept_until
         else None,
         suggestion=suggestion_info(suggestion) if suggestion and mine else None,
+        contacts=contacts_of(await db.get_one(User, item.owner_id)),
     )

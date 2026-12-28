@@ -1,6 +1,8 @@
+from typing import Any
+
 import pytest
 from ai_service import FakeAI
-from conftest import Browser, Join
+from conftest import Browser, Join, in_days
 
 LADDER = "Драбина 5 м"
 
@@ -122,3 +124,37 @@ async def test_category_suggestion(olena: Browser, ai: FakeAI) -> None:
     assert await olena.post(path, status=200, title=LADDER) == {"category_id": None}
     ai.nonsense, ai.down = False, True
     assert await olena.post(path, status=200, title=LADDER) == {"category_id": None}
+
+
+async def test_contacts_come_before_lending_or_borrowing(
+    olena: Browser, neighbour: Browser
+) -> None:
+    ladder = await olena.add_item("Ladder")
+    nobody = {"contacts": {"phone": "", "telegram": "", "whatsapp": ""}}
+    for browser in (olena, neighbour):
+        assert (await browser.http.patch("/api/me", json=nobody)).status_code == 200
+    assert await olena.refused("/items", title="Drill", category_id="tools", communities=[]) == (
+        "contacts_needed"
+    )
+    dates: dict[str, Any] = {"starts_on": in_days(1), "ends_on": in_days(2)}
+    path = f"/items/{ladder['id']}/loans"
+    assert await neighbour.refused(path, **dates) == "contacts_needed"
+
+    typed = {"phone": " +380 (67)  123-45-67 ", "telegram": "https://t.me/olena_k", "whatsapp": ""}
+    changed = await olena.http.patch("/api/me", json={"contacts": typed})
+    assert changed.json()["contacts"] == {
+        "phone": "+380 (67) 123-45-67",
+        "telegram": "olena_k",
+        "whatsapp": "",
+    }
+    for wrong in ({"phone": "call me"}, {"phone": "123"}, {"telegram": "@ab"}):
+        response = await olena.http.patch("/api/me", json={"contacts": wrong})
+        assert response.status_code == 422
+    await neighbour.http.patch("/api/me", json={"contacts": {"whatsapp": "+44 7700 900123"}})
+
+    seen = await neighbour.get(f"/items/{ladder['id']}")
+    assert seen["contacts"]["telegram"] == "olena_k"
+    loan = await neighbour.post(path, **dates)
+    assert loan["contacts"]["phone"] == "+380 (67) 123-45-67"
+    lent = await olena.get(f"/loans/{loan['id']}")
+    assert lent["contacts"] == {"phone": "", "telegram": "", "whatsapp": "+44 7700 900123"}

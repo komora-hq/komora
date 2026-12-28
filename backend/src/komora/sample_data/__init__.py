@@ -125,6 +125,9 @@ async def add_things(
             email_verified=provider.trust_email,
             can_email=True,
             language=person.language,
+            phone=person.phone,
+            telegram=person.telegram,
+            whatsapp=person.whatsapp,
         )
         for username, person in PEOPLE.items()
     }
