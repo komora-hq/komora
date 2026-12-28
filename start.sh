@@ -15,19 +15,30 @@ if [ ! -f .env ]; then
   echo "Created .env with new passwords. Keep a copy: they protect your data."
 fi
 
+# Komora and Keycloak must agree on this, so both get exactly true or false, read as Komora reads it.
+registration=${KOMORA_REGISTRATION-$(sed -n 's/^KOMORA_REGISTRATION=//p' .env | tail -n 1 | tr -d "\"'")}
+case $(printf %s "$registration" | tr '[:upper:]' '[:lower:]') in
+  '' | 1 | on | t | true | y | yes) KOMORA_REGISTRATION=true ;;
+  0 | off | f | false | n | no) KOMORA_REGISTRATION=false ;;
+  *) echo "KOMORA_REGISTRATION in .env must be true or false, not \"$registration\"." >&2; exit 1 ;;
+esac
+export KOMORA_REGISTRATION
+
 docker compose up --build --detach --wait
 
 # Keycloak only reads docker/realm.json on its first start, so later changes in .env are made here.
+# It signs in with the first admin account, which Keycloak suggests replacing: then this is skipped.
 if docker compose ps --status running --services | grep -qx keycloak; then
   docker compose exec -T keycloak bash -c '
-    set -eu
-    case "$KOMORA_REGISTRATION" in false | False | FALSE | 0 | no | off) open=false ;; *) open=true ;; esac
     kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
     kcadm config credentials --server http://localhost:8080 --realm master \
-      --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null 2>&1 ||
-      { echo "Could not sign in to Keycloak to update its settings." >&2; exit 1; }
-    kcadm update realms/komora -s registrationAllowed=$open
-    rm /tmp/kcadm.config'
+      --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null 2>&1 &&
+      kcadm update realms/komora -s registrationAllowed="$KOMORA_REGISTRATION"
+    done=$?
+    rm -f /tmp/kcadm.config
+    exit $done' ||
+    echo "Warning: could not update Keycloak. If KOMORA_REGISTRATION changed, set \"User registration\"" \
+      "under Realm settings, Login, in Keycloak's admin page." >&2
 fi
 
 echo
