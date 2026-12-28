@@ -16,8 +16,8 @@ You need Docker.
 ./start.sh --sample-data
 ```
 
-Then open http://localhost:8000. The first run creates `.env` with random passwords, and starts
-PostgreSQL, Keycloak and Komora.
+Then open http://localhost:8000. The first run creates `.env` with random passwords, downloads the
+version of Komora named in it, and starts PostgreSQL, Keycloak and Komora.
 
 `--sample-data` adds four people and their things, to look around with: `olena@example.org`,
 `taras@example.org`, `iryna@example.org` and `emma@example.org`. Their password is `komora`, which everyone
@@ -28,6 +28,7 @@ knows, so leave it out if strangers can reach your Komora.
 - Keycloak's admin page is http://localhost:8008. The user is `admin`, and the password is
   `KEYCLOAK_ADMIN_PASSWORD` in `.env`.
 - This setup is for one computer. Running it on the internet, with HTTPS, is not covered yet.
+- `./start.sh --build` makes Komora from this folder instead, such as after you changed something.
 
 ## Settings
 
@@ -135,6 +136,17 @@ docker compose cp minio-data/. minio:/data
 ./start.sh
 ```
 
+## Update it
+
+1. Make a backup, as above. Going back to an older version means putting it back, because a newer
+   version can change the database in ways an older one does not understand.
+2. In `.env`, change `KOMORA_VERSION` to the new version. Look for new settings in its `.env.example`.
+3. Run `./start.sh`.
+
+The versions are listed on the project's GitHub page under Packages. Each one has two images,
+`komora` and `komora-db`, for Intel and ARM processors. To use a copy of them in your own registry, set
+`KOMORA_IMAGES` in `.env`.
+
 ## Work on it
 
 You need Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24 or 26.
@@ -165,6 +177,9 @@ start again with only the sample data, run `docker compose --project-name komora
 | Test everything in Chrome, while `./dev.sh` runs | `cd frontend && npm run e2e` |
 | After changing the API | `cd frontend && npm run api-types` |
 | After changing `models.py` | `cd backend && uv run --env-file ../dev.env alembic revision --autogenerate -m "what changed"` |
+
+To make a new version, set `KOMORA_VERSION` in `.env.example` to it, commit, and push a tag for it, such
+as `git tag v0.0.2 && git push origin v0.0.2`. GitHub then tests it and makes the images.
 
 Texts are in `frontend/src/i18n` and `backend/src/komora/notifications`, one file per language.
 

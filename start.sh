@@ -1,8 +1,18 @@
 #!/bin/sh
 # Starts Komora with Docker, also after changes. The first run creates .env with random passwords.
 # "./start.sh --sample-data" also adds a few people and things to try it out with.
+# "./start.sh --build" makes the images from this folder instead of downloading them.
 set -eu
 cd "$(dirname "$0")"
+
+build= sample=
+for option; do
+  case $option in
+    --build) build=1 ;;
+    --sample-data) sample=1 ;;
+    *) echo "Unknown option: $option" >&2; exit 2 ;;
+  esac
+done
 
 if [ ! -f .env ]; then
   (umask 077 && while IFS= read -r line; do
@@ -15,10 +25,19 @@ if [ ! -f .env ]; then
   echo "Created .env with new passwords. Keep a copy: they protect your data."
 fi
 
-docker compose up --build --detach --wait
+# A .env from before there were versions starts with the version this folder came with.
+if ! grep -q '^KOMORA_VERSION=' .env; then
+  { echo; grep '^KOMORA_VERSION=' .env.example; } >> .env
+fi
+
+if [ "$build" ]; then
+  docker compose --file compose.yaml --file compose.build.yaml up --build --detach --wait
+else
+  docker compose up --detach --wait
+fi
 
 echo
-if [ "${1-}" = --sample-data ]; then
+if [ "$sample" ]; then
   KEYCLOAK_ADMIN_PASSWORD=$(sed -n 's/^KEYCLOAK_ADMIN_PASSWORD=//p' .env)
   export KEYCLOAK_ADMIN_PASSWORD
   docker compose exec --env KEYCLOAK_ADMIN_PASSWORD app python -m komora.sample_data

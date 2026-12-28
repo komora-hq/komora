@@ -1,10 +1,10 @@
 # Komora with its own PostgreSQL and Keycloak. Run ./start.sh to start it.
+# The images are made on GitHub for each version. compose.build.yaml makes them from this folder instead.
 name: komora
 
 services:
   app:
-    build: .
-    image: komora
+    image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
     restart: unless-stopped
     ports: ["${KOMORA_LISTEN}:8000"]
     environment:
@@ -44,8 +44,7 @@ services:
       minio: { condition: service_healthy, required: false }
 
   db:
-    build: docker/postgres
-    image: komora-db
+    image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora-db:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

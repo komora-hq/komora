@@ -1,5 +1,5 @@
 # PostgreSQL with what search needs: pgvector, and a Ukrainian dictionary (github.com/brown-uk/dict_uk).
-FROM python:3.14-slim-trixie AS dictionary
+FROM --platform=$BUILDPLATFORM python:3.14-slim-trixie AS dictionary
 WORKDIR /dictionary
 ADD --checksum=sha256:043ae50d3a30beda0d4aa67562fdbee576e2f862eb6120357c1e5ae5ed3d5e9e \
   https://github.com/brown-uk/dict_uk/releases/download/v6.8.6/hunspell-uk_UA_6.8.6.zip dictionary.zip

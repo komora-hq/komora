@@ -14,7 +14,7 @@ export COMPOSE_ENV_FILES="dev.env${own:+,dev.local.env}" UV_ENV_FILE="../dev.env
 
 compose() {
   docker compose --project-name komora-dev --profile keycloak --profile minio \
-    --file compose.yaml --file compose.dev.yaml "$@"
+    --file compose.yaml --file compose.build.yaml --file compose.dev.yaml "$@"
 }
 
 stop() {
