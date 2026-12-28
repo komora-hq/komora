@@ -36,7 +36,7 @@ export function AdminProviders() {
           ))}
         </ul>
       </section>
-      <AddProvider callbackBase={data.callback_base} />
+      <AddProvider callbackBase={data.callback_base} registration={data.registration} />
     </div>
   )
 }
@@ -74,7 +74,14 @@ function Provider({ provider }: { provider: ProviderInfo }) {
   )
 }
 
-function AddProvider({ callbackBase }: { callbackBase: string }) {
+function AddProvider({
+  callbackBase,
+  registration: canRegister,
+}: {
+  callbackBase: string
+  /** Whether people may create accounts on this server at all. */
+  registration: boolean
+}) {
   const { t } = useTranslation()
   const id = useId()
   const [kind, setKind] = useState<Kind>('google')
@@ -180,7 +187,7 @@ function AddProvider({ callbackBase }: { callbackBase: string }) {
             </span>
           </Label>
         )}
-        {kind === 'other' && (
+        {kind === 'other' && canRegister && (
           <Label className="font-normal">
             <Checkbox checked={registration} onCheckedChange={setRegistration} />
             {t('admin.providers.registration')}

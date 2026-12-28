@@ -17,6 +17,19 @@ fi
 
 docker compose up --build --detach --wait
 
+# Keycloak only reads docker/realm.json on its first start, so later changes in .env are made here.
+if docker compose ps --status running --services | grep -qx keycloak; then
+  docker compose exec -T keycloak bash -c '
+    set -eu
+    case "$KOMORA_REGISTRATION" in false | False | FALSE | 0 | no | off) open=false ;; *) open=true ;; esac
+    kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
+    kcadm config credentials --server http://localhost:8080 --realm master \
+      --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null 2>&1 ||
+      { echo "Could not sign in to Keycloak to update its settings." >&2; exit 1; }
+    kcadm update realms/komora -s registrationAllowed=$open
+    rm /tmp/kcadm.config'
+fi
+
 echo
 if [ "${1-}" = --sample-data ]; then
   KEYCLOAK_ADMIN_PASSWORD=$(sed -n 's/^KEYCLOAK_ADMIN_PASSWORD=//p' .env)

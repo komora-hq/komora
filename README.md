@@ -24,7 +24,8 @@ PostgreSQL, Keycloak and Komora.
 knows, so leave it out if strangers can reach your Komora.
 
 - Stop it with `docker compose stop`. Remove it with all its data with `docker compose down --volumes`.
-- New people press "Create an account". Only an invite link lets them into a community.
+- New people press "Create an account". Only an invite link lets them into a community. To only let in
+  people who already have an account, set `KOMORA_REGISTRATION=false`.
 - Keycloak's admin page is http://localhost:8008. The user is `admin`, and the password is
   `KEYCLOAK_ADMIN_PASSWORD` in `.env`.
 - This setup is for one computer. Running it on the internet, with HTTPS, is not covered yet.

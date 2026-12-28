@@ -91,7 +91,11 @@ async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
     return SessionInfo(
         user=_person(session.user, request.app.state.live.settings) if session else None,
         providers=[
-            SignInOption(id=p.id, name=p.name, registration=p.registration)
+            SignInOption(
+                id=p.id,
+                name=p.name,
+                registration=p.registration and request.app.state.live.settings.registration,
+            )
             for p in request.app.state.live.providers
         ],
         photo_suggestions=bool(request.app.state.live.ai.photo_model),
@@ -172,7 +176,7 @@ async def login(
     request.session["return_to"] = return_to
     request.session["lang"] = lang
     extra: dict[str, Any] = {"ui_locales": lang} if lang else {}
-    if new:
+    if new and settings.registration:
         extra["prompt"] = "create"
     try:
         return await client.authorize_redirect(

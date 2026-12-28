@@ -3,6 +3,7 @@ from typing import Any
 
 import pytest
 from conftest import SITE, Browser
+from fastapi import FastAPI
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +32,20 @@ async def test_new_people_go_straight_to_registration(browser: Browser) -> None:
         for query in ("", "?new=true")
     ]
     assert ["prompt=create" in page for page in pages] == [False, True]
+
+
+async def test_creating_accounts_can_be_turned_off(
+    app: FastAPI, browser: Browser, admin: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(app.state.live.settings, "registration", False)
+    session = (await browser.http.get("/api/session")).json()
+    assert not any(provider["registration"] for provider in session["providers"])
+    page = (await browser.http.get("/api/auth/login/keycloak?new=true")).headers["location"]
+    assert "prompt=create" not in page
+    assert (await admin.get("/admin/providers"))["registration"] is False
+    # People who already have an account still sign in.
+    await browser.sign_in("Olena")
+    assert await browser.user()
 
 
 async def test_session_cookie_is_kept_from_scripts_and_only_its_hash_is_stored(

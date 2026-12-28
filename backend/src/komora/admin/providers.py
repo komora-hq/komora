@@ -67,6 +67,8 @@ class Providers(BaseModel):
     providers: list[ProviderInfo]
     callback_base: str
     """Add the provider's id to it to get its redirect address."""
+    registration: bool
+    """Whether KOMORA_REGISTRATION lets people create accounts at all."""
 
 
 def _live(request: Request) -> Live:
@@ -92,6 +94,7 @@ def _list(live: Live) -> Providers:
             for p in live.settings.oidc_providers
         ],
         callback_base=base,
+        registration=live.settings.registration,
     )
 
 

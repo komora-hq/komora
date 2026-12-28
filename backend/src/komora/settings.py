@@ -63,6 +63,12 @@ class Settings(BaseSettings):
         list[OIDCProvider], Field(min_length=1), AfterValidator(_different_ids)
     ]
     session_days: Annotated[int, Field(gt=0)] = 30
+    registration: bool = True
+    """People can create an account with "Create an account", for providers that allow it.
+
+    Turn it off so that only people who already have an account, such as from a company's
+    directory, can sign in. The bundled Keycloak then also closes its own sign-up page.
+    """
     admins: Annotated[list[str], NoDecode, BeforeValidator(_addresses)] = []
     """Email addresses of the people who run this Komora, separated by commas.
 

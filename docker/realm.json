@@ -2,7 +2,7 @@
   "realm": "komora",
   "displayName": "Komora",
   "enabled": true,
-  "registrationAllowed": true,
+  "registrationAllowed": "${KOMORA_REGISTRATION:true}",
   "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
   "rememberMe": true,

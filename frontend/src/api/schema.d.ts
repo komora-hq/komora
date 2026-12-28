@@ -1742,6 +1742,8 @@ export interface components {
             providers: components["schemas"]["ProviderInfo"][];
             /** Callback Base */
             callback_base: string;
+            /** Registration */
+            registration: boolean;
         };
         /** RequestDetail */
         RequestDetail: {

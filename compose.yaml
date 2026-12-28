@@ -15,6 +15,7 @@ services:
       KOMORA_SESSION_DAYS: ${KOMORA_SESSION_DAYS}
       # Taken from .env if they are there. See .env.example.
       KOMORA_ADMINS:
+      KOMORA_REGISTRATION:
       KOMORA_TIME_ZONE:
       KOMORA_S3_ENDPOINT:
       KOMORA_S3_BUCKET:
@@ -86,6 +87,8 @@ services:
       # Where Keycloak tells Komora that someone signed out, or was switched off.
       KOMORA_INSIDE_URL: http://app:8000
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      # Whether its sign-up page is open. ./start.sh keeps it in step with .env.
+      KOMORA_REGISTRATION: ${KOMORA_REGISTRATION:-true}
       KOMORA_SMTP_HOST:
       KOMORA_SMTP_PORT:
       KOMORA_SMTP_TLS:
