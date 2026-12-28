@@ -18,6 +18,8 @@ from komora.fields import Paragraphs, PersonRef, PhotoInfo, Today
 from komora.items.access import OPEN, visible_item
 from komora.items.cards import photo_info
 from komora.models import (
+    Category,
+    CategoryKind,
     Item,
     ItemRequest,
     Loan,
@@ -191,6 +193,8 @@ async def ask_to_borrow(
     item = await visible_item(db, item_id, user, lock=True)
     if item.owner_id == user.id:
         raise ApiError(403, ErrorCode.FORBIDDEN)
+    if (await db.get_one(Category, item.category_id)).kind == CategoryKind.HELP:
+        raise ApiError(409, ErrorCode.NOT_LENT)
     if body.starts_on < today - timedelta(days=1):  # It may still be yesterday for them.
         raise ApiError(409, ErrorCode.DATES_PASSED)
     kept = await kept_offer(db, item.id, today)

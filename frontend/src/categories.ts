@@ -4,13 +4,16 @@ import {
   BabyIcon,
   BikeIcon,
   BookOpenIcon,
+  BriefcaseBusinessIcon,
   BrushCleaningIcon,
   CarIcon,
   CookingPotIcon,
   DicesIcon,
   DrillIcon,
+  GraduationCapIcon,
   GuitarIcon,
   HeartPulseIcon,
+  LightbulbIcon,
   type LucideIcon,
   PackageIcon,
   PartyPopperIcon,
@@ -18,7 +21,11 @@ import {
   PlugZapIcon,
   ProjectorIcon,
   ShovelIcon,
+  SmartphoneIcon,
   TentIcon,
+  ThumbsUpIcon,
+  TruckIcon,
+  UsersIcon,
 } from 'lucide-react'
 import { categoriesQuery } from './api/queries'
 import { useLanguage } from './i18n'
@@ -34,6 +41,7 @@ const ICONS: Record<string, LucideIcon> = {
   outdoors: TentIcon,
   sport: BikeIcon,
   vehicles: CarIcon,
+  moving: TruckIcon,
   children: BabyIcon,
   games: DicesIcon,
   books: BookOpenIcon,
@@ -41,6 +49,12 @@ const ICONS: Record<string, LucideIcon> = {
   party: PartyPopperIcon,
   health: HeartPulseIcon,
   pets: PawPrintIcon,
+  skills: LightbulbIcon,
+  digital: SmartphoneIcon,
+  lessons: GraduationCapIcon,
+  recommendations: ThumbsUpIcon,
+  together: UsersIcon,
+  advice: BriefcaseBusinessIcon,
 }
 
 export const categoryIcon = (id: string) => ICONS[id] ?? PackageIcon
@@ -49,5 +63,5 @@ export const categoryIcon = (id: string) => ICONS[id] ?? PackageIcon
 export function useCategories() {
   const language = useLanguage()
   const { data } = useSuspenseQuery(categoriesQuery)
-  return data.map(({ id, names }) => ({ id, name: names[language] ?? names.en }))
+  return data.map(({ id, names, kind }) => ({ id, name: names[language] ?? names.en, kind }))
 }

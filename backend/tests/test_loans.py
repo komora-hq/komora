@@ -240,3 +240,12 @@ async def test_something_late_is_still_out(
     item = await neighbour.get(f"/items/{ladder['id']}")
     assert item["taken"] and item["back_on"] is None
     assert item["booked"] == [{"starts_on": in_days(-9), "ends_on": in_days(0)}]
+
+
+async def test_help_is_not_booked(olena: Browser, neighbour: Browser) -> None:
+    kinds = {category["id"]: category["kind"] for category in await neighbour.get("/categories")}
+    assert (kinds["tools"], kinds["lessons"], kinds["moving"]) == ("thing", "help", "thing")
+    lessons = await olena.add_item("Guitar lessons", category_id="lessons")
+    assert (await neighbour.get(f"/items/{lessons['id']}"))["title"] == "Guitar lessons"
+    dates = {"starts_on": in_days(1), "ends_on": in_days(1)}
+    assert await neighbour.refused(f"/items/{lessons['id']}/loans", 409, **dates) == "not_lent"

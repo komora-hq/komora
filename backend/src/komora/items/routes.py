@@ -25,6 +25,7 @@ from komora.items.photos import MAX_PHOTOS, keep_files, remove_files
 from komora.items.suggestions import ItemSuggestion, suggestion_info
 from komora.models import (
     Category,
+    CategoryKind,
     Community,
     Item,
     ItemRequest,
@@ -59,6 +60,7 @@ class CategoryInfo(BaseModel):
     id: str
     names: dict[str, str]
     """One name per language."""
+    kind: CategoryKind
 
 
 class CategoryQuestion(BaseModel):
@@ -135,7 +137,10 @@ class MyItem(ItemCard):
 @router.get("/categories")
 async def list_categories(user: CurrentUser, db: Db) -> list[CategoryInfo]:
     categories = await db.scalars(select(Category).order_by(Category.position))
-    return [CategoryInfo(id=category.id, names=category.names) for category in categories]
+    return [
+        CategoryInfo(id=category.id, names=category.names, kind=category.kind)
+        for category in categories
+    ]
 
 
 @router.post("/categories/suggestion")

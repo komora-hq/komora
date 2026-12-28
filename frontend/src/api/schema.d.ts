@@ -1052,7 +1052,13 @@ export interface components {
             names: {
                 [key: string]: string;
             };
+            kind: components["schemas"]["CategoryKind"];
         };
+        /**
+         * CategoryKind
+         * @enum {string}
+         */
+        CategoryKind: "thing" | "help";
         /** CategoryQuestion */
         CategoryQuestion: {
             /** Title */
@@ -1162,7 +1168,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -1919,6 +1925,7 @@ export type AiSettingsInfo = components['schemas']['AISettingsInfo'];
 export type BodyUploadPhoto = components['schemas']['Body_upload_photo'];
 export type CategoryCount = components['schemas']['CategoryCount'];
 export type CategoryInfo = components['schemas']['CategoryInfo'];
+export type CategoryKind = components['schemas']['CategoryKind'];
 export type CategoryQuestion = components['schemas']['CategoryQuestion'];
 export type CategorySuggestion = components['schemas']['CategorySuggestion'];
 export type Change = components['schemas']['Change'];

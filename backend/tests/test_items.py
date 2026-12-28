@@ -110,7 +110,11 @@ async def test_titles_are_one_clean_line(olena: Browser) -> None:
 
 async def test_category_suggestion(olena: Browser, ai: FakeAI) -> None:
     categories = await olena.get("/categories")
-    assert categories[0] == {"id": "tools", "names": {"en": "Tools", "uk": "Інструменти"}}
+    assert categories[0] == {
+        "id": "tools",
+        "names": {"en": "Tools", "uk": "Інструменти"},
+        "kind": "thing",
+    }
     path = "/categories/suggestion"
     assert await olena.post(path, status=200, title=LADDER) == {"category_id": "tools"}
     assert ai.asked[0]["reasoning_effort"] == "none"

@@ -40,7 +40,7 @@ export function Item() {
             <h1 className="text-3xl font-semibold tracking-tight text-balance break-words">
               {item.title}
             </h1>
-            <Availability item={item} />
+            {category?.kind !== 'help' && <Availability item={item} />}
           </div>
           {item.description && (
             <p className="break-words whitespace-pre-wrap">{item.description}</p>
@@ -69,7 +69,13 @@ export function Item() {
             </ul>
           </section>
         )}
-        {item.mine ? <OwnerButtons item={item} /> : <Borrow item={item} />}
+        {item.mine ? (
+          <OwnerButtons item={item} />
+        ) : category?.kind === 'help' ? (
+          <p className="rounded-lg bg-muted p-4">{t('item.help', { name: item.owner.name })}</p>
+        ) : (
+          <Borrow item={item} />
+        )}
       </div>
     </div>
   )

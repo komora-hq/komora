@@ -15,11 +15,12 @@ from komora.fields import Language
 from komora.models import Category
 from komora.settings import Settings
 
-_CHOOSE_CATEGORY = """People lend things to each other. Choose the category that fits the item best.
+_CHOOSE_CATEGORY = """People lend things to each other, and offer help such as advice or lessons. \
+Choose the category that fits the item best.
 {categories}"""
 
-_DESCRIBE = """People lend things to each other. Help others find this item when they search, \
-in Ukrainian (uk) and in English (en).
+_DESCRIBE = """People lend things to each other, and offer help such as advice or lessons. Help \
+others find this item when they search, in Ukrainian (uk) and in English (en).
 names: what else people call this same thing, the most common name first. Never a different \
 thing, a part of it or an accessory.
 uses: what people need it for, two to four words each."""

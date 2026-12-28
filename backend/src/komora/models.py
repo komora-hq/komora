@@ -188,6 +188,13 @@ class Invite(Base):
     community: Mapped[Community] = relationship()
 
 
+class CategoryKind(StrEnum):
+    THING = "thing"
+    """Lent for some days, and then given back."""
+    HELP = "help"
+    """Skills, advice and recommendations. Nothing to book: people get in touch."""
+
+
 class Category(Base):
     __tablename__ = "categories"
 
@@ -197,6 +204,9 @@ class Category(Base):
     examples: Mapped[str]
     """Helps the AI service choose. People do not see it."""
     position: Mapped[int]
+    kind: Mapped[CategoryKind] = mapped_column(
+        _enum(CategoryKind, "category_kind"), server_default="thing", default=CategoryKind.THING
+    )
 
 
 # PostgreSQL knows ʼ as a letter, but splits words at the other apostrophes people type.

@@ -149,7 +149,8 @@
     "ask": "Ask to borrow",
     "askFor": "Ask for {{days}}",
     "keptForYou": "It's kept for you until {{date}}, because you asked for it.",
-    "keptForOther": "It's kept until {{date}} for someone who asked for it first. After that you can borrow it too."
+    "keptForOther": "It's kept until {{date}} for someone who asked for it first. After that you can borrow it too.",
+    "help": "This is help, not a thing to borrow. Get in touch with {{name}}."
   },
   "days": {
     "today": "Today",
@@ -430,6 +431,7 @@
     "too_many_photos": "You've uploaded many photos without saving. Try again tomorrow.",
     "photos_unclear": "We couldn't tell what's in these photos. Try again, or fill in the form yourself.",
     "on_loan": "It's lent out or promised to someone. Finish or cancel that loan first.",
+    "not_lent": "This is help, not a thing to borrow. Get in touch with its owner instead.",
     "dates_passed": "These days have already passed.",
     "dates_taken": "Someone else has it on some of these days.",
     "already_asked": "You've already asked for some of these days.",
