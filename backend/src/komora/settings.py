@@ -27,6 +27,21 @@ def _different_ids(providers: list[OIDCProvider]) -> list[OIDCProvider]:
     return providers
 
 
+def sendable_key(key: str) -> str:
+    """A key goes in a header, which only takes Latin letters, digits and signs."""
+    if not (key.isascii() and key.isprintable()):
+        raise ValueError(
+            "a key only has Latin letters, digits and signs: check the keyboard layout"
+        )
+    return key
+
+
+def _sendable_secret(key: SecretStr | None) -> SecretStr | None:
+    if key is not None:
+        sendable_key(key.get_secret_value())
+    return key
+
+
 class OIDCProvider(BaseModel):
     """An identity provider that people can sign in with, such as Keycloak."""
 
@@ -92,7 +107,7 @@ class Settings(BaseSettings):
 
     ai_url: str | None = None
     """An AI service with an OpenAI-style API, such as http://localhost:11434/v1 for Ollama."""
-    ai_key: SecretStr | None = None
+    ai_key: Annotated[SecretStr | None, AfterValidator(_sendable_secret)] = None
     ai_text_model: str | None = None
     """Suggests categories, and writes the other names and uses that help people find an item."""
     ai_photo_model: str | None = None

@@ -132,3 +132,24 @@ async def test_settings_are_checked(admin: Browser, ai: FakeAI) -> None:
         admin, "email", 422, host="mail", port=0, from_address="komora@example.org", user=None
     )
     assert (await admin.http.delete("/api/admin/settings/database")).status_code == 422
+
+
+@pytest.mark.parametrize("key", ["sk-ключ", "sk-key\n"])
+async def test_a_key_that_cannot_be_sent_is_refused(
+    admin: Browser, ai: FakeAI, settings: Settings, key: str
+) -> None:
+    """Such as one typed with the wrong keyboard layout. Saved, it would stop Komora starting."""
+    await put(admin, "ai", 422, **ai_form(ai, key=key))
+    checked = await admin.http.post("/api/admin/settings/ai/check", json=ai_form(ai, key=key))
+    assert checked.status_code == 422
+    assert (await admin.get("/admin/settings"))["ai"]["changed"] is None
+    with pytest.raises(ValueError, match="Latin letters"):
+        Settings.model_validate(settings.model_dump() | {"ai_key": key})
+
+
+def test_komora_starts_without_ai_it_cannot_use(settings: Settings) -> None:
+    unusable = settings.model_copy(update={"ai_key": SecretStr("sk-ключ")})
+    live = Live(settings)
+    live.env = unusable
+    live._use({})
+    assert live.settings.ai_key is not None and live.ai.text_model is None

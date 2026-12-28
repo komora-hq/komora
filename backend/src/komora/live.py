@@ -42,6 +42,15 @@ _OLD_ONES_LIVE = 120
 """Seconds that a replaced AI client stays open, for the questions it is still answering."""
 
 
+def _ai(settings: Settings) -> AI:
+    """Start without AI rather than not at all, if what was saved cannot be used."""
+    try:
+        return AI(settings)
+    except (ValueError, TypeError) as error:  # UnicodeEncodeError is a ValueError.
+        log.error("Cannot use the AI service's settings, so Komora goes on without it: %r", error)
+        return AI(settings.model_copy(update={"ai_url": None, "ai_key": None}))
+
+
 class Live:
     def __init__(self, env: Settings) -> None:
         self.env = env
@@ -101,7 +110,7 @@ class Live:
         settings = self.env.model_copy(update=changes)
         old_ai = self.ai
         self.saved, self.settings = saved, settings
-        self.ai = AI(settings)
+        self.ai = _ai(settings)
         self.providers = Providers(settings.oidc_providers)
         if old_ai is not self.ai:
             self._close_later(old_ai)

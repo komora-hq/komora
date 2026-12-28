@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field, SecretStr, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, SecretStr, StringConstraints
 from sqlalchemy import func, or_, select
 
 from komora.ai import AI, AIUnavailable
@@ -20,6 +20,7 @@ from komora.live import Live
 from komora.models import Item, Photo, Suggestion
 from komora.notifications import mail
 from komora.notifications.telegram import Telegram, TelegramUnavailable
+from komora.settings import sendable_key
 
 log = logging.getLogger(__name__)
 router = APIRouter(
@@ -51,8 +52,12 @@ class AISettingsInfo(AISettings):
     """When it was last changed on screen. Empty while the environment's settings are used."""
 
 
+def _key(key: str) -> str:
+    return sendable_key(key) if key else key  # An empty one removes it.
+
+
 class AISettingsChange(AISettings):
-    key: str | None = None
+    key: Annotated[str, AfterValidator(_key)] | None = None
     """Leave it out to keep the one there is. An empty one removes it."""
 
 
