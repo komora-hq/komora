@@ -106,6 +106,7 @@ function Ladder() {
   const left = (y: number) => 42 - ((y + 4) * 34) / 304
   const right = (y: number) => 80 - ((y + 4) * 16) / 304
   const rungs = [50, 100, 150, 200, 250]
+  const rails = `M${left(-4)} -4 ${left(300)} 300M${right(-4)} -4 ${right(300)} 300`
   return (
     <svg
       viewBox="0 0 90 300"
@@ -116,7 +117,9 @@ function Ladder() {
       strokeWidth="6"
       strokeLinecap="round"
     >
-      <path d={`M${left(-4)} -4 ${left(300)} 300M${right(-4)} -4 ${right(300)} 300`} />
+      {/* The card's colour around the rails, so that the ladder stands in front of the shelves. */}
+      <path d={rails} className="stroke-card" strokeWidth="16" />
+      <path d={rails} />
       {rungs.map((y) => (
         <path key={y} d={`M${left(y)} ${y}H${right(y)}`} />
       ))}
