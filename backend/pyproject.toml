@@ -37,7 +37,20 @@ build-backend = "uv_build"
 
 [tool.alembic]
 script_location = "komora:migrations"
-file_template = "%%(rev)s_%%(slug)s"
+file_template = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d_%%(rev)s_%%(slug)s"
+
+# New migration files are tidied up the same way as the rest of the code.
+[[tool.alembic.post_write_hooks]]
+name = "ruff_check"
+type = "module"
+module = "ruff"
+options = "check --fix REVISION_SCRIPT_FILENAME"
+
+[[tool.alembic.post_write_hooks]]
+name = "ruff_format"
+type = "module"
+module = "ruff"
+options = "format REVISION_SCRIPT_FILENAME"
 
 [tool.ruff]
 line-length = 100
