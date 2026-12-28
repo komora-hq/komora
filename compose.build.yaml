@@ -1,0 +1,9 @@
+# Makes the images from this folder instead of downloading them. ./start.sh --build and ./dev.sh use it.
+services:
+  app:
+    build: .
+    image: komora
+
+  db:
+    build: docker/postgres
+    image: komora-db

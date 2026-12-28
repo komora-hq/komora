@@ -13,7 +13,7 @@ by hand, and never copy an old migration to start a new one.
 
    ```sh
    docker compose --project-name komora-dev --env-file dev.env \
-     --file compose.yaml --file compose.dev.yaml up --detach --wait db
+     --file compose.yaml --file compose.build.yaml --file compose.dev.yaml up --detach --wait db
    ```
 
    Without `--env-file`, Docker Compose would use `.env`, which belongs to `./start.sh`.

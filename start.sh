@@ -1,8 +1,18 @@
 #!/bin/sh
 # Starts Komora with Docker, also after changes. The first run creates .env with random passwords.
 # "./start.sh --sample-data" also adds a few people and things to try it out with.
+# "./start.sh --build" makes the images from this folder instead of downloading them.
 set -eu
 cd "$(dirname "$0")"
+
+build= sample=
+for option; do
+  case $option in
+    --build) build=1 ;;
+    --sample-data) sample=1 ;;
+    *) echo "Unknown option: $option" >&2; exit 2 ;;
+  esac
+done
 
 if [ ! -f .env ]; then
   (umask 077 && while IFS= read -r line; do
@@ -15,6 +25,11 @@ if [ ! -f .env ]; then
   echo "Created .env with new passwords. Keep a copy: they protect your data."
 fi
 
+# A .env from before there were versions starts with the version this folder came with.
+if ! grep -q '^KOMORA_VERSION=' .env; then
+  { echo; grep '^KOMORA_VERSION=' .env.example; } >> .env
+fi
+
 # Komora and Keycloak must agree on this, so both get exactly true or false, read as Komora reads it.
 registration=${KOMORA_REGISTRATION-$(sed -n 's/^KOMORA_REGISTRATION=//p' .env | tail -n 1 | tr -d "\"'")}
 case $(printf %s "$registration" | tr '[:upper:]' '[:lower:]') in
@@ -24,7 +39,11 @@ case $(printf %s "$registration" | tr '[:upper:]' '[:lower:]') in
 esac
 export KOMORA_REGISTRATION
 
-docker compose up --build --detach --wait
+if [ "$build" ]; then
+  docker compose --file compose.yaml --file compose.build.yaml up --build --detach --wait
+else
+  docker compose up --detach --wait
+fi
 
 # Keycloak only reads docker/realm.json on its first start, so later changes in .env are made here.
 # It signs in with the first admin account, which Keycloak suggests replacing: then this is skipped.
@@ -42,7 +61,7 @@ if docker compose ps --status running --services | grep -qx keycloak; then
 fi
 
 echo
-if [ "${1-}" = --sample-data ]; then
+if [ "$sample" ]; then
   KEYCLOAK_ADMIN_PASSWORD=$(sed -n 's/^KEYCLOAK_ADMIN_PASSWORD=//p' .env)
   export KEYCLOAK_ADMIN_PASSWORD
   docker compose exec --env KEYCLOAK_ADMIN_PASSWORD app python -m komora.sample_data

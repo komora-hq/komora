@@ -1,5 +1,5 @@
-# The web app
-FROM node:26-slim AS web
+# The web app is the same on every processor, so it is built once, on the processor doing the build.
+FROM --platform=$BUILDPLATFORM node:26-slim AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
