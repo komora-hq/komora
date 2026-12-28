@@ -84,7 +84,7 @@ export function Home() {
 
       <Section id="groups" title={t('landing.groups')} intro={t('landing.groupsIntro')}>
         <Cards
-          columns="sm:grid-cols-2 lg:grid-cols-4"
+          columns="sm:grid-cols-2"
           cards={GROUPS.map(([key, icon]) => ({
             key,
             icon,
@@ -98,8 +98,8 @@ export function Home() {
         aria-labelledby="open"
         className="flex flex-col items-start gap-4 rounded-2xl bg-muted p-6 sm:p-10"
       >
-        <CodeIcon aria-hidden className="size-8 text-primary" />
-        <h2 id="open" className="text-2xl font-semibold tracking-tight">
+        <h2 id="open" className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+          <CodeIcon aria-hidden className="size-8 shrink-0 text-primary" />
           {t('landing.open')}
         </h2>
         <p className="max-w-2xl text-muted-foreground">{t('landing.openText')}</p>
@@ -178,8 +178,10 @@ function Cards({
     <ul className={`grid gap-4 ${columns}`}>
       {cards.map(({ key, icon: Icon, title, text }) => (
         <li key={key} className="flex flex-col gap-3 rounded-2xl border bg-card p-6">
-          <Icon aria-hidden strokeWidth={1.6} className="size-7 text-primary" />
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 className="flex items-center gap-3 text-lg font-semibold">
+            <Icon aria-hidden strokeWidth={1.6} className="size-7 shrink-0 text-primary" />
+            {title}
+          </h3>
           <p className="text-muted-foreground">{text}</p>
         </li>
       ))}
