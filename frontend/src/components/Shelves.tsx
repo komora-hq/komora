@@ -77,7 +77,7 @@ function shakeNowAndThen(room: HTMLElement) {
   return () => clearTimeout(timer)
 }
 
-/** Leaves room on the right for the ladder. */
+/** Leaves room on the right for the ladder. Its height and line decide where the ladder goes. */
 function Shelf({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-22 items-end justify-around border-b-[5px] border-primary pr-19 sm:h-25 sm:pr-24">
@@ -98,22 +98,27 @@ function Thing({ icon: Icon }: { icon: LucideIcon }) {
   )
 }
 
+/**
+ * Leans on the top shelf and stands on the bottom one, so it spans exactly three shelves: 100 units
+ * each. Its rungs are on the shelf lines and halfway between them.
+ */
 function Ladder() {
-  const rails = 'M42 6 8 277M80 6 64 277'
-  const rungs = [44, 86, 128, 170, 212, 254]
+  const left = (y: number) => 42 - ((y + 4) * 34) / 304
+  const right = (y: number) => 80 - ((y + 4) * 16) / 304
+  const rungs = [50, 100, 150, 200, 250]
   return (
     <svg
-      viewBox="0 0 90 283"
-      className="hop absolute right-4 bottom-0 h-3/4 origin-bottom hover:text-primary motion-safe:hover:rotate-2 sm:right-6"
+      viewBox="0 0 90 300"
+      // From the middle of the top shelf's line to the middle of the bottom one's: see Shelf.
+      className="hop absolute top-[93.5px] right-4 h-[264px] origin-bottom overflow-visible hover:text-primary motion-safe:hover:rotate-2 sm:top-[105.5px] sm:right-6 sm:h-[300px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="6"
       strokeLinecap="round"
     >
-      <path d={rails} className="stroke-card" strokeWidth="16" />
-      <path d={rails} />
+      <path d={`M${left(-4)} -4 ${left(300)} 300M${right(-4)} -4 ${right(300)} 300`} />
       {rungs.map((y) => (
-        <path key={y} d={`M${42 - ((y - 6) * 34) / 271} ${y}H${80 - ((y - 6) * 16) / 271}`} />
+        <path key={y} d={`M${left(y)} ${y}H${right(y)}`} />
       ))}
     </svg>
   )
