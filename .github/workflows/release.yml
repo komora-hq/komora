@@ -19,7 +19,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Test the server
         working-directory: backend
-        run: uv run pytest && uv run ruff check . && uv run mypy
+        run: uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
