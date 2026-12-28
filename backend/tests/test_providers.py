@@ -152,6 +152,8 @@ async def test_provider_ends_all_of_someones_sessions(
     "claims",
     [
         {"aud": "another-app"},
+        {"aud": "komora-staging"},  # Another app whose name has Komora's in it.
+        {"aud": ["komora-staging", "another-app"]},
         {"iss": "http://elsewhere"},
         {"events": {}},
         {"nonce": "an-id-token"},

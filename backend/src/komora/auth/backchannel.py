@@ -54,7 +54,9 @@ async def backchannel_logout(
             claims = _claims(
                 logout_token, await client.fetch_jwk_set(force=True), metadata["issuer"]
             )
-        if claims["aud"] != provider.client_id and provider.client_id not in claims["aud"]:
+        audience = claims["aud"]
+        # One app's name, or a list of them. A name inside a longer one is another app.
+        if provider.client_id not in ([audience] if isinstance(audience, str) else audience):
             raise _Refused("it is for another app")
     except (_Refused, JoseError, ValueError, KeyError, TypeError) as error:
         log.warning("Refused a logout from %r: %s", provider_id, error)
