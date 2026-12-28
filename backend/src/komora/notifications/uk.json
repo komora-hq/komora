@@ -4,6 +4,7 @@
   "loan_declined": "{who} не може позичити, {dates}",
   "loan_taken": "Цими днями річ буде в когось іншого, {dates}. Можна попросити на інші дати",
   "loan_cancelled": "{who} скасовує позику, {dates}",
+  "loan_left_community": "{who} більше не в спільноті «{community}», тож позику скасовано, {dates}",
   "loan_message": "{who} пише вам",
   "loan_due": "Завтра час повертати. {who} чекає на свою річ",
   "loan_overdue_borrower": "Час повернення минув {end}. {who} чекає на свою річ",

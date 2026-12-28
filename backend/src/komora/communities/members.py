@@ -190,4 +190,12 @@ async def after_leaving(db: AsyncSession, community_id: UUID, user_id: UUID) -> 
     for loan, owner_id in stranded.all():
         loan.status, loan.finished_at = LoanStatus.CANCELLED, func.now()
         other = owner_id if loan.borrower_id == user_id else loan.borrower_id
-        about_loan(db, NotificationKind.LOAN_CANCELLED, loan, to=other, actor=user_id)
+        # The same words whether they left or were removed: others need not know which.
+        about_loan(
+            db,
+            NotificationKind.LOAN_LEFT_COMMUNITY,
+            loan,
+            to=other,
+            actor=user_id,
+            community=community_id,
+        )

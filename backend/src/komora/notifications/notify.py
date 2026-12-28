@@ -18,11 +18,21 @@ def with_details() -> list[ExecutableOption]:
         joinedload(Notification.item),
         joinedload(Notification.loan).joinedload(Loan.item),
         joinedload(Notification.request).joinedload(ItemRequest.community),
+        joinedload(Notification.community),
     ]
 
 
-def about_loan(db: AsyncSession, kind: NotificationKind, loan: Loan, to: UUID, actor: UUID) -> None:
-    db.add(Notification(user_id=to, kind=kind, loan_id=loan.id, actor_id=actor))
+def about_loan(
+    db: AsyncSession,
+    kind: NotificationKind,
+    loan: Loan,
+    to: UUID,
+    actor: UUID,
+    community: UUID | None = None,
+) -> None:
+    db.add(
+        Notification(user_id=to, kind=kind, loan_id=loan.id, actor_id=actor, community_id=community)
+    )
 
 
 async def about_message(db: AsyncSession, loan: Loan, to: UUID, actor: UUID) -> None:

@@ -47,6 +47,8 @@ def text(notification: Notification, language: str) -> str:
             key += "_borrower" if notification.user_id == loan.borrower_id else "_lender"
     if request:
         values["community"] = request.community.name
+    if notification.community:
+        values["community"] = notification.community.name
     if item:
         values["item"] = item.title
     return phrase(language, key, **values)

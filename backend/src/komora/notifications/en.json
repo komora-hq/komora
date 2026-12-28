@@ -4,6 +4,7 @@
   "loan_declined": "{who} can't lend it, {dates}",
   "loan_taken": "Someone else will have it, {dates}. You can ask for other dates",
   "loan_cancelled": "{who} cancelled the loan, {dates}",
+  "loan_left_community": "{who} is no longer in {community}, so the loan was cancelled, {dates}",
   "loan_message": "New message from {who}",
   "loan_due": "Please give it back to {who} tomorrow",
   "loan_overdue_borrower": "It was due back on {end}. Please give it back to {who}",

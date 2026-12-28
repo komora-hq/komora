@@ -115,7 +115,10 @@ async def test_after_leaving(olena: Browser, join: Join, new_browser: NewBrowser
     assert [r["title"] for r in await olena.get("/communities/building-12/requests")] == ["Hammer"]
     assert not (await olena.get(f"/requests/{request['id']}"))["open"]
     told = await olena.told()
-    assert sum("Taras cancelled the loan" in line for line in told) == 2
+    assert (
+        sum("Taras is no longer in Building 12, so the loan was cancelled" in line for line in told)
+        == 2
+    )
     assert not [line for line in await taras.told() if "Hammer" in line]
 
 

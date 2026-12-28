@@ -407,6 +407,8 @@ class NotificationKind(StrEnum):
     LOAN_DECLINED = "loan_declined"
     LOAN_TAKEN = "loan_taken"
     LOAN_CANCELLED = "loan_cancelled"
+    LOAN_LEFT_COMMUNITY = "loan_left_community"
+    """Cancelled because someone left the community, or was removed from it."""
     LOAN_MESSAGE = "loan_message"
     LOAN_DUE = "loan_due"
     LOAN_OVERDUE = "loan_overdue"
@@ -458,6 +460,10 @@ class Notification(Base):
     loan_id: Mapped[UUID | None] = mapped_column(ForeignKey("loans.id", ondelete="CASCADE"))
     request_id: Mapped[UUID | None] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"))
     item_id: Mapped[UUID | None] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"))
+    community_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE")
+    )
+    """For news about the community itself, such as someone no longer being in it."""
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     read_at: Mapped[datetime | None]
     emailed_at: Mapped[datetime | None]
@@ -470,3 +476,4 @@ class Notification(Base):
     loan: Mapped[Loan | None] = relationship()
     request: Mapped[ItemRequest | None] = relationship()
     item: Mapped[Item | None] = relationship()
+    community: Mapped[Community | None] = relationship()
