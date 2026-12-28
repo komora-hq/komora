@@ -26,6 +26,10 @@ class FakeTelegram:
         """Every message the bot sent: the chat and the text."""
         self.blocked: set[int] = set()
         """Chats of people who stopped the bot."""
+        self.refusing: set[int] = set()
+        """Chats that every message to is refused for, as if it were malformed."""
+        self.tries: list[int] = []
+        """The chat of every message the bot tried to send, sent or not."""
         self._waiting: list[dict[str, Any]] = []
 
     def write(self, chat: int, text: str, language: str = "en", kind: str = "private") -> None:
@@ -58,6 +62,11 @@ class FakeTelegram:
                     await asyncio.sleep(min(body.get("timeout", 0), 0.2))
                 return _ok(list(self._waiting))
             if method == "sendMessage":
+                self.tries.append(body["chat_id"])
+                too_long = len(body["text"].encode("utf-16-le")) > 4096 * 2
+                if too_long or body["chat_id"] in self.refusing:
+                    description = "Bad Request: message is too long"
+                    return JSONResponse({"ok": False, "description": description}, 400)
                 if body["chat_id"] in self.blocked:
                     description = "Forbidden: bot was blocked by the user"
                     return JSONResponse({"ok": False, "description": description}, 403)

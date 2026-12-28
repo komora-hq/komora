@@ -18,8 +18,23 @@ class TelegramUnavailable(Exception):
     """Telegram does not answer, refuses the token, or asks us to slow down."""
 
 
+class MessageRefused(TelegramUnavailable):
+    """Telegram works, but refuses this one message. The others can still be sent."""
+
+
 class Blocked(Exception):
     """The person stopped the bot or deleted the chat, so they cannot be written to."""
+
+
+LONGEST = 4096
+"""Telegram's limit for a message, counted in UTF-16 units: most emoji count twice."""
+
+
+def shorten(text: str) -> str:
+    if len(text.encode("utf-16-le")) <= LONGEST * 2:
+        return text
+    # Cutting inside an emoji leaves half of it, which is dropped.
+    return text.encode("utf-16-le")[: (LONGEST - 1) * 2].decode("utf-16-le", "ignore") + "…"
 
 
 class Telegram:
@@ -44,7 +59,7 @@ class Telegram:
         return found
 
     async def send(self, chat_id: int, text: str) -> None:
-        await self._call("sendMessage", {"chat_id": chat_id, "text": text[:4096]}, seconds=30)
+        await self._call("sendMessage", {"chat_id": chat_id, "text": shorten(text)}, seconds=30)
 
     async def _call(self, method: str, body: dict[str, Any], seconds: float) -> Any:
         try:
@@ -61,6 +76,9 @@ class Telegram:
         description = str(answer.get("description", ""))
         if response.status_code == 403 or "chat not found" in description:
             raise Blocked(description)
+        if response.status_code == 400:
+            raise MessageRefused(f"{response.status_code}: {description}")
+        # Such as a wrong token, too many messages, or trouble at Telegram.
         raise TelegramUnavailable(f"{response.status_code}: {description}")
 
 

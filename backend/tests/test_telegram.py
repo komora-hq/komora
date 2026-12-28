@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from telegram_service import BOT, FakeTelegram
 from test_worker import REQUESTS, some_time_passes
 
-from komora.notifications.telegram import TelegramUnavailable
+from komora.notifications.telegram import TelegramUnavailable, shorten
 from komora.worker import Worker
 
 OLENA_CHAT = 1001
@@ -183,3 +183,32 @@ async def test_admins_set_up_the_bot(
     assert removed.json()["telegram"]["token_set"] is False
     assert (await olena.user() or {})["telegram"] == "not_set_up"
     assert (await olena.http.post("/api/me/telegram")).status_code == 404
+
+
+async def test_a_refused_message_holds_up_nobody(
+    olena: Browser,
+    neighbour: Browser,
+    telegram: FakeTelegram,
+    worker: Worker,
+    db: AsyncSession,
+) -> None:
+    await connect(olena, telegram, worker, OLENA_CHAT)
+    await connect(neighbour, telegram, worker, TARAS_CHAT)
+    telegram.refusing.add(OLENA_CHAT)
+    await neighbour.ask(await olena.add_item("Ladder"), 1, 1)
+    await olena.ask(await neighbour.add_item("Drill"), 1, 1)
+    await some_time_passes(db)
+    await worker.send_telegrams()
+    await worker.send_telegrams()
+    assert telegram.texts_to(TARAS_CHAT)[-1].startswith("Drill: Olena wants to borrow it")
+    assert telegram.tries.count(OLENA_CHAT) == 2  # The hello, and the news once.
+
+
+@pytest.mark.parametrize("letter", ["a", "ї", "😀"])
+def test_long_messages_are_cut_to_what_telegram_takes(letter: str) -> None:
+    text = letter * 5000
+    short = shorten(text)
+    units = len(short.encode("utf-16-le")) // 2
+    assert 4000 < units <= 4096 and short.endswith("…")
+    short.encode("utf-8")  # No half of an emoji is left.
+    assert shorten("😀" * 2048) == "😀" * 2048

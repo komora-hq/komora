@@ -330,6 +330,9 @@ class Worker:
                     except telegram.Blocked:
                         log.info("Someone stopped the Telegram bot, so it no longer writes to them")
                         user.telegram_chat = None
+                    except telegram.MessageRefused as error:
+                        # Sending it again would fail again, and hold up everyone after it.
+                        log.warning("Telegram refused a message, so it is skipped: %s", error)
                     except telegram.TelegramUnavailable as error:
                         trouble = error  # Keep what was sent, and send the rest later.
                         break
@@ -366,7 +369,7 @@ class Worker:
             if isinstance(message, dict) and message.get("chat", {}).get("type") == "private":
                 answer = await self._answer_telegram(message)
                 if answer:
-                    with suppress(telegram.Blocked):
+                    with suppress(telegram.Blocked, telegram.MessageRefused):
                         await bot.send(int(message["chat"]["id"]), answer)
 
     async def _answer_telegram(self, message: dict[str, Any]) -> str | None:
