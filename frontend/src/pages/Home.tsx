@@ -58,13 +58,15 @@ export function Home() {
       </div>
 
       <Section id="how" title={t('landing.how')}>
-        <ol className="grid gap-8 sm:grid-cols-3">
+        <ol className="grid gap-8 lg:grid-cols-3">
           {STEPS.map((step, index) => (
             <li key={step} className="flex flex-col gap-3">
-              <span className="flex size-9 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
-                {index + 1}
-              </span>
-              <h3 className="text-lg font-semibold">{t(`landing.steps.${step}.title`)}</h3>
+              <h3 className="flex items-center gap-3 text-lg font-semibold">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-base text-primary-foreground">
+                  {index + 1}
+                </span>
+                {t(`landing.steps.${step}.title`)}
+              </h3>
               <p className="text-muted-foreground">{t(`landing.steps.${step}.text`)}</p>
             </li>
           ))}
