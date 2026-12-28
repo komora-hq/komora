@@ -9,7 +9,7 @@ const ADMIN_PASSWORD = process.env.KEYCLOAK_ADMIN_PASSWORD ?? 'admin'
 
 test('signing someone out in Keycloak signs them out of Komora', async ({ page, request }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: /Sign in with/ }).click()
+  await page.getByRole('link', { name: /Sign in with/ }).first().click() // The home page has two.
   await page.locator('#username').fill('olena@example.org')
   await page.locator('#password').fill('komora') // Public, see the README.
   await page.locator('[type=submit]').click()

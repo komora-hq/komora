@@ -14,7 +14,12 @@ export function Nav() {
       aria-label={t('nav.label')}
       className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-card pb-[env(safe-area-inset-bottom)] sm:static sm:flex sm:gap-1 sm:border-0 sm:bg-transparent sm:p-0"
     >
-      <NavItem to="/" pages={/^\/($|c\/|new$)/} icon={UsersIcon} label={t('nav.communities')} />
+      <NavItem
+        to="/communities"
+        pages={/^\/(communities$|c\/|new$)/}
+        icon={UsersIcon}
+        label={t('nav.communities')}
+      />
       <NavItem to="/loans" pages={/^\/loans/} icon={HandshakeIcon} label={t('nav.loans')} />
       <NavItem
         to="/items"

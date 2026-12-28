@@ -4,8 +4,8 @@ import { useLocation } from 'react-router'
 import { useSession } from '@/api/queries'
 import { ButtonLink } from './ButtonLink'
 
-/** One button per identity provider. After signing in, people come back to this page. */
-export function SignInButtons() {
+/** One button per identity provider. Afterwards people come back here, or go to `returnTo`. */
+export function SignInButtons({ returnTo }: { returnTo?: string }) {
   const { t, i18n } = useTranslation()
   const { providers } = useSession()
   const { pathname, search } = useLocation()
@@ -14,7 +14,7 @@ export function SignInButtons() {
   const failed = query.get('signin') === 'failed'
   query.delete('signin')
   const page = query.size ? `${pathname}?${query}` : pathname
-  const settings = new URLSearchParams({ return_to: page, lang: i18n.language })
+  const settings = new URLSearchParams({ return_to: returnTo ?? page, lang: i18n.language })
   const address = (id: string) => `/api/auth/login/${id}?${settings}`
 
   return (

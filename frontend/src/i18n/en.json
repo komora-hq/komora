@@ -25,6 +25,77 @@
     "settings": "Settings",
     "admin": "Server settings"
   },
+  "landing": {
+    "intro": "Komora is a shared storeroom for your building, office or club. Everyone shares the things they rarely use, so nobody has to buy a ladder for one afternoon.",
+    "openCommunities": "Open your communities",
+    "how": "How it works",
+    "steps": {
+      "add": {
+        "title": "Add what you can lend",
+        "text": "A photo and a name are enough. Choose which of your communities can see it."
+      },
+      "find": {
+        "title": "Find it, or ask for it",
+        "text": "Search everyone's things. If nobody has added it yet, ask, and the others hear about it."
+      },
+      "borrow": {
+        "title": "Borrow it and give it back",
+        "text": "Pick the days and ask. Once the owner agrees, you arrange the hand-over by phone or messenger, and the owner marks it as returned."
+      }
+    },
+    "features": "What it does",
+    "feature": {
+      "search": {
+        "title": "Search that understands you",
+        "text": "Finds things by what they are for, not only by their name, and forgives typos."
+      },
+      "photos": {
+        "title": "Filled in from photos",
+        "text": "Take a photo, and Komora suggests a name, a description and a category. You change whatever you like."
+      },
+      "requests": {
+        "title": "Ask the community",
+        "text": "Looking for something nobody has added? Ask. When someone adds it, it is kept for you for two days."
+      },
+      "help": {
+        "title": "Not only things",
+        "text": "Offer help too: lessons, advice, or setting up someone's phone or computer."
+      },
+      "contacts": {
+        "title": "No chat to keep up with",
+        "text": "People get in touch directly, by phone, Telegram or WhatsApp. Komora keeps track of who has what, and until when."
+      },
+      "reminders": {
+        "title": "Reminders that find you",
+        "text": "Requests, answers and reminders to give things back come by email or Telegram, as you prefer."
+      }
+    },
+    "ai": "Search by meaning and filling in from photos need an AI service, which whoever runs your Komora can turn on.",
+    "groups": "For people who know each other",
+    "groupsIntro": "A community is private: only people with an invite link can join, and its admins look after who is in it.",
+    "group": {
+      "building": {
+        "title": "A building or a street",
+        "text": "Neighbours share ladders, drills and tents instead of each buying their own."
+      },
+      "office": {
+        "title": "An office",
+        "text": "Colleagues lend each other projectors, books and board games, and share what they know."
+      },
+      "club": {
+        "title": "A club or a group of friends",
+        "text": "Camping gear, costumes and instruments, for whoever needs them this weekend."
+      },
+      "companies": {
+        "title": "A group of companies",
+        "text": "One community for each company and one for the whole group. Owners choose where each thing is shared."
+      }
+    },
+    "open": "Free and open source",
+    "openText": "Komora is free software under the AGPL licence. Run it on your own server with Docker, so names, photos and things stay with you. People sign in with Google, Microsoft or their organization's own login.",
+    "source": "Source code on GitHub",
+    "start": "Start with the people around you"
+  },
   "home": {
     "title": "Your communities",
     "new": "New community",

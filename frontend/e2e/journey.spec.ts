@@ -33,7 +33,7 @@ async function newPage(browser: Browser, options = {}): Promise<Page> {
 
 /** Creates an account in Keycloak, which first checks the address and then asks for a password. */
 async function createAccount(page: Page, name: string, button: string) {
-  await page.getByRole('link', { name: button }).click()
+  await page.getByRole('link', { name: button }).first().click() // The home page has two.
   await page.locator('#email').fill(addressOf(name))
   await page.locator('#firstName').fill(name)
   await page.locator('#lastName').fill('Koval')
@@ -267,10 +267,17 @@ test('two neighbours share things', async ({ browser }) => {
     await expect(olena.getByText('Проєктор')).toHaveCount(0)
   })
 
+  await test.step('The logo leads to the page about Komora, and back to her communities', async () => {
+    await olena.getByRole('link', { name: 'Komora', exact: true }).click()
+    await expect(olena.getByRole('heading', { name: 'How it works' })).toBeVisible()
+    await olena.getByRole('link', { name: 'Open your communities' }).first().click()
+    await expect(olena.getByRole('heading', { name: 'Your communities' })).toBeVisible()
+  })
+
   await test.step('She signs out of Komora and Keycloak', async () => {
     await olena.getByRole('button', { name: 'Your account' }).click()
     await olena.getByRole('menuitem', { name: 'Sign out' }).click()
-    await olena.getByRole('link', { name: /Keycloak/ }).click()
+    await olena.getByRole('link', { name: /Keycloak/ }).first().click()
     await expect(olena.locator('#password')).toBeVisible()
   })
 })

@@ -3,6 +3,7 @@ import { Admin } from './pages/Admin'
 import { AdminProviders } from './pages/AdminProviders'
 import { AdminSettings } from './pages/AdminSettings'
 import { AIAnswers } from './pages/AIAnswers'
+import { Communities } from './pages/Communities'
 import { Community } from './pages/Community'
 import { ErrorPage, NotFound } from './pages/ErrorPage'
 import { Home } from './pages/Home'
@@ -33,11 +34,12 @@ export const router = createBrowserRouter([
       {
         errorElement: <ErrorPage />,
         children: [
+          { index: true, element: <Home /> },
           { path: 'join/:token', element: <Join /> },
           {
             element: <MembersOnly />,
             children: [
-              { index: true, element: <Home /> },
+              { path: 'communities', element: <Communities /> },
               { path: 'new', element: <NewCommunity /> },
               {
                 path: 'c/:slug',

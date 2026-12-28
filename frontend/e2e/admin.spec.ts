@@ -8,7 +8,7 @@ const shots = process.env.SCREENSHOTS
 
 test('an admin looks at the settings, sign-in and AI answers', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: /Sign in with/ }).click()
+  await page.getByRole('link', { name: /Sign in with/ }).first().click() // The home page has two.
   await page.locator('#username').fill('olena@example.org')
   await page.locator('#password').fill('komora') // Public, see the README.
   await page.locator('[type=submit]').click()

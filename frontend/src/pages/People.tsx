@@ -228,7 +228,7 @@ function Leave({ community }: { community: CommunityInfo }) {
   const navigate = useNavigate()
   const leave = useMutation({
     mutationFn: () => api.leaveCommunity(community.slug),
-    onSuccess: () => navigate('/'),
+    onSuccess: () => navigate('/communities'),
   })
   const alone = community.member_count === 1
   if (community.role === 'owner' && !alone) {

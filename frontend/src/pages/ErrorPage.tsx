@@ -32,7 +32,7 @@ function Explanation({ code }: { code: ApiError['code'] }) {
         <Button onClick={() => window.location.reload()}>{t('errors.retry')}</Button>
       ) : (
         // Loads the page anew, so that it starts from fresh data.
-        <ButtonLink reloadDocument to="/">
+        <ButtonLink reloadDocument to="/communities">
           {t('errors.home')}
         </ButtonLink>
       )}

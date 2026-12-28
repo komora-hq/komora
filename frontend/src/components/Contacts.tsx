@@ -9,9 +9,6 @@ import { Field } from './Field'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 
-export const hasContacts = ({ phone, telegram, whatsapp }: Contacts) =>
-  !!(phone || telegram || whatsapp)
-
 // The same rules as on the server, so that mistakes show up before saving.
 const isPhone = (value: string) => {
   const digits = value.replace(/\D/g, '').length
