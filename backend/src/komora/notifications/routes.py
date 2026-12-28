@@ -5,7 +5,8 @@ from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import select
 
 from komora.auth.sessions import CurrentUser
 from komora.db import Db
@@ -13,7 +14,8 @@ from komora.errors import Problem
 from komora.fields import Language
 from komora.models import Notification
 from komora.notifications import texts
-from komora.notifications.notify import mark_read, with_details
+from komora.notifications.notify import mark_read
+from komora.notifications.notify import with_details
 
 router = APIRouter(tags=["notifications"], responses={401: {"model": Problem}})
 

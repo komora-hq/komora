@@ -5,23 +5,41 @@ import warnings
 from collections.abc import Sequence
 from datetime import timedelta
 from io import BytesIO
-from typing import Annotated, Literal
-from uuid import UUID, uuid7
+from typing import Annotated
+from typing import Literal
+from uuid import UUID
+from uuid import uuid7
 
-from fastapi import APIRouter, File, Request, Response, UploadFile
-from PIL import Image, ImageOps
+from fastapi import APIRouter
+from fastapi import File
+from fastapi import Request
+from fastapi import Response
+from fastapi import UploadFile
+from PIL import Image
+from PIL import ImageOps
 from pillow_heif import register_heif_opener
-from sqlalchemy import delete, exists, func, literal, or_, select
+from sqlalchemy import delete
+from sqlalchemy import exists
+from sqlalchemy import func
+from sqlalchemy import literal
+from sqlalchemy import or_
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora.auth.sessions import CurrentUser, is_admin
+from komora.auth.sessions import CurrentUser
+from komora.auth.sessions import is_admin
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
 from komora.fields import PhotoInfo
 from komora.items.access import visible_to
 from komora.items.cards import photo_info
 from komora.items.storage import Storage
-from komora.models import Item, Loan, Photo, Suggestion
+from komora.models import Item
+from komora.models import Loan
+from komora.models import Photo
+from komora.models import Suggestion
 
 register_heif_opener()  # The format iPhones save photos in.
 

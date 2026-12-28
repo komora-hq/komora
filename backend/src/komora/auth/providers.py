@@ -1,10 +1,13 @@
 """The identity providers people can sign in with."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
+from collections.abc import Iterator
 
-from authlib.integrations.starlette_client import OAuth, StarletteOAuth2App
+from authlib.integrations.starlette_client import OAuth
+from authlib.integrations.starlette_client import StarletteOAuth2App
 
-from komora.errors import ApiError, ErrorCode
+from komora.errors import ApiError
+from komora.errors import ErrorCode
 from komora.settings import OIDCProvider
 
 

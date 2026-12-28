@@ -6,10 +6,14 @@ Komora works without one. Any service with an OpenAI-style API will do, such as 
 from base64 import b64encode
 from collections.abc import Sequence
 from textwrap import shorten
-from typing import Annotated, Any
+from typing import Annotated
+from typing import Any
 
 import httpx2
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import Field
+from pydantic import ValidationError
 
 from komora.fields import Language
 from komora.models import Category

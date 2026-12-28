@@ -5,13 +5,19 @@ from datetime import date
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from komora.fields import PersonRef, PhotoInfo
-from komora.models import Item, Loan, LoanStatus, Photo, User
+from komora.fields import PersonRef
+from komora.fields import PhotoInfo
+from komora.models import Item
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import Photo
+from komora.models import User
 
 
 class ItemCard(BaseModel):

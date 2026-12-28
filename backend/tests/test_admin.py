@@ -3,8 +3,12 @@
 from typing import Any
 
 import pytest
-from ai_service import PHOTO_MODEL, SEARCH_MODEL, TEXT_MODEL, FakeAI
-from conftest import Browser, NewBrowser
+from ai_service import PHOTO_MODEL
+from ai_service import SEARCH_MODEL
+from ai_service import TEXT_MODEL
+from ai_service import FakeAI
+from conftest import Browser
+from conftest import NewBrowser
 from fastapi import FastAPI
 from mail_server import FakeMailServer
 from pydantic import SecretStr

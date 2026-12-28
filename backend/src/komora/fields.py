@@ -1,12 +1,17 @@
 """Texts that people type, and small things that several parts of the API share."""
 
 import re
-from datetime import date, datetime
-from typing import Annotated, Literal
+from datetime import date
+from datetime import datetime
+from typing import Annotated
+from typing import Literal
 from uuid import UUID
 
-from fastapi import Depends, Request
-from pydantic import AfterValidator, BaseModel, StringConstraints
+from fastapi import Depends
+from fastapi import Request
+from pydantic import AfterValidator
+from pydantic import BaseModel
+from pydantic import StringConstraints
 
 Language = Literal["en", "uk"]
 

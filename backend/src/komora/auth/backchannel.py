@@ -8,21 +8,27 @@ https://openid.net/specs/openid-connect-backchannel-1_0.html
 
 import logging
 import time
-from typing import Annotated, Any
+from typing import Annotated
+from typing import Any
 
 import httpx2
 from authlib.integrations.starlette_client import OAuthError
-from fastapi import APIRouter, Form, Request, Response
+from fastapi import APIRouter
+from fastapi import Form
+from fastapi import Request
+from fastapi import Response
 from fastapi.responses import JSONResponse
 from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet
-from sqlalchemy import delete, select
+from sqlalchemy import delete
+from sqlalchemy import select
 
 from komora.db import Db
 from komora.errors import ApiError
 from komora.live import Live
-from komora.models import Identity, LoginSession
+from komora.models import Identity
+from komora.models import LoginSession
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["auth"])

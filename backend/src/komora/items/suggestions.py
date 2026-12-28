@@ -2,20 +2,36 @@
 
 import asyncio
 import logging
-from typing import Annotated, Literal
-from uuid import UUID, uuid7
+from typing import Annotated
+from typing import Literal
+from uuid import UUID
+from uuid import uuid7
 
-from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
-from sqlalchemy import func, select, update
+from fastapi import APIRouter
+from fastapi import Request
+from pydantic import BaseModel
+from pydantic import Field
+from sqlalchemy import func
+from sqlalchemy import select
+from sqlalchemy import update
 
-from komora.ai import AI, AIAnswerUnusable, AIUnavailable
+from komora.ai import AI
+from komora.ai import AIAnswerUnusable
+from komora.ai import AIUnavailable
 from komora.auth.sessions import CurrentUser
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import Language, Paragraphs, Title
-from komora.items.photos import MAX_PHOTOS, copy_for_ai, read_file
-from komora.models import Category, Photo, Suggestion
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.fields import Language
+from komora.fields import Paragraphs
+from komora.fields import Title
+from komora.items.photos import MAX_PHOTOS
+from komora.items.photos import copy_for_ai
+from komora.items.photos import read_file
+from komora.models import Category
+from komora.models import Photo
+from komora.models import Suggestion
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["items"], responses={status: {"model": Problem} for status in (401, 404)})

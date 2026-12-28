@@ -1,6 +1,7 @@
 """A small mail server that keeps every email. It can refuse some of them, or break off."""
 
-from asyncio import StreamReader, StreamWriter
+from asyncio import StreamReader
+from asyncio import StreamWriter
 from email import message_from_bytes
 from email.message import EmailMessage
 from email.policy import default

@@ -1,6 +1,7 @@
 """Answering a request with an item, and keeping that item for the person who asked."""
 
-from datetime import date, timedelta
+from datetime import date
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -8,8 +9,15 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager
 
-from komora.errors import ApiError, ErrorCode
-from komora.models import Item, ItemRequest, Membership, NotificationKind, Offer, Share, User
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.models import Item
+from komora.models import ItemRequest
+from komora.models import Membership
+from komora.models import NotificationKind
+from komora.models import Offer
+from komora.models import Share
+from komora.models import User
 from komora.notifications.notify import about_offer
 
 KEPT_DAYS = 2

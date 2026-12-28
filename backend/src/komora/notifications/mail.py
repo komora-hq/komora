@@ -4,10 +4,13 @@ import logging
 import smtplib
 from collections.abc import Sequence
 from email.message import EmailMessage
-from email.utils import formataddr, formatdate, make_msgid
+from email.utils import formataddr
+from email.utils import formatdate
+from email.utils import make_msgid
 from html import escape
 
-from komora.models import Notification, User
+from komora.models import Notification
+from komora.models import User
 from komora.notifications import texts
 from komora.settings import Settings
 

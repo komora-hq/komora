@@ -2,27 +2,41 @@
 
 import logging
 import secrets
-from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
+from typing import Any
+from typing import Literal
 from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx2
 from authlib.integrations.starlette_client import OAuthError
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter
+from fastapi import Request
+from fastapi import Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 
-from komora.auth.accounts import Profile, account_for
+from komora.auth.accounts import Profile
+from komora.auth.accounts import account_for
 from komora.auth.providers import Providers
-from komora.auth.sessions import COOKIE, CurrentUser, MaybeSession, is_admin, open_session
+from komora.auth.sessions import COOKIE
+from komora.auth.sessions import CurrentUser
+from komora.auth.sessions import MaybeSession
+from komora.auth.sessions import is_admin
+from komora.auth.sessions import open_session
 from komora.contacts import contacts_of
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import Contacts, Language
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.fields import Contacts
+from komora.fields import Language
 from komora.models import User
-from komora.notifications.telegram import Telegram, TelegramUnavailable
+from komora.notifications.telegram import Telegram
+from komora.notifications.telegram import TelegramUnavailable
 from komora.settings import Settings
 
 log = logging.getLogger(__name__)

@@ -1,22 +1,40 @@
 """Communities, their members and the links that let people join."""
 
 import secrets
-from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
+from typing import Annotated
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, StringConstraints
-from sqlalchemy import ColumnElement, exists, func, or_, select, update
+from fastapi import APIRouter
+from fastapi import Depends
+from fastapi import Request
+from pydantic import BaseModel
+from pydantic import StringConstraints
+from sqlalchemy import ColumnElement
+from sqlalchemy import exists
+from sqlalchemy import func
+from sqlalchemy import or_
+from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from komora.auth.sessions import CurrentUser, MaybeSession
+from komora.auth.sessions import CurrentUser
+from komora.auth.sessions import MaybeSession
 from komora.communities.slugs import slugify
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.models import Community, Invite, Membership, Role, User
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.models import Community
+from komora.models import Invite
+from komora.models import Membership
+from komora.models import Role
+from komora.models import User
 
 router = APIRouter(
     tags=["communities"],

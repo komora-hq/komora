@@ -1,6 +1,7 @@
 """How people reach each other. Komora has no chat, so lenders and borrowers get in touch."""
 
-from komora.errors import ApiError, ErrorCode
+from komora.errors import ApiError
+from komora.errors import ErrorCode
 from komora.fields import Contacts
 from komora.models import User
 

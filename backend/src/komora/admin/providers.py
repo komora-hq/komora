@@ -1,17 +1,25 @@
 """Identity providers that admins add on screen, such as Google or a company's Microsoft account."""
 
-from typing import Annotated, Literal
+from typing import Annotated
+from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx2
-from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field, SecretStr, StringConstraints
+from fastapi import APIRouter
+from fastapi import Request
+from pydantic import BaseModel
+from pydantic import Field
+from pydantic import SecretStr
+from pydantic import StringConstraints
 
 from komora.auth.sessions import AdminUser
 from komora.communities.slugs import slugify
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.live import PROVIDERS, Live
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.live import PROVIDERS
+from komora.live import Live
 from komora.settings import OIDCProvider
 
 router = APIRouter(

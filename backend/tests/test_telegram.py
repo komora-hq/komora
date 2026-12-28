@@ -1,16 +1,20 @@
 """Notifications through Komora's Telegram bot."""
 
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs
+from urllib.parse import urlsplit
 
 import pytest
 from conftest import Browser
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from telegram_service import BOT, FakeTelegram
-from test_worker import REQUESTS, some_time_passes
+from telegram_service import BOT
+from telegram_service import FakeTelegram
+from test_worker import REQUESTS
+from test_worker import some_time_passes
 
-from komora.notifications.telegram import TelegramUnavailable, shorten
+from komora.notifications.telegram import TelegramUnavailable
+from komora.notifications.telegram import shorten
 from komora.worker import Worker
 
 OLENA_CHAT = 1001

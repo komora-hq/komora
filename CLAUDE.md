@@ -2,6 +2,26 @@
 
 How to run, test and check everything is in the README, under "Work on it".
 
+## Python code
+
+`backend/pyproject.toml` and `.pre-commit-config.yaml` are the authority; this is the summary. Run
+`uvx pre-commit install` once per clone, and the hooks apply most of it on every commit.
+
+- Python 3.14 (`backend/.python-version`, `requires-python`).
+- Formatting: `ruff format`, which formats like black, with `line-length = 100`. It is set in
+  `pyproject.toml` only, never in editor settings.
+- Imports: ruff's isort rules, one import per line (`force-single-line`): never `from x import a, b`.
+  Three groups with a blank line between them, each sorted alphabetically: the standard library, third
+  party, then `komora`, which is first party.
+- `ruff check --fix` removes unused imports, so don't keep one "for later".
+- The hooks also trim trailing spaces, end every file with one newline, check YAML and refuse large
+  files.
+- Settings come from environment variables through pydantic-settings (`komora/settings.py`).
+- Comments explain why, not what. Code, comments and docs are in English; what people see is in
+  English and Ukrainian, through the translation files.
+- A test that is known to be broken is skipped by name with `@pytest.mark.skip(reason=...)` in its
+  file, never by removing a check from the release workflow.
+
 ## Database migrations
 
 Always create a migration with Alembic's own command. Never write the file, its name or its revision id

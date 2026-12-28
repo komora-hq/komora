@@ -1,25 +1,43 @@
 """Asking a community for something nobody has added yet."""
 
 from collections.abc import Sequence
-from datetime import date, datetime
+from datetime import date
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement
+from sqlalchemy import func
+from sqlalchemy import or_
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from komora.auth.sessions import CurrentUser
 from komora.communities.routes import CurrentMembership
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import CommunityRef, Paragraphs, PersonRef, Title, Today
-from komora.items.access import own_item, visible_to
-from komora.items.cards import ItemCard, cards
-from komora.models import Item, ItemRequest, Membership, Offer, Role, User
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.fields import CommunityRef
+from komora.fields import Paragraphs
+from komora.fields import PersonRef
+from komora.fields import Title
+from komora.fields import Today
+from komora.items.access import own_item
+from komora.items.access import visible_to
+from komora.items.cards import ItemCard
+from komora.items.cards import cards
+from komora.models import Item
+from komora.models import ItemRequest
+from komora.models import Membership
+from komora.models import Offer
+from komora.models import Role
+from komora.models import User
 from komora.notifications.notify import about_new_request
-from komora.requests.offers import offer_item, visible_request
+from komora.requests.offers import offer_item
+from komora.requests.offers import visible_request
 
 router = APIRouter(
     tags=["requests"],

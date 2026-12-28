@@ -1,34 +1,51 @@
 """Borrowing: someone asks for dates, the owner answers, and later marks the item as returned."""
 
-from datetime import date, timedelta
-from typing import Annotated, Self
+from datetime import date
+from datetime import timedelta
+from typing import Annotated
+from typing import Self
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, model_validator
-from sqlalchemy import ColumnElement, Select, func, or_, select, update
+from fastapi import APIRouter
+from fastapi import Depends
+from fastapi import Request
+from pydantic import BaseModel
+from pydantic import model_validator
+from sqlalchemy import ColumnElement
+from sqlalchemy import Select
+from sqlalchemy import func
+from sqlalchemy import or_
+from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import contains_eager, joinedload
+from sqlalchemy.orm import contains_eager
+from sqlalchemy.orm import joinedload
 
 from komora.auth.sessions import CurrentUser
-from komora.contacts import contacts_of, must_be_reachable
+from komora.contacts import contacts_of
+from komora.contacts import must_be_reachable
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import Contacts, Paragraphs, PersonRef, PhotoInfo, Today
-from komora.items.access import OPEN, visible_item
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.fields import Contacts
+from komora.fields import Paragraphs
+from komora.fields import PersonRef
+from komora.fields import PhotoInfo
+from komora.fields import Today
+from komora.items.access import OPEN
+from komora.items.access import visible_item
 from komora.items.cards import photo_info
-from komora.models import (
-    Category,
-    CategoryKind,
-    Item,
-    ItemRequest,
-    Loan,
-    LoanStatus,
-    NotificationKind,
-    Offer,
-    User,
-)
+from komora.models import Category
+from komora.models import CategoryKind
+from komora.models import Item
+from komora.models import ItemRequest
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import NotificationKind
+from komora.models import Offer
+from komora.models import User
 from komora.notifications.notify import about_loan
 from komora.requests.offers import kept_offer
 

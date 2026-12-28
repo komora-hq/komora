@@ -1,8 +1,13 @@
 import asyncio
 import re
 import subprocess
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
-from datetime import UTC, datetime, timedelta
+from collections.abc import AsyncIterator
+from collections.abc import Awaitable
+from collections.abc import Callable
+from collections.abc import Iterator
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
 from email.message import EmailMessage
 from io import BytesIO
 from pathlib import Path
@@ -10,18 +15,28 @@ from typing import Any
 
 import httpx2
 import pytest
-from ai_service import IN_PHOTOS, PHOTO_MODEL, SEARCH_MODEL, TEXT_MODEL, FakeAI, running_ai
+from ai_service import IN_PHOTOS
+from ai_service import PHOTO_MODEL
+from ai_service import SEARCH_MODEL
+from ai_service import TEXT_MODEL
+from ai_service import FakeAI
+from ai_service import running_ai
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from mail_server import FakeMailServer
 from PIL import Image
-from provider import CLIENT_ID, CLIENT_SECRET, OUTSIDE, FakeProvider, running_provider
+from provider import CLIENT_ID
+from provider import CLIENT_SECRET
+from provider import OUTSIDE
+from provider import FakeProvider
+from provider import running_provider
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from telegram_service import TOKEN as TELEGRAM_TOKEN
-from telegram_service import FakeTelegram, running_telegram
+from telegram_service import FakeTelegram
+from telegram_service import running_telegram
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import HttpWaitStrategy

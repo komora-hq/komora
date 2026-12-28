@@ -1,31 +1,37 @@
 """Database tables."""
 
-from datetime import date, datetime
+from datetime import date
+from datetime import datetime
 from enum import StrEnum
-from typing import Any, ClassVar
-from uuid import UUID, uuid7
+from typing import Any
+from typing import ClassVar
+from uuid import UUID
+from uuid import uuid7
 
 from pgvector import HalfVector
 from pgvector.sqlalchemy import HALFVEC
-from sqlalchemy import (
-    ARRAY,
-    BigInteger,
-    CheckConstraint,
-    Computed,
-    DateTime,
-    Enum,
-    ForeignKey,
-    Index,
-    MetaData,
-    String,
-    UniqueConstraint,
-    Uuid,
-    func,
-    text,
-    true,
-)
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, ExcludeConstraint
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy import ARRAY
+from sqlalchemy import BigInteger
+from sqlalchemy import CheckConstraint
+from sqlalchemy import Computed
+from sqlalchemy import DateTime
+from sqlalchemy import Enum
+from sqlalchemy import ForeignKey
+from sqlalchemy import Index
+from sqlalchemy import MetaData
+from sqlalchemy import String
+from sqlalchemy import UniqueConstraint
+from sqlalchemy import Uuid
+from sqlalchemy import func
+from sqlalchemy import text
+from sqlalchemy import true
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
+from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import relationship
 
 
 class Base(DeclarativeBase):

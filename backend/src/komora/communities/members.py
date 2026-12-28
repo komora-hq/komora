@@ -1,37 +1,42 @@
 """Renaming a community, changing roles, removing people, and leaving."""
 
-from typing import Annotated, Literal
+from typing import Annotated
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel, StringConstraints
-from sqlalchemy import delete, exists, func, or_, select, update
+from pydantic import BaseModel
+from pydantic import StringConstraints
+from sqlalchemy import delete
+from sqlalchemy import exists
+from sqlalchemy import func
+from sqlalchemy import or_
+from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from komora.auth.sessions import CurrentUser
-from komora.communities.routes import (
-    AdminMembership,
-    CommunityInfo,
-    CurrentMembership,
-    Member,
-    member_count,
-)
+from komora.communities.routes import AdminMembership
+from komora.communities.routes import CommunityInfo
+from komora.communities.routes import CurrentMembership
+from komora.communities.routes import Member
+from komora.communities.routes import member_count
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.models import (
-    Community,
-    Item,
-    ItemRequest,
-    Loan,
-    LoanStatus,
-    Membership,
-    Notification,
-    NotificationKind,
-    Offer,
-    Role,
-    Share,
-    User,
-)
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.models import Community
+from komora.models import Item
+from komora.models import ItemRequest
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import Membership
+from komora.models import Notification
+from komora.models import NotificationKind
+from komora.models import Offer
+from komora.models import Role
+from komora.models import Share
+from komora.models import User
 from komora.notifications.notify import about_loan
 
 router = APIRouter(

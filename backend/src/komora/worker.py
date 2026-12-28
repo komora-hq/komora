@@ -5,36 +5,53 @@ What is still to be done is read from the tables themselves, so nothing is lost 
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable
+from collections.abc import Callable
+from collections.abc import Sequence
 from contextlib import suppress
-from datetime import datetime, timedelta
+from datetime import datetime
+from datetime import timedelta
 from typing import Any
 
 from pgvector import HalfVector
-from sqlalchemy import ColumnElement, and_, delete, exists, func, literal, or_, select, update
+from sqlalchemy import ColumnElement
+from sqlalchemy import and_
+from sqlalchemy import delete
+from sqlalchemy import exists
+from sqlalchemy import func
+from sqlalchemy import literal
+from sqlalchemy import or_
+from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from sqlalchemy.orm import aliased, joinedload
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.orm import aliased
+from sqlalchemy.orm import joinedload
 
-from komora.ai import AI, AIAnswerUnusable, AIUnavailable
+from komora.ai import AI
+from komora.ai import AIAnswerUnusable
+from komora.ai import AIUnavailable
 from komora.items import search
-from komora.items.photos import KEEP_UNSAVED, delete_unsaved
+from komora.items.photos import KEEP_UNSAVED
+from komora.items.photos import delete_unsaved
 from komora.items.storage import Storage
 from komora.live import Live
-from komora.models import (
-    Item,
-    ItemRequest,
-    Loan,
-    LoanStatus,
-    Notification,
-    NotificationKind,
-    Offer,
-    Share,
-    Suggestion,
-    User,
-)
-from komora.notifications import mail, telegram, texts
-from komora.notifications.notify import about_offer, with_details
+from komora.models import Item
+from komora.models import ItemRequest
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import Notification
+from komora.models import NotificationKind
+from komora.models import Offer
+from komora.models import Share
+from komora.models import Suggestion
+from komora.models import User
+from komora.notifications import mail
+from komora.notifications import telegram
+from komora.notifications import texts
+from komora.notifications.notify import about_offer
+from komora.notifications.notify import with_details
 from komora.settings import Settings
 
 log = logging.getLogger(__name__)

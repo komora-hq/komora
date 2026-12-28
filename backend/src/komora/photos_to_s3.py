@@ -5,7 +5,9 @@ Run it with: python -m komora.photos_to_s3
 
 import sys
 
-from komora.items.storage import Bucket, Folder, storage
+from komora.items.storage import Bucket
+from komora.items.storage import Folder
+from komora.items.storage import storage
 from komora.settings import Settings
 
 

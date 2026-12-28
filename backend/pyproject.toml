@@ -59,6 +59,10 @@ line-length = 100
 select = ["E", "F", "I", "UP", "B", "ASYNC", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"] # Ukrainian letters are not typos
 
+[tool.ruff.lint.isort]
+force-single-line = true # One import per line, so that diffs and merges touch one line each.
+known-first-party = ["komora"]
+
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]

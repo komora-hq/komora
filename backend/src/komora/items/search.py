@@ -6,11 +6,16 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from pgvector import HalfVector
-from sqlalchemy import ColumnElement, Select, cast, func, select
+from sqlalchemy import ColumnElement
+from sqlalchemy import Select
+from sqlalchemy import cast
+from sqlalchemy import func
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora.models import Item, Share
+from komora.models import Item
+from komora.models import Share
 
 _APOSTROPHES = str.maketrans("'’`", "ʼʼʼ")
 """The same change as in Item.words."""

@@ -2,7 +2,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from conftest import SITE, Browser
+from conftest import SITE
+from conftest import Browser
 from pydantic import ValidationError
 
 from komora.main import create_app

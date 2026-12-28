@@ -1,7 +1,8 @@
 """Alembic's entry point. The database address comes from the app's own settings."""
 
 import os
-from typing import Any, Literal
+from typing import Any
+from typing import Literal
 
 from alembic import context
 from alembic.autogenerate.api import AutogenContext

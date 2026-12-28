@@ -2,12 +2,19 @@
 
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func
+from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 from sqlalchemy.sql.base import ExecutableOption
 
-from komora.models import ItemRequest, Loan, Membership, Notification, NotificationKind, User
+from komora.models import ItemRequest
+from komora.models import Loan
+from komora.models import Membership
+from komora.models import Notification
+from komora.models import NotificationKind
+from komora.models import User
 
 
 def with_details() -> list[ExecutableOption]:

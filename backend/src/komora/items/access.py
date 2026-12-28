@@ -2,12 +2,21 @@
 
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, exists, or_, select
+from sqlalchemy import ColumnElement
+from sqlalchemy import exists
+from sqlalchemy import or_
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from komora.errors import ApiError, ErrorCode
-from komora.models import Item, Loan, LoanStatus, Membership, Share, User
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.models import Item
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import Membership
+from komora.models import Share
+from komora.models import User
 
 OPEN = (LoanStatus.REQUESTED, LoanStatus.ACCEPTED)
 """Loans that are not finished yet."""

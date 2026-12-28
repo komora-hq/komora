@@ -4,7 +4,8 @@ import json
 from datetime import date
 from pathlib import Path
 
-from komora.models import Notification, NotificationKind
+from komora.models import Notification
+from komora.models import NotificationKind
 
 _TEXTS: dict[str, dict[str, str]] = {
     language: json.loads((Path(__file__).parent / f"{language}.json").read_text("utf-8"))

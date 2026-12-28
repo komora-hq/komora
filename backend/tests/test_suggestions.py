@@ -3,8 +3,10 @@
 from typing import Any
 
 import pytest
-from ai_service import PHOTO_MODEL, FakeAI
-from conftest import Browser, picture
+from ai_service import PHOTO_MODEL
+from ai_service import FakeAI
+from conftest import Browser
+from conftest import picture
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

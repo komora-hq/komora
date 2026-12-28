@@ -4,14 +4,19 @@ from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
 from komora.auth.sessions import CurrentUser
 from komora.communities.routes import CurrentMembership
 from komora.db import Db
 from komora.errors import Problem
-from komora.models import Item, Loan, LoanStatus, Membership, User
+from komora.models import Item
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import Membership
+from komora.models import User
 
 router = APIRouter(
     tags=["communities"],

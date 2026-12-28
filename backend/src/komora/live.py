@@ -13,16 +13,19 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
+from cryptography.fernet import InvalidToken
 from pydantic import SecretStr
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from komora.ai import AI
 from komora.auth.providers import Providers
 from komora.models import SavedSettings
-from komora.settings import OIDCProvider, Settings
+from komora.settings import OIDCProvider
+from komora.settings import Settings
 
 log = logging.getLogger(__name__)
 

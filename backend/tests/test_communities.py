@@ -1,7 +1,8 @@
 import asyncio
 
 import pytest
-from conftest import SITE, Browser
+from conftest import SITE
+from conftest import Browser
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

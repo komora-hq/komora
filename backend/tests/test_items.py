@@ -2,7 +2,9 @@ from typing import Any
 
 import pytest
 from ai_service import FakeAI
-from conftest import Browser, Join, in_days
+from conftest import Browser
+from conftest import Join
+from conftest import in_days
 
 LADDER = "Драбина 5 м"
 

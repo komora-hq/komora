@@ -2,12 +2,16 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from conftest import SITE, Browser
+from conftest import SITE
+from conftest import Browser
 from fastapi import FastAPI
-from sqlalchemy import func, select, text
+from sqlalchemy import func
+from sqlalchemy import select
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora.models import LoginSession, User
+from komora.models import LoginSession
+from komora.models import User
 
 type NewBrowser = Callable[[], Browser]
 

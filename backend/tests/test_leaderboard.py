@@ -1,6 +1,8 @@
 from typing import Any
 
-from conftest import Browser, Join, NewBrowser
+from conftest import Browser
+from conftest import Join
+from conftest import NewBrowser
 
 BOARD = "/communities/building-12/leaderboard"
 

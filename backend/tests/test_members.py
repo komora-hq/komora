@@ -1,7 +1,9 @@
 from typing import Any
 
 import pytest
-from conftest import Browser, Join, NewBrowser
+from conftest import Browser
+from conftest import Join
+from conftest import NewBrowser
 
 
 async def roles(person: Browser) -> list[tuple[str, str]]:

@@ -1,7 +1,8 @@
 from typing import Any
 
 import pytest
-from conftest import Browser, picture
+from conftest import Browser
+from conftest import picture
 
 from komora.items.storage import storage
 from komora.photos_to_s3 import main

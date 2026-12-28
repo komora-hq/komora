@@ -3,9 +3,12 @@
 from typing import Any
 
 import pytest
-from conftest import Browser, NewBrowser
+from conftest import Browser
+from conftest import NewBrowser
 from joserfc.jwk import RSAKey
-from provider import CLIENT_ID, CLIENT_SECRET, FakeProvider
+from provider import CLIENT_ID
+from provider import CLIENT_SECRET
+from provider import FakeProvider
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

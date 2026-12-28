@@ -5,17 +5,24 @@ from io import BytesIO
 from typing import Any
 
 import pytest
-from ai_service import IN_PHOTOS, FakeAI
-from conftest import Browser, picture
+from ai_service import IN_PHOTOS
+from ai_service import FakeAI
+from conftest import Browser
+from conftest import picture
 from fastapi import FastAPI
 from PIL import Image
-from PIL.ExifTags import GPS, IFD, Base
+from PIL.ExifTags import GPS
+from PIL.ExifTags import IFD
+from PIL.ExifTags import Base
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from komora import unsaved_photos
-from komora.items.storage import Bucket, Folder, Storage, storage
+from komora.items.storage import Bucket
+from komora.items.storage import Folder
+from komora.items.storage import Storage
+from komora.items.storage import storage
 from komora.settings import Settings
 from komora.worker import Worker
 

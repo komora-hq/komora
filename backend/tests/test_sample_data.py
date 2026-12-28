@@ -1,6 +1,7 @@
 """The people and things to try Komora out with."""
 
-from datetime import UTC, datetime
+from datetime import UTC
+from datetime import datetime
 from email.message import EmailMessage
 
 from ai_service import FakeAI
@@ -8,7 +9,8 @@ from conftest import NewBrowser
 from fastapi import FastAPI
 
 from komora.sample_data import add_things
-from komora.sample_data.things import PEOPLE, THINGS
+from komora.sample_data.things import PEOPLE
+from komora.sample_data.things import THINGS
 from komora.settings import Settings
 from komora.worker import Worker
 

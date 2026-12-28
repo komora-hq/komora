@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from komora.models import Identity, User
+from komora.models import Identity
+from komora.models import User
 from komora.settings import OIDCProvider
 
 

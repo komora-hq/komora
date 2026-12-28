@@ -6,42 +6,65 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request
-from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import delete, func, select, update
+from fastapi import APIRouter
+from fastapi import Query
+from fastapi import Request
+from pydantic import BaseModel
+from pydantic import Field
+from pydantic import StringConstraints
+from sqlalchemy import delete
+from sqlalchemy import func
+from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from komora.ai import AI, AIAnswerUnusable, AIUnavailable
+from komora.ai import AI
+from komora.ai import AIAnswerUnusable
+from komora.ai import AIUnavailable
 from komora.auth.sessions import CurrentUser
 from komora.communities.routes import CurrentMembership
-from komora.contacts import contacts_of, must_be_reachable
+from komora.contacts import contacts_of
+from komora.contacts import must_be_reachable
 from komora.db import Db
-from komora.errors import ApiError, ErrorCode, Problem
-from komora.fields import CommunityRef, Contacts, Line, Paragraphs, PhotoInfo, Title, Today
+from komora.errors import ApiError
+from komora.errors import ErrorCode
+from komora.errors import Problem
+from komora.fields import CommunityRef
+from komora.fields import Contacts
+from komora.fields import Line
+from komora.fields import Paragraphs
+from komora.fields import PhotoInfo
+from komora.fields import Title
+from komora.fields import Today
 from komora.items import search
-from komora.items.access import own_item, visible_item
-from komora.items.cards import ItemCard, cards, photo_info
-from komora.items.photos import MAX_PHOTOS, keep_files, remove_files
-from komora.items.suggestions import ItemSuggestion, suggestion_info
-from komora.models import (
-    Category,
-    CategoryKind,
-    Community,
-    Item,
-    ItemRequest,
-    Loan,
-    LoanStatus,
-    Membership,
-    NotificationKind,
-    Offer,
-    Photo,
-    Share,
-    Suggestion,
-    User,
-)
+from komora.items.access import own_item
+from komora.items.access import visible_item
+from komora.items.cards import ItemCard
+from komora.items.cards import cards
+from komora.items.cards import photo_info
+from komora.items.photos import MAX_PHOTOS
+from komora.items.photos import keep_files
+from komora.items.photos import remove_files
+from komora.items.suggestions import ItemSuggestion
+from komora.items.suggestions import suggestion_info
+from komora.models import Category
+from komora.models import CategoryKind
+from komora.models import Community
+from komora.models import Item
+from komora.models import ItemRequest
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import Membership
+from komora.models import NotificationKind
+from komora.models import Offer
+from komora.models import Photo
+from komora.models import Share
+from komora.models import Suggestion
+from komora.models import User
 from komora.notifications.notify import about_loan
-from komora.requests.offers import kept_offer, offer_item
+from komora.requests.offers import kept_offer
+from komora.requests.offers import offer_item
 
 log = logging.getLogger(__name__)
 router = APIRouter(

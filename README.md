@@ -190,11 +190,12 @@ start again with only the sample data, run `docker compose --project-name komora
 | | |
 |---|---|
 | Test the server | `cd backend && uv run pytest` |
-| Check its code | `uv run ruff check . && uv run mypy` |
+| Check its code | `uv run ruff check . && uv run ruff format --check . && uv run mypy` |
 | Test the web app | `cd frontend && npm test` |
 | Check its code | `npm run lint && npm run build` |
 | Test everything in Chrome, while `./dev.sh` runs | `cd frontend && npm run e2e` |
 | After changing the API | `cd frontend && npm run api-types` |
+| Fix imports, format and tidy up on every commit (once per clone) | `uvx pre-commit install` |
 | After changing `models.py` | `cd backend && uv run --env-file ../dev.env alembic revision --autogenerate -m "what changed"` |
 
 To make a new version, set `KOMORA_VERSION` in `.env.example` to it, commit, and push a tag for it, such

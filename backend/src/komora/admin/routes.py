@@ -4,22 +4,35 @@ import asyncio
 import logging
 import smtplib
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated
+from typing import Any
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Request
-from pydantic import AfterValidator, BaseModel, Field, SecretStr, StringConstraints
-from sqlalchemy import func, or_, select
+from fastapi import APIRouter
+from fastapi import Request
+from pydantic import AfterValidator
+from pydantic import BaseModel
+from pydantic import Field
+from pydantic import SecretStr
+from pydantic import StringConstraints
+from sqlalchemy import func
+from sqlalchemy import or_
+from sqlalchemy import select
 
-from komora.ai import AI, AIUnavailable
+from komora.ai import AI
+from komora.ai import AIUnavailable
 from komora.auth.sessions import AdminUser
 from komora.db import Db
 from komora.errors import Problem
 from komora.items.photos import KEEP_UNSAVED
 from komora.live import Live
-from komora.models import Item, Photo, Suggestion
+from komora.models import Item
+from komora.models import Photo
+from komora.models import Suggestion
 from komora.notifications import mail
-from komora.notifications.telegram import Telegram, TelegramUnavailable
+from komora.notifications.telegram import Telegram
+from komora.notifications.telegram import TelegramUnavailable
 from komora.settings import sendable_key
 
 log = logging.getLogger(__name__)
