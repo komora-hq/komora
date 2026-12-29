@@ -2,9 +2,15 @@
 # The images are made on GitHub for each version. compose.build.yaml makes them from this folder instead.
 name: komora
 
+# Docker keeps every line services write unless told otherwise, until the disk is full. This driver keeps
+# the last 100 MB of each, compressed.
+x-logging: &logging
+  logging: { driver: local }
+
 services:
   app:
     image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
+    <<: *logging
     restart: unless-stopped
     ports: ["${KOMORA_LISTEN}:8000"]
     environment:
@@ -48,6 +54,7 @@ services:
 
   db:
     image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora-db:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
+    <<: *logging
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -64,6 +71,7 @@ services:
   # Only runs while COMPOSE_PROFILES=keycloak is in .env. Remove that line to use your own.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
+    <<: *logging
     profiles: [keycloak]
     restart: unless-stopped
     command: start --import-realm
@@ -111,6 +119,7 @@ services:
   # Only runs while COMPOSE_PROFILES in .env has "minio" in it. Komora is the only one to use it.
   minio:
     image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    <<: *logging
     profiles: [minio]
     restart: unless-stopped
     command: server /data --console-address :9001
@@ -127,6 +136,7 @@ services:
   # Docker's volume, to S3 storage every night. See docker/backup.sh.
   backup:
     image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora-db:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
+    <<: *logging
     profiles: [backup]
     restart: unless-stopped
     entrypoint: ["bash", "/backup.sh"]
@@ -154,6 +164,7 @@ services:
   # in KOMORA_PUBLIC_URL and KEYCLOAK_PUBLIC_URL, with certificates from Let's Encrypt.
   https:
     image: caddy:2.11.9-alpine
+    <<: *logging
     profiles: [https]
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
