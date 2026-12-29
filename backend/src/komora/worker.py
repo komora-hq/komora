@@ -36,6 +36,7 @@ from komora.items import search
 from komora.items.photos import KEEP_UNSAVED
 from komora.items.photos import delete_unsaved
 from komora.items.storage import Storage
+from komora.limits import KEEP_USES
 from komora.live import Live
 from komora.models import Item
 from komora.models import ItemRequest
@@ -46,6 +47,7 @@ from komora.models import NotificationKind
 from komora.models import Offer
 from komora.models import Share
 from komora.models import Suggestion
+from komora.models import Use
 from komora.models import User
 from komora.notifications import mail
 from komora.notifications import telegram
@@ -495,6 +497,7 @@ class Worker:
                     Notification.created_at < func.now() - timedelta(days=90)
                 )
             )
+            await db.execute(delete(Use).where(Use.created_at < func.now() - KEEP_USES))
 
 
 def _unchanged(item: Item) -> ColumnElement[bool]:

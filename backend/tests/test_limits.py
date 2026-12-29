@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from komora.limits import PLANS
 from komora.models import Plan
+from komora.worker import Worker
 
 pytestmark = pytest.mark.usefixtures("ai")
 
@@ -278,3 +279,12 @@ async def test_admins_block_someone_from_the_ai(olena: Browser, admin: Browser, 
     await admin.http.put(path, json={"blocked": False})
     await fill_in(olena)
     assert len(ai.shown) == 1
+
+
+async def test_old_uses_are_deleted(olena: Browser, db: AsyncSession, worker: Worker) -> None:
+    await fill_in(olena)
+    await uses_go_back(db, 61)
+    await fill_in(olena)
+    await uses_go_back(db, 2)
+    await worker.clean_up()
+    assert await db.scalar(text("SELECT count(*) FROM uses WHERE kind = 'photo_ai'")) == 1

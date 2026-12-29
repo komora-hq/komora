@@ -8,6 +8,7 @@ more. People in no community yet have the plan that new communities get.
 from dataclasses import dataclass
 from datetime import datetime
 from datetime import time
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import delete
@@ -81,6 +82,9 @@ PLANS = {
 }
 _ORDER = list(Plan)
 """From the smallest plan to the largest."""
+
+KEEP_USES = timedelta(days=62)
+"""Limits look back a month at most, so older uses are deleted."""
 
 _COUNTING = 7_354_621
 """Locks the counting of uses, so that two people at once cannot both take the last one."""
