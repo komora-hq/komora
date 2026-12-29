@@ -8,6 +8,7 @@ from uuid import UUID
 from uuid import uuid7
 
 from fastapi import APIRouter
+from fastapi import BackgroundTasks
 from fastapi import Request
 from pydantic import BaseModel
 from pydantic import Field
@@ -40,11 +41,13 @@ from komora.models import Membership
 from komora.models import Photo
 from komora.models import Suggestion
 from komora.models import User
+from komora.notifications import mail
 from komora.settings import Settings
 
 log = logging.getLogger(__name__)
 router = APIRouter(
-    tags=["items"], responses={status: {"model": Problem} for status in (401, 403, 404, 409, 429)}
+    tags=["items"],
+    responses={status: {"model": Problem} for status in (401, 403, 404, 409, 429, 503)},
 )
 
 
@@ -72,7 +75,11 @@ class MistakeReport(BaseModel):
 
 @router.post("/items/suggestion")
 async def suggest_item(
-    request: Request, body: PhotosQuestion, user: CurrentUser, db: Db
+    request: Request,
+    body: PhotosQuestion,
+    user: CurrentUser,
+    db: Db,
+    background: BackgroundTasks,
 ) -> ItemSuggestion:
     """What the form for an item could say, judging by photos this person uploaded for it."""
     ai: AI = request.app.state.live.ai
@@ -95,7 +102,9 @@ async def suggest_item(
     await must_belong(db, user, settings)
     categories = (await db.scalars(select(Category).order_by(Category.position))).all()
     # Commits, so others can use this connection while the AI service works.
-    use_id = await use_ai(db, user, settings)
+    use = await use_ai(db, user, settings)
+    if use.budget_used_up:
+        await tell_admins_budget_is_used(db, settings, background)
     photos = []
     for photo_id in shown:
         file = await read_file(request.app.state.photos, photo_id, "large")
@@ -107,7 +116,7 @@ async def suggest_item(
     except (AIUnavailable, AIAnswerUnusable) as error:
         log.warning("No suggestion from photos: %s", error)
         if isinstance(error, AIUnavailable):
-            await give_back(db, use_id)
+            await give_back(db, use.id)
         raise ApiError(422, ErrorCode.PHOTOS_UNCLEAR) from error
     suggestion = Suggestion(
         id=uuid7(),
@@ -150,6 +159,25 @@ async def must_belong(db: AsyncSession, user: User, settings: Settings) -> None:
     if not await db.scalar(select(exists().where(Membership.user_id == user.id))):
         raise ApiError(403, ErrorCode.COMMUNITY_NEEDED)
     must_be_reachable(user)
+
+
+async def tell_admins_budget_is_used(
+    db: AsyncSession, settings: Settings, background: BackgroundTasks
+) -> None:
+    """Email the admins once the AI has spent today's budget, after the answer is sent."""
+    admins = (
+        await db.scalars(
+            select(User).where(User.email.in_(settings.admins), User.can_email.is_(True))
+        )
+    ).all()
+    log.warning("The AI has spent today's budget of %s", settings.ai_daily_budget)
+    if not settings.smtp_host or not admins:
+        return
+    spent = f"{settings.ai_daily_budget:g}"
+    emails = [
+        mail.write_to_admin(admin, settings, "ai_budget_used", spent=spent) for admin in admins
+    ]
+    background.add_task(asyncio.to_thread, mail.send, emails, settings)
 
 
 def suggestion_info(suggestion: Suggestion) -> ItemSuggestion:

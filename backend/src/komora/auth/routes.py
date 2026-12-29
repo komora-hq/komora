@@ -34,6 +34,7 @@ from komora.errors import ErrorCode
 from komora.errors import Problem
 from komora.fields import Contacts
 from komora.fields import Language
+from komora.limits import ai_budget_left
 from komora.models import User
 from komora.notifications.telegram import Telegram
 from komora.notifications.telegram import TelegramUnavailable
@@ -96,7 +97,7 @@ class SessionInfo(BaseModel):
     """Empty when nobody is signed in."""
     providers: list[SignInOption]
     photo_suggestions: bool
-    """Whether there is an AI service that can fill in an item from its photos."""
+    """Whether there is an AI service that can fill in an item from its photos today."""
     plans_url: str | None
     """A page that says how to get a larger plan, to show next to each limit."""
 
@@ -107,8 +108,9 @@ class SignedOut(BaseModel):
 
 
 @router.get("/session")
-async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
+async def get_session(request: Request, session: MaybeSession, db: Db) -> SessionInfo:
     """Who is signed in, and how they could sign in."""
+    settings = request.app.state.live.settings
     return SessionInfo(
         user=_person(session.user, request.app.state.live.settings) if session else None,
         providers=[
@@ -119,7 +121,8 @@ async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
             )
             for p in request.app.state.live.providers
         ],
-        photo_suggestions=bool(request.app.state.live.ai.photo_model),
+        photo_suggestions=bool(request.app.state.live.ai.photo_model)
+        and await ai_budget_left(db, settings),
         plans_url=request.app.state.live.settings.plans_url,
     )
 

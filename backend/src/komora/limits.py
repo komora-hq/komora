@@ -79,13 +79,31 @@ async def count_uses(
     return await db.scalar(query) or 0
 
 
-async def use_ai(db: AsyncSession, user: User, settings: Settings) -> UUID:
-    """Count one more question to the AI about photos, unless it is over the person's limits.
+@dataclass(frozen=True)
+class AIUse:
+    id: UUID
+    budget_used_up: bool
+    """This was the question that spent the rest of today's budget."""
+
+
+async def ai_budget_left(db: AsyncSession, settings: Settings) -> bool:
+    """Whether Komora may still ask the AI about photos today."""
+    budget = settings.ai_daily_budget
+    if budget is None:
+        return True
+    used = await count_uses(db, UseKind.PHOTO_AI, day_start(settings))
+    return used * settings.ai_photo_price < budget
+
+
+async def use_ai(db: AsyncSession, user: User, settings: Settings) -> AIUse:
+    """Count one more question to the AI about photos, unless it is over a limit or the budget.
 
     Commits, so that the use counts while the AI service is still answering.
     """
     limits = PLANS[await plan_of(db, user.id, settings)]
     await db.execute(select(func.pg_advisory_xact_lock(_COUNTING)))
+    if not await ai_budget_left(db, settings):
+        raise ApiError(503, ErrorCode.AI_BUDGET_USED)
     for limit, since, code in (
         (limits.ai_per_day, day_start(settings), ErrorCode.AI_LIMIT_DAY),
         (limits.ai_per_month, month_start(settings), ErrorCode.AI_LIMIT_MONTH),
@@ -94,8 +112,10 @@ async def use_ai(db: AsyncSession, user: User, settings: Settings) -> UUID:
             raise ApiError(429, code, limit)
     use = Use(user_id=user.id, kind=UseKind.PHOTO_AI)
     db.add(use)
+    await db.flush()
+    used_up = not await ai_budget_left(db, settings)
     await db.commit()
-    return use.id
+    return AIUse(id=use.id, budget_used_up=used_up)
 
 
 async def give_back(db: AsyncSession, use_id: UUID) -> None:

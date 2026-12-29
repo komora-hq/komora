@@ -995,6 +995,13 @@ export interface components {
             photo_model: string | null;
             /** Search Model */
             search_model: string | null;
+            /** Daily Budget */
+            daily_budget?: number | null;
+            /**
+             * Photo Price
+             * @default 0.0015
+             */
+            photo_price: number;
             /** Key */
             key?: string | null;
         };
@@ -1008,9 +1015,18 @@ export interface components {
             photo_model: string | null;
             /** Search Model */
             search_model: string | null;
+            /** Daily Budget */
+            daily_budget?: number | null;
+            /**
+             * Photo Price
+             * @default 0.0015
+             */
+            photo_price: number;
             /** Key Set */
             key_set: boolean;
             changed: components["schemas"]["Change"] | null;
+            /** Photos Today */
+            photos_today: number;
         };
         /** Body_upload_photo */
         Body_upload_photo: {
@@ -1172,7 +1188,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "email_unconfirmed" | "community_needed" | "ai_limit_day" | "ai_limit_month" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "email_unconfirmed" | "community_needed" | "ai_limit_day" | "ai_limit_month" | "ai_budget_used" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -3732,6 +3748,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     report_mistakes: {
@@ -3803,6 +3828,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

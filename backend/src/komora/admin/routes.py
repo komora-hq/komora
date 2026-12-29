@@ -19,6 +19,7 @@ from pydantic import StringConstraints
 from sqlalchemy import func
 from sqlalchemy import or_
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from komora.ai import AI
 from komora.ai import AIUnavailable
@@ -26,10 +27,13 @@ from komora.auth.sessions import AdminUser
 from komora.db import Db
 from komora.errors import Problem
 from komora.items.photos import KEEP_UNSAVED
+from komora.limits import count_uses
+from komora.limits import day_start
 from komora.live import Live
 from komora.models import Item
 from komora.models import Photo
 from komora.models import Suggestion
+from komora.models import UseKind
 from komora.notifications import mail
 from komora.notifications.telegram import Telegram
 from komora.notifications.telegram import TelegramUnavailable
@@ -57,11 +61,17 @@ class AISettings(BaseModel):
     text_model: Name | None
     photo_model: Name | None
     search_model: Name | None
+    daily_budget: Annotated[float | None, Field(gt=0)] = None
+    """At most this much a day for filling in things from photos. Empty for no budget."""
+    photo_price: Annotated[float, Field(ge=0)] = 0.0015
+    """About what filling in one thing from photos costs."""
 
 
 class AISettingsInfo(AISettings):
     key_set: bool
     changed: Change | None
+    photos_today: int
+    """How often the AI filled in a thing from photos today."""
     """When it was last changed on screen. Empty while the environment's settings are used."""
 
 
@@ -137,6 +147,8 @@ _AI = {
     "text_model": "ai_text_model",
     "photo_model": "ai_photo_model",
     "search_model": "ai_search_model",
+    "daily_budget": "ai_daily_budget",
+    "photo_price": "ai_photo_price",
     "key": "ai_key",
 }
 _EMAIL = {
@@ -161,14 +173,18 @@ def _change(live: Live, group: str) -> Change | None:
     return Change(at=row.changed_at, by=row.changed_by.name if row.changed_by else None)
 
 
-def _server_settings(live: Live) -> ServerSettings:
+async def _server_settings(live: Live, db: AsyncSession) -> ServerSettings:
     s = live.settings
+    photos_today = await count_uses(db, UseKind.PHOTO_AI, day_start(s))
     return ServerSettings(
         ai=AISettingsInfo(
             url=s.ai_url,
             text_model=s.ai_text_model,
             photo_model=s.ai_photo_model,
             search_model=s.ai_search_model,
+            daily_budget=s.ai_daily_budget,
+            photo_price=s.ai_photo_price,
+            photos_today=photos_today,
             key_set=s.ai_key is not None,
             changed=_change(live, "ai"),
         ),
@@ -205,8 +221,8 @@ def _values(live: Live, body: BaseModel, names: dict[str, str], secret: str) -> 
 
 
 @router.get("/settings")
-async def get_settings(request: Request, _: AdminUser) -> ServerSettings:
-    return _server_settings(_live(request))
+async def get_settings(request: Request, _: AdminUser, db: Db) -> ServerSettings:
+    return await _server_settings(_live(request), db)
 
 
 @router.put("/settings/ai")
@@ -216,7 +232,7 @@ async def change_ai_settings(
     live = _live(request)
     await live.save(db, "ai", _values(live, body, _AI, "key"), by=user.id)
     request.app.state.worker.wake()  # A new search model means reading every item again.
-    return _server_settings(live)
+    return await _server_settings(live, db)
 
 
 @router.put("/settings/email")
@@ -225,7 +241,7 @@ async def change_email_settings(
 ) -> ServerSettings:
     live = _live(request)
     await live.save(db, "email", _values(live, body, _EMAIL, "password"), by=user.id)
-    return _server_settings(live)
+    return await _server_settings(live, db)
 
 
 @router.put("/settings/telegram")
@@ -234,7 +250,7 @@ async def change_telegram_settings(
 ) -> ServerSettings:
     live = _live(request)
     await live.save(db, "telegram", _values(live, body, _TELEGRAM, "token"), by=user.id)
-    return _server_settings(live)
+    return await _server_settings(live, db)
 
 
 @router.delete("/settings/{group}")
@@ -242,7 +258,7 @@ async def use_environment(request: Request, group: Group, _: AdminUser, db: Db) 
     """Forget what was changed on screen, and use the environment's settings again."""
     live = _live(request)
     await live.forget(db, group)
-    return _server_settings(live)
+    return await _server_settings(live, db)
 
 
 @router.post("/settings/ai/check")

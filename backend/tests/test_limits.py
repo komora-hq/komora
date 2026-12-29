@@ -1,6 +1,7 @@
 """The limits of each plan, and what people see when they reach one."""
 
 from dataclasses import replace
+from email.message import EmailMessage
 from typing import Any
 
 import pytest
@@ -95,3 +96,29 @@ async def test_new_communities_get_the_server_plan(
     await olena.post("/communities", name="Free club")
     plans = await db.execute(text("SELECT slug, plan FROM communities ORDER BY slug"))
     assert dict(plans.all()) == {"building-12": "unlimited", "free-club": "free"}
+
+
+async def test_a_daily_budget_for_all_of_komora(
+    olena: Browser, admin: Browser, ai: FakeAI, outbox: list[EmailMessage], db: AsyncSession
+) -> None:
+    form = (await admin.get("/admin/settings"))["ai"]
+    del form["key_set"], form["changed"], form["photos_today"]
+    await admin.http.put("/api/admin/settings/ai", json=form | {"daily_budget": 0.002})
+    await fill_in(olena)
+    assert (await olena.get("/session"))["photo_suggestions"]
+    assert not outbox
+    await fill_in(olena)  # This one spends the rest.
+
+    assert not (await olena.get("/session"))["photo_suggestions"]
+    assert await fill_in(olena, 503) == {"code": "ai_budget_used"}
+    assert len(ai.shown) == 2
+    [email] = outbox
+    assert email["To"] == "boss@example.org"
+    assert email["Subject"] == "Komora's AI has stopped for today"
+    assert "about 0.002 today" in email.get_content()
+    assert (await admin.get("/admin/settings"))["ai"]["photos_today"] == 2
+
+    # It starts again the next day.
+    await uses_go_back(db, 1)
+    assert (await olena.get("/session"))["photo_suggestions"]
+    await fill_in(olena)

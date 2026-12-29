@@ -89,6 +89,20 @@ def write_test(user: User, settings: Settings) -> EmailMessage:
     return message
 
 
+def write_to_admin(user: User, settings: Settings, about: str, **values: str) -> EmailMessage:
+    """An email to someone who runs this Komora. Its texts are about and about_text."""
+    message = EmailMessage()
+    message["Subject"] = texts.phrase(user.language, about)
+    message["From"] = formataddr(("Komora", settings.smtp_from))
+    message["To"] = user.email
+    message["Date"] = formatdate()
+    message["Message-ID"] = make_msgid(domain="komora")
+    message["Auto-Submitted"] = "auto-generated"
+    url = f"{settings.public_url}/admin"
+    message.set_content(texts.phrase(user.language, f"{about}_text", url=url, **values))
+    return message
+
+
 def send(messages: Sequence[EmailMessage], settings: Settings, strict: bool = False) -> int:
     """Send emails, waiting for the mail server, so call it in a thread.
 

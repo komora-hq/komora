@@ -30,7 +30,15 @@ from komora.settings import Settings
 log = logging.getLogger(__name__)
 
 GROUPS: dict[str, tuple[str, ...]] = {
-    "ai": ("ai_url", "ai_key", "ai_text_model", "ai_photo_model", "ai_search_model"),
+    "ai": (
+        "ai_url",
+        "ai_key",
+        "ai_text_model",
+        "ai_photo_model",
+        "ai_search_model",
+        "ai_daily_budget",
+        "ai_photo_price",
+    ),
     "email": ("smtp_host", "smtp_port", "smtp_tls", "smtp_user", "smtp_password", "smtp_from"),
     "telegram": ("telegram_token",),
 }
@@ -104,7 +112,12 @@ class Live:
         changes: dict[str, Any] = {}
         for group, row in saved.items():
             if group in GROUPS:
-                changes |= {name: self._open(name, row.values.get(name)) for name in GROUPS[group]}
+                # A setting that is newer than what was saved comes from the environment.
+                changes |= {
+                    name: self._open(name, row.values[name])
+                    for name in GROUPS[group]
+                    if name in row.values
+                }
         if PROVIDERS in saved:
             changes["oidc_providers"] = [
                 *self.env.oidc_providers,

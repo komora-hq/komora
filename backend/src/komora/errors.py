@@ -24,6 +24,8 @@ class ErrorCode(StrEnum):
     AI_LIMIT_DAY = "ai_limit_day"
     """They filled in as many things from photos today as their plan allows."""
     AI_LIMIT_MONTH = "ai_limit_month"
+    AI_BUDGET_USED = "ai_budget_used"
+    """What Komora may spend on the AI today is spent. It starts again tomorrow."""
     ON_LOAN = "on_loan"
     CONTACTS_NEEDED = "contacts_needed"
     """Fill in a phone number, Telegram or WhatsApp first."""

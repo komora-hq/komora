@@ -17,6 +17,8 @@
   "email_settings": "Choose which emails you get",
   "email_test": "Komora can send emails",
   "email_test_text": "This email shows that the settings for the mail server work. It was sent from {url}.",
+  "ai_budget_used": "Komora's AI has stopped for today",
+  "ai_budget_used_text": "Filling in things from photos has cost about {spent} today, which is the daily budget. Komora hides the button for it until tomorrow. You can change the budget under Server settings: {url}",
   "telegram_connected": "Hello {name}! Komora will tell you here what happens to your loans and requests. You can choose what in Komora's settings, and stop it at any time with /stop.",
   "telegram_link_expired": "This link no longer works. Open the settings in Komora at {url} and connect Telegram again.",
   "telegram_stopped": "Komora won't write to you here any more. To start again, connect Telegram in Komora's settings at {url}.",
