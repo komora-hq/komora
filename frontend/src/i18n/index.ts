@@ -60,3 +60,7 @@ export const formatDay = (day: string, language: Language) =>
 
 export const formatDays = (first: string, last: string, language: Language) =>
   dayFormat(language).formatRange(new Date(first), new Date(last))
+
+/** "Keycloak, Google and Microsoft", in the language that is shown. */
+export const formatList = (names: string[], language: Language) =>
+  new Intl.ListFormat(localeOf(language), { type: 'conjunction' }).format(names)

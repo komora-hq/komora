@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Get Session
-         * @description Who is signed in, and how they could sign in.
+         * @description Who is signed in, how they could sign in, and who runs this Komora.
          */
         get: operations["get_session"];
         put?: never;
@@ -34,7 +34,14 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Account
+         * @description Delete this person and everything that is theirs, for good.
+         *
+         *     Communities they own with nobody else go too. Those with others in them must be handed over
+         *     first, and lent things must come back first, so that nobody is left without their things.
+         */
+        delete: operations["delete_account"];
         options?: never;
         head?: never;
         /** Change Preferences */
@@ -73,6 +80,28 @@ export interface paths {
         put?: never;
         /** Logout */
         post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Data
+         * @description A file with everything about this person, and what they added.
+         *
+         *     Other people only appear by name, where this person sees them in Komora too.
+         */
+        get: operations["download_data"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1172,7 +1201,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "loans_open" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -1836,6 +1865,9 @@ export interface components {
             providers: components["schemas"]["SignInOption"][];
             /** Photo Suggestions */
             photo_suggestions: boolean;
+            /** Signed In With */
+            signed_in_with: string | null;
+            site: components["schemas"]["Site"];
         };
         /** SignInOption */
         SignInOption: {
@@ -1845,11 +1877,41 @@ export interface components {
             name: string;
             /** Registration */
             registration: boolean;
+            /** Account Url */
+            account_url: string | null;
         };
         /** SignedOut */
         SignedOut: {
             /** Redirect To */
             redirect_to: string | null;
+        };
+        /**
+         * Site
+         * @description Who runs this Komora, and what it uses: the privacy policy and the terms are made of this.
+         */
+        Site: {
+            /** Operator */
+            operator: string | null;
+            /** Contact Email */
+            contact_email: string | null;
+            /** Operator Address */
+            operator_address: string | null;
+            /** Hosting */
+            hosting: string | null;
+            /** Privacy Url */
+            privacy_url: string | null;
+            /** Terms Url */
+            terms_url: string | null;
+            /** Session Days */
+            session_days: number;
+            /** Emails */
+            emails: boolean;
+            /** Telegram */
+            telegram: boolean;
+            /** Ai Search */
+            ai_search: boolean;
+            /** Ai Text */
+            ai_text: boolean;
         };
         /** TelegramCheck */
         TelegramCheck: {
@@ -1970,6 +2032,7 @@ export type ServerSettings = components['schemas']['ServerSettings'];
 export type SessionInfo = components['schemas']['SessionInfo'];
 export type SignInOption = components['schemas']['SignInOption'];
 export type SignedOut = components['schemas']['SignedOut'];
+export type Site = components['schemas']['Site'];
 export type TelegramCheck = components['schemas']['TelegramCheck'];
 export type TelegramLink = components['schemas']['TelegramLink'];
 export type TelegramSettingsChange = components['schemas']['TelegramSettingsChange'];
@@ -1994,6 +2057,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+        };
+    };
+    delete_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -2123,6 +2224,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignedOut"];
+                };
+            };
+        };
+    };
+    download_data: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

@@ -17,9 +17,11 @@ import { MyThings } from './pages/MyThings'
 import { NewCommunity } from './pages/NewCommunity'
 import { Notifications } from './pages/Notifications'
 import { People } from './pages/People'
+import { Privacy } from './pages/Privacy'
 import { Request } from './pages/Request'
 import { NewRequest, Requests } from './pages/Requests'
 import { Settings } from './pages/Settings'
+import { Terms } from './pages/Terms'
 import { Things } from './pages/Things'
 
 export const router = createBrowserRouter([
@@ -36,6 +38,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Home /> },
           { path: 'join/:token', element: <Join /> },
+          { path: 'privacy', element: <Privacy /> },
+          { path: 'terms', element: <Terms /> },
           {
             element: <MembersOnly />,
             children: [

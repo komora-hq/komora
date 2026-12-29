@@ -64,6 +64,9 @@ class OIDCProvider(BaseModel):
     scope: str = "openid email profile"
     registration: bool = False
     """People can create an account there by themselves, so show them a button for it."""
+    account_url: str | None = None
+    """Where people change or delete their account at this provider, such as Keycloak's
+    <issuer>/account. Komora points there when someone deletes their Komora account."""
     trust_email: bool = False
     """Let this provider sign people in to an existing account with the same verified email.
 
@@ -97,6 +100,21 @@ class Settings(BaseSettings):
     They can change settings on screen. An address only counts once the identity provider has
     confirmed that it belongs to the person signing in.
     """
+    operator: str | None = None
+    """The person or organisation that runs this Komora and is responsible for its data.
+
+    The privacy policy and the terms of use name them. A site open to the public needs this.
+    """
+    contact_email: str | None = None
+    """Where people write with questions, such as about their data. Shown on every page."""
+    operator_address: str | None = None
+    """The operator's postal address, for the privacy policy."""
+    hosting: str | None = None
+    """Who keeps the server and its data, and in which country, such as "Hetzner, Germany"."""
+    privacy_url: str | None = None
+    """A privacy policy of your own, instead of the one Komora writes from these settings."""
+    terms_url: str | None = None
+    """Terms of use of your own, instead of the ones Komora writes from these settings."""
     photo_dir: Path = Path(".photos")
     """Folder where photos are kept, unless there is an S3 bucket for them."""
     s3_bucket: str | None = None

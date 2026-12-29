@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useSession } from '@/api/queries'
 import { ButtonLink } from './ButtonLink'
+import { Agreement } from './Legal'
 
 /** One button per identity provider. Afterwards people come back here, or go to `returnTo`. */
 export function SignInButtons({ returnTo }: { returnTo?: string }) {
@@ -41,6 +42,7 @@ export function SignInButtons({ returnTo }: { returnTo?: string }) {
           )}
         </Fragment>
       ))}
+      <Agreement />
     </div>
   )
 }

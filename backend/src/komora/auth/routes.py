@@ -17,7 +17,12 @@ from fastapi import Request
 from fastapi import Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
+from sqlalchemy import delete
+from sqlalchemy import exists
+from sqlalchemy import or_
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import aliased
 
 from komora.auth.accounts import Profile
 from komora.auth.accounts import account_for
@@ -34,6 +39,14 @@ from komora.errors import ErrorCode
 from komora.errors import Problem
 from komora.fields import Contacts
 from komora.fields import Language
+from komora.items.photos import remove_files
+from komora.models import Community
+from komora.models import Item
+from komora.models import Loan
+from komora.models import LoanStatus
+from komora.models import Membership
+from komora.models import Photo
+from komora.models import Role
 from komora.models import User
 from komora.notifications.telegram import Telegram
 from komora.notifications.telegram import TelegramUnavailable
@@ -51,6 +64,29 @@ class SignInOption(BaseModel):
     name: str
     registration: bool
     """Whether new people can create an account there."""
+    account_url: str | None
+    """Where people change or delete their account there."""
+
+
+class Site(BaseModel):
+    """Who runs this Komora, and what it uses: the privacy policy and the terms are made of this."""
+
+    operator: str | None
+    contact_email: str | None
+    operator_address: str | None
+    hosting: str | None
+    privacy_url: str | None
+    """A privacy policy of the operator's own, which replaces Komora's."""
+    terms_url: str | None
+    session_days: int
+    emails: bool
+    """Komora sends emails."""
+    telegram: bool
+    """Komora has a Telegram bot."""
+    ai_search: bool
+    """Searches are sent to an AI service."""
+    ai_text: bool
+    """What people add is sent to an AI service, which suggests categories and other names."""
 
 
 class Person(BaseModel):
@@ -97,6 +133,9 @@ class SessionInfo(BaseModel):
     providers: list[SignInOption]
     photo_suggestions: bool
     """Whether there is an AI service that can fill in an item from its photos."""
+    signed_in_with: str | None
+    """The id of the provider this person signed in with."""
+    site: Site
 
 
 class SignedOut(BaseModel):
@@ -106,18 +145,35 @@ class SignedOut(BaseModel):
 
 @router.get("/session")
 async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
-    """Who is signed in, and how they could sign in."""
+    """Who is signed in, how they could sign in, and who runs this Komora."""
+    live = request.app.state.live
+    settings: Settings = live.settings
     return SessionInfo(
-        user=_person(session.user, request.app.state.live.settings) if session else None,
+        user=_person(session.user, settings) if session else None,
         providers=[
             SignInOption(
                 id=p.id,
                 name=p.name,
-                registration=p.registration and request.app.state.live.settings.registration,
+                registration=p.registration and settings.registration,
+                account_url=p.account_url,
             )
-            for p in request.app.state.live.providers
+            for p in live.providers
         ],
-        photo_suggestions=bool(request.app.state.live.ai.photo_model),
+        photo_suggestions=bool(live.ai.photo_model),
+        signed_in_with=session.provider if session else None,
+        site=Site(
+            operator=settings.operator,
+            contact_email=settings.contact_email,
+            operator_address=settings.operator_address,
+            hosting=settings.hosting,
+            privacy_url=settings.privacy_url,
+            terms_url=settings.terms_url,
+            session_days=settings.session_days,
+            emails=bool(settings.smtp_host),
+            telegram=bool(settings.telegram_token),
+            ai_search=bool(live.ai.search_model),
+            ai_text=bool(live.ai.text_model),
+        ),
     )
 
 
@@ -156,6 +212,50 @@ def _person(user: User, settings: Settings) -> Person:
         contacts=contacts_of(user),
         admin=is_admin(user, settings),
     )
+
+
+@router.delete("/me", responses={401: {"model": Problem}, 409: {"model": Problem}})
+async def delete_account(
+    request: Request, response: Response, db: Db, session: MaybeSession
+) -> SignedOut:
+    """Delete this person and everything that is theirs, for good.
+
+    Communities they own with nobody else go too. Those with others in them must be handed over
+    first, and lent things must come back first, so that nobody is left without their things.
+    """
+    if session is None:
+        raise ApiError(401, ErrorCode.SIGNED_OUT)
+    user = session.user
+    mine, other = aliased(Membership), aliased(Membership)
+    owns_shared = exists().where(
+        mine.user_id == user.id,
+        mine.role == Role.OWNER,
+        other.community_id == mine.community_id,
+        other.user_id != user.id,
+    )
+    if await db.scalar(select(owns_shared)):
+        raise ApiError(409, ErrorCode.OWNER_MUST_HAND_OVER)
+    lent = exists().where(
+        Loan.item_id == Item.id,
+        Loan.status == LoanStatus.ACCEPTED,
+        or_(Loan.borrower_id == user.id, Item.owner_id == user.id),
+    )
+    if await db.scalar(select(lent)):
+        raise ApiError(409, ErrorCode.LOANS_OPEN)
+
+    redirect_to = await _provider_logout_url(request, session.provider, session.id_token)
+    owned = select(Membership.community_id).where(
+        Membership.user_id == user.id, Membership.role == Role.OWNER
+    )
+    await db.execute(delete(Community).where(Community.id.in_(owned)))
+    photo_ids = (await db.scalars(select(Photo.id).where(Photo.owner_id == user.id))).all()
+    await remove_files(request.app.state.photos, photo_ids)
+    # The database deletes the rest with them: things, loans, requests, sessions, notifications.
+    await db.execute(delete(User).where(User.id == user.id))
+    await db.commit()
+    settings: Settings = request.app.state.live.settings
+    response.delete_cookie(COOKIE, httponly=True, secure=settings.https, samesite="lax")
+    return SignedOut(redirect_to=redirect_to)
 
 
 @router.post("/me/telegram", responses={401: {"model": Problem}, 503: {"model": Problem}})

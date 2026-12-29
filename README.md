@@ -36,6 +36,20 @@ knows, so leave it out if strangers can reach your Komora.
 They are in `.env`, with an explanation for each one. Run `./start.sh` again after a change. When you update
 Komora, look for new ones in `.env.example`.
 
+### Before you open it to the public
+
+The law asks a site that keeps personal data to say who is responsible for it and how to reach them.
+Komora has a privacy policy at `/privacy` and terms of use at `/terms`, in English and Ukrainian, and links
+to them at the bottom of every page. They follow the GDPR and Ukraine's Law on Personal Data Protection.
+Fill them in with `KOMORA_OPERATOR`, `KOMORA_CONTACT_EMAIL` and, if you can, `KOMORA_OPERATOR_ADDRESS` and
+`KOMORA_HOSTING`. Until then, admins see a reminder on those pages. They only mention what your Komora uses,
+such as an AI service or Telegram. To use your own texts instead, set `KOMORA_PRIVACY_URL` and
+`KOMORA_TERMS_URL`. Read them before you rely on them: they are a good start, not legal advice.
+
+People can download everything Komora keeps about them, and delete their account, in their settings. Their
+account at the identity provider is separate. With the bundled Keycloak, `./start.sh` lets them delete that
+too, and the link to it is `account_url` in `KOMORA_OIDC_PROVIDERS`.
+
 ### Emails
 
 Without a mail server, people only see notifications inside Komora, and Keycloak cannot check addresses or
@@ -117,7 +131,10 @@ other OpenID Connect provider works too. Those in `KOMORA_OIDC_PROVIDERS` can on
 2. In `.env`, take `keycloak` out of `COMPOSE_PROFILES`.
 3. In `KOMORA_OIDC_PROVIDERS`, set `issuer` to `https://<your Keycloak>/realms/<your realm>`, set
    `client_id` and `client_secret`, and remove `discovery_url`. Remove `registration` if people cannot create
-   accounts there by themselves.
+   accounts there by themselves. Set `account_url` to `<issuer>/account`.
+4. So that people can delete their account there too: under Authentication, Required actions, turn on
+   "Delete Account", and under Realm roles, add the role `delete-account` of the client `account` to
+   `default-roles-<your realm>`.
 
 The bundled Keycloak is set up like this on its first start. If yours started with an older Komora, set the
 backchannel logout URL by hand in its admin page, under Clients, komora: `http://app:8000/api/auth/backchannel-logout/keycloak`.

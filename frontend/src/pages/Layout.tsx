@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Link, Outlet, ScrollRestoration } from 'react-router'
 import { useSession } from '@/api/queries'
 import { AccountMenu } from '@/components/AccountMenu'
+import { Footer } from '@/components/Footer'
 import { LanguageSelect } from '@/components/LanguageSelect'
 import { Logo } from '@/components/Logo'
 import { Nav } from '@/components/Nav'
@@ -26,11 +27,13 @@ export function Layout() {
           )}
         </div>
       </header>
-      <main className={`flex flex-1 flex-col pt-6 sm:pt-10 sm:pb-20 ${user ? 'pb-32' : 'pb-20'}`}>
+      <main className="flex flex-1 flex-col pt-6 pb-16 sm:pt-10 sm:pb-20">
         <Suspense>
           <Outlet />
         </Suspense>
       </main>
+      {/* On phones, the menu of signed-in people covers the bottom of the screen. */}
+      <Footer className={user ? 'pb-28 sm:pb-8' : 'pb-8'} />
       <ScrollRestoration />
     </div>
   )

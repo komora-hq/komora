@@ -52,12 +52,17 @@ if docker compose ps --status running --services | grep -qx keycloak; then
     kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
     kcadm config credentials --server http://localhost:8080 --realm master \
       --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null 2>&1 &&
-      kcadm update realms/komora -s registrationAllowed="$KOMORA_REGISTRATION"
+      kcadm update realms/komora -s registrationAllowed="$KOMORA_REGISTRATION" &&
+      # People who delete their Komora account can then delete their Keycloak account too.
+      kcadm update authentication/required-actions/delete_account -r komora -s enabled=true &&
+      kcadm add-roles -r komora --rname default-roles-komora --cclientid account --rolename delete-account
     done=$?
     rm -f /tmp/kcadm.config
     exit $done' ||
-    echo "Warning: could not update Keycloak. If KOMORA_REGISTRATION changed, set \"User registration\"" \
-      "under Realm settings, Login, in Keycloak's admin page." >&2
+    echo "Warning: could not update Keycloak. In its admin page, realm komora: if KOMORA_REGISTRATION" \
+      "changed, set \"User registration\" under Realm settings, Login. So that people can delete their" \
+      "accounts, turn on \"Delete Account\" under Authentication, Required actions, and add the role" \
+      "account delete-account to default-roles-komora under Realm roles." >&2
 fi
 
 echo
