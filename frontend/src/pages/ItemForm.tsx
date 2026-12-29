@@ -143,7 +143,7 @@ function ItemForm({
   })
 
   // The AI fills in what is still empty, once. What someone typed stays.
-  const { photo_suggestions: canLook } = useSession()
+  const { photo_suggestions: canLook, photos_per_item: maxPhotos } = useSession()
   const language = useLanguage()
   const [written, setWritten] = useState(writtenBefore)
   const [ticked, setTicked] = useState<string[]>([])
@@ -201,6 +201,7 @@ function ItemForm({
       <div className="flex flex-col gap-3">
         <PhotoPicker
           photos={draft.photos}
+          max={maxPhotos}
           upload={upload}
           onRemove={(photo) => {
             change({ photos: draft.photos.filter((other) => other !== photo) })

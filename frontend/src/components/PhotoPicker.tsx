@@ -9,17 +9,18 @@ import { ErrorText } from './ErrorText'
 import { type Stage, Tick, Wheel } from './Stage'
 import { Button, buttonVariants } from './ui/button'
 
-const MAX_PHOTOS = 6
-
 /** The photos of a thing. They are uploaded as soon as they are chosen. */
 export function PhotoPicker({
   photos,
+  max,
   upload,
   onRemove,
   stageOf,
   children,
 }: {
   photos: PhotoInfo[]
+  /** How many the person's plan allows. A thing keeps more that it had before. */
+  max: number
   upload: UseMutationResult<void, Error, File[]>
   onRemove: (photo: PhotoInfo) => void
   /** How far the AI is with each photo. */
@@ -67,7 +68,7 @@ export function PhotoPicker({
         </ul>
       )}
       <div className="flex flex-wrap gap-3 empty:hidden">
-        {photos.length < MAX_PHOTOS && (
+        {photos.length < max && (
           <div>
             <input
               id="add-photos"
@@ -78,7 +79,7 @@ export function PhotoPicker({
               aria-describedby="photos-hint"
               className="peer sr-only"
               onChange={(event) => {
-                const files = [...(event.target.files ?? [])].slice(0, MAX_PHOTOS - photos.length)
+                const files = [...(event.target.files ?? [])].slice(0, max - photos.length)
                 event.target.value = '' // So that the same file can be chosen again.
                 if (files.length) upload.mutate(files)
               }}
@@ -99,7 +100,7 @@ export function PhotoPicker({
       </div>
       <ErrorText error={upload.error} />
       <p id="photos-hint" className="text-sm text-muted-foreground">
-        {t('itemForm.photosHint', { max: MAX_PHOTOS })}
+        {t('itemForm.photosHint', { max: max })}
       </p>
     </div>
   )

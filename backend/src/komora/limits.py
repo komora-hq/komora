@@ -25,20 +25,59 @@ from komora.models import UseKind
 from komora.models import User
 from komora.settings import Settings
 
+MAX_PHOTOS = 6
+"""How many photos a thing can have on any plan."""
+
 
 @dataclass(frozen=True)
 class Limits:
-    """None means as many as people like."""
+    """None means as many as people like. All but members are per person."""
 
+    items: int | None
+    photos_per_item: int
+    members: int | None
+    """People in one community, on the community's own plan."""
+    communities: int | None
+    """Communities that someone has started and still owns."""
+    open_requests: int | None
     ai_per_day: int | None
-    """Things filled in from photos by the AI service, per person."""
+    """Things filled in from photos by the AI service."""
     ai_per_month: int | None
+    uploads_per_day: int | None
+    """Photos uploaded, also those that were removed again."""
 
 
 PLANS = {
-    Plan.FREE: Limits(ai_per_day=5, ai_per_month=20),
-    Plan.PLUS: Limits(ai_per_day=20, ai_per_month=200),
-    Plan.UNLIMITED: Limits(ai_per_day=None, ai_per_month=None),
+    Plan.FREE: Limits(
+        items=20,
+        photos_per_item=3,
+        members=50,
+        communities=2,
+        open_requests=5,
+        ai_per_day=5,
+        ai_per_month=20,
+        uploads_per_day=30,
+    ),
+    Plan.PLUS: Limits(
+        items=200,
+        photos_per_item=MAX_PHOTOS,
+        members=500,
+        communities=10,
+        open_requests=20,
+        ai_per_day=20,
+        ai_per_month=200,
+        uploads_per_day=200,
+    ),
+    Plan.UNLIMITED: Limits(
+        items=None,
+        photos_per_item=MAX_PHOTOS,
+        members=None,
+        communities=None,
+        open_requests=None,
+        ai_per_day=None,
+        ai_per_month=None,
+        uploads_per_day=None,
+    ),
 }
 _ORDER = list(Plan)
 """From the smallest plan to the largest."""
@@ -56,6 +95,16 @@ async def plan_of(db: AsyncSession, user_id: UUID, settings: Settings) -> Plan:
         )
     )
     return max(plans, key=_ORDER.index) if plans else settings.plan
+
+
+async def limits_of(db: AsyncSession, user_id: UUID, settings: Settings) -> Limits:
+    return PLANS[await plan_of(db, user_id, settings)]
+
+
+def must_be_under(count: int, limit: int | None, code: ErrorCode, status: int = 409) -> None:
+    """Refuse one more of something, if there already are as many as the plan allows."""
+    if limit is not None and count >= limit:
+        raise ApiError(status, code, limit)
 
 
 def day_start(settings: Settings) -> datetime:
@@ -100,7 +149,7 @@ async def use_ai(db: AsyncSession, user: User, settings: Settings) -> AIUse:
 
     Commits, so that the use counts while the AI service is still answering.
     """
-    limits = PLANS[await plan_of(db, user.id, settings)]
+    limits = await limits_of(db, user.id, settings)
     await db.execute(select(func.pg_advisory_xact_lock(_COUNTING)))
     if not await ai_budget_left(db, settings):
         raise ApiError(503, ErrorCode.AI_BUDGET_USED)
@@ -108,14 +157,23 @@ async def use_ai(db: AsyncSession, user: User, settings: Settings) -> AIUse:
         (limits.ai_per_day, day_start(settings), ErrorCode.AI_LIMIT_DAY),
         (limits.ai_per_month, month_start(settings), ErrorCode.AI_LIMIT_MONTH),
     ):
-        if limit is not None and await count_uses(db, UseKind.PHOTO_AI, since, user.id) >= limit:
-            raise ApiError(429, code, limit)
+        if limit is not None:
+            must_be_under(await count_uses(db, UseKind.PHOTO_AI, since, user.id), limit, code, 429)
     use = Use(user_id=user.id, kind=UseKind.PHOTO_AI)
     db.add(use)
     await db.flush()
     used_up = not await ai_budget_left(db, settings)
     await db.commit()
     return AIUse(id=use.id, budget_used_up=used_up)
+
+
+async def use_upload(db: AsyncSession, user: User, settings: Settings) -> None:
+    """Count one more photo upload, unless it is over the person's limit for the day."""
+    limits = await limits_of(db, user.id, settings)
+    if limits.uploads_per_day is not None:
+        uploaded = await count_uses(db, UseKind.PHOTO_UPLOAD, day_start(settings), user.id)
+        must_be_under(uploaded, limits.uploads_per_day, ErrorCode.UPLOAD_LIMIT, 429)
+    db.add(Use(user_id=user.id, kind=UseKind.PHOTO_UPLOAD))
 
 
 async def give_back(db: AsyncSession, use_id: UUID) -> None:

@@ -30,6 +30,9 @@ from komora.db import Db
 from komora.errors import ApiError
 from komora.errors import ErrorCode
 from komora.errors import Problem
+from komora.limits import PLANS
+from komora.limits import limits_of
+from komora.limits import must_be_under
 from komora.models import Community
 from komora.models import Invite
 from komora.models import Membership
@@ -39,7 +42,7 @@ from komora.models import User
 
 router = APIRouter(
     tags=["communities"],
-    responses={status: {"model": Problem} for status in (401, 403, 404)},
+    responses={status: {"model": Problem} for status in (401, 403, 404, 409)},
 )
 
 
@@ -137,7 +140,11 @@ async def list_communities(user: CurrentUser, db: Db) -> list[CommunityInfo]:
 async def create_community(
     request: Request, body: NewCommunity, user: CurrentUser, db: Db
 ) -> CommunityInfo:
-    community = await add_community(db, body.name, user, request.app.state.live.settings.plan)
+    settings = request.app.state.live.settings
+    limits = await limits_of(db, user.id, settings)
+    owned = select(func.count()).where(Membership.user_id == user.id, Membership.role == Role.OWNER)
+    must_be_under(await db.scalar(owned) or 0, limits.communities, ErrorCode.COMMUNITY_LIMIT)
+    community = await add_community(db, body.name, user, settings.plan)
     await db.commit()
     return CommunityInfo(slug=community.slug, name=community.name, role=Role.OWNER, member_count=1)
 
@@ -272,6 +279,12 @@ async def accept_invite(token: str, user: CurrentUser, db: Db) -> CommunityInfo:
     )
     if invite is None:
         raise ApiError(404, ErrorCode.INVITE_INVALID)
+    # Locked, so that two people cannot both take the last place.
+    community = await db.get_one(Community, invite.community_id, with_for_update=True)
+    is_member = await db.get(Membership, (community.id, user.id))
+    if not is_member:
+        members = await member_count(db, community.id)
+        must_be_under(members, PLANS[community.plan].members, ErrorCode.COMMUNITY_FULL)
     joined = await db.scalar(
         insert(Membership)
         .values(community_id=invite.community_id, user_id=user.id, role=Role.MEMBER)

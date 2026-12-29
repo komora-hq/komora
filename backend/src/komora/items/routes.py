@@ -43,11 +43,13 @@ from komora.items.access import visible_item
 from komora.items.cards import ItemCard
 from komora.items.cards import cards
 from komora.items.cards import photo_info
-from komora.items.photos import MAX_PHOTOS
 from komora.items.photos import keep_files
 from komora.items.photos import remove_files
 from komora.items.suggestions import ItemSuggestion
 from komora.items.suggestions import suggestion_info
+from komora.limits import MAX_PHOTOS
+from komora.limits import limits_of
+from komora.limits import must_be_under
 from komora.models import Category
 from komora.models import CategoryKind
 from komora.models import Community
@@ -273,8 +275,11 @@ async def create_item(
     request: Request, body: NewItem, user: CurrentUser, db: Db, today: Today
 ) -> ItemDetail:
     must_be_reachable(user)
+    limits = await limits_of(db, user.id, request.app.state.live.settings)
+    own = select(func.count()).where(Item.owner_id == user.id, Item.deleted_at.is_(None))
+    must_be_under(await db.scalar(own) or 0, limits.items, ErrorCode.ITEM_LIMIT)
     item = Item(owner_id=user.id, title=body.title)
-    await _fill_in(db, item, body, user)
+    await _fill_in(db, item, body, user, limits.photos_per_item)
     if body.answers_request:
         await offer_item(db, body.answers_request, item, user, today)
     await keep_files(request.app.state.photos, body.photos)
@@ -293,7 +298,8 @@ async def update_item(
     request: Request, item_id: UUID, body: ItemFields, user: CurrentUser, db: Db, today: Today
 ) -> ItemDetail:
     item = await own_item(db, item_id, user)
-    added, removed = await _fill_in(db, item, body, user)
+    limits = await limits_of(db, user.id, request.app.state.live.settings)
+    added, removed = await _fill_in(db, item, body, user, limits.photos_per_item)
     await keep_files(request.app.state.photos, added)
     await remove_files(request.app.state.photos, removed)
     await db.commit()
@@ -324,11 +330,20 @@ async def delete_item(request: Request, item_id: UUID, user: CurrentUser, db: Db
 
 
 async def _fill_in(
-    db: AsyncSession, item: Item, body: ItemFields, user: User
+    db: AsyncSession, item: Item, body: ItemFields, user: User, most_photos: int
 ) -> tuple[Sequence[UUID], Sequence[UUID]]:
-    """Set everything the owner typed. Returns the photos that are new, and those that are gone."""
+    """Set everything the owner typed. Returns the photos that are new, and those that are gone.
+
+    A thing keeps the photos it had before a smaller plan, but cannot get more of them.
+    """
     if await db.get(Category, body.category_id) is None:
         raise ApiError(404, ErrorCode.NOT_FOUND)
+    if len(body.photos) > most_photos:
+        had = 0
+        if item.id is not None:
+            had = await db.scalar(select(func.count()).where(Photo.item_id == item.id)) or 0
+        if len(body.photos) > had:
+            raise ApiError(409, ErrorCode.PHOTO_LIMIT, most_photos)
     texts = (body.title, body.description, body.other_names)
     if item.id is None or texts != (item.title, item.description, item.other_names):
         item.title, item.description, item.other_names = texts

@@ -8,6 +8,7 @@ import pytest
 from ai_service import FakeAI
 from conftest import Browser
 from conftest import Join
+from conftest import NewBrowser
 from conftest import picture
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -84,7 +85,7 @@ async def test_unanswered_questions_do_not_count(
         await fill_in(olena, 422)
     ai.down = False
     await fill_in(olena)
-    used = await db.scalar(text("SELECT count(*) FROM uses"))
+    used = await db.scalar(text("SELECT count(*) FROM uses WHERE kind = 'photo_ai'"))
     assert used == 1
 
 
@@ -122,3 +123,109 @@ async def test_a_daily_budget_for_all_of_komora(
     await uses_go_back(db, 1)
     assert (await olena.get("/session"))["photo_suggestions"]
     await fill_in(olena)
+
+
+def lower(monkeypatch: pytest.MonkeyPatch, **limits: int) -> None:
+    """Make the free plan smaller, so that a test needs to add fewer things."""
+    monkeypatch.setitem(PLANS, Plan.FREE, replace(PLANS[Plan.FREE], **limits))
+
+
+async def upload(browser: Browser, count: int) -> list[str]:
+    files = {"file": ("photo.jpg", picture())}
+    return [
+        (await browser.http.post("/api/photos", files=files)).json()["id"] for _ in range(count)
+    ]
+
+
+async def test_things_per_person(
+    olena: Browser, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await set_plan(db, "free")
+    lower(monkeypatch, items=2)
+    first = await olena.add_item("Драбина")
+    await olena.add_item("Дриль")
+    refused = await olena.http.post("/api/items", json=NEW_ITEM)
+    assert (refused.status_code, refused.json()) == (409, {"code": "item_limit", "limit": 2})
+    await olena.http.delete(f"/api/items/{first['id']}")
+    await olena.add_item("Намет")
+
+
+NEW_ITEM = {"title": "Намет", "category_id": "tools", "communities": []}
+
+
+async def test_photos_per_thing(olena: Browser, db: AsyncSession) -> None:
+    before = await olena.add_item("Драбина", photos=await upload(olena, 4))
+    await set_plan(db, "free")
+    assert (await olena.get("/session"))["photos_per_item"] == 3
+    refused = await olena.http.post(
+        "/api/items", json=NEW_ITEM | {"photos": await upload(olena, 4)}
+    )
+    assert (refused.status_code, refused.json()) == (409, {"code": "photo_limit", "limit": 3})
+
+    # What it had before the plan was smaller stays, but it cannot get more.
+    path = f"/api/items/{before['id']}"
+    kept = [photo["id"] for photo in before["photos"]]
+    assert (await olena.http.put(path, json=NEW_ITEM | {"photos": kept})).status_code == 200
+    more = NEW_ITEM | {"photos": [*kept, *await upload(olena, 1)]}
+    assert (await olena.http.put(path, json=more)).status_code == 409
+
+
+async def test_people_per_community(
+    olena: Browser,
+    join: Join,
+    new_browser: NewBrowser,
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await set_plan(db, "free")
+    lower(monkeypatch, members=2)
+    taras = await join("Taras")
+    invite = await olena.post("/communities/building-12/invites")
+    accept = f"/invites/{invite['url'].rsplit('/', 1)[1]}/accept"
+    iryna = new_browser()
+    await iryna.sign_in("Iryna")
+    refused = await iryna.http.post(f"/api{accept}")
+    assert (refused.status_code, refused.json()) == (409, {"code": "community_full", "limit": 2})
+    await taras.post(accept, 200)  # Already in it, so nothing changes.
+
+    await taras.post("/communities/building-12/leave", 204)
+    await iryna.post(accept, 200)
+
+
+async def test_communities_one_person_starts(
+    olena: Browser, db: AsyncSession, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await set_plan(db, "free")
+    live = app.state.live
+    monkeypatch.setattr(live, "settings", live.settings.model_copy(update={"plan": Plan.FREE}))
+    await olena.post("/communities", name="Garden club")
+    refused = await olena.http.post("/api/communities", json={"name": "Chess club"})
+    assert (refused.status_code, refused.json()) == (409, {"code": "community_limit", "limit": 2})
+
+
+async def test_open_requests_per_person(
+    olena: Browser, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await set_plan(db, "free")
+    lower(monkeypatch, open_requests=2)
+    path = "/communities/building-12/requests"
+    first = await olena.post(path, title="Драбина")
+    await olena.post(path, title="Намет")
+    refused = await olena.http.post(f"/api{path}", json={"title": "Дриль"})
+    assert (refused.status_code, refused.json()) == (409, {"code": "request_limit", "limit": 2})
+    await olena.post(f"/requests/{first['id']}/close", 200)
+    await olena.post(path, title="Дриль")
+
+
+async def test_photo_uploads_per_day(
+    olena: Browser, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await set_plan(db, "free")
+    lower(monkeypatch, uploads_per_day=2)
+    [first, _] = await upload(olena, 2)
+    # Removing a photo does not give the upload back.
+    await olena.http.delete(f"/api/photos/{first}")
+    refused = await olena.http.post("/api/photos", files={"file": ("photo.jpg", picture())})
+    assert (refused.status_code, refused.json()) == (429, {"code": "upload_limit", "limit": 2})
+    await uses_go_back(db, 1)
+    await upload(olena, 1)

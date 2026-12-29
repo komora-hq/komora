@@ -498,6 +498,7 @@ class Notification(Base):
 class UseKind(StrEnum):
     PHOTO_AI = "photo_ai"
     """The AI service filled in a thing from photos, which costs money each time."""
+    PHOTO_UPLOAD = "photo_upload"
 
 
 class Use(Base):

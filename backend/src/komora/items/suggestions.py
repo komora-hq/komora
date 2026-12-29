@@ -31,9 +31,9 @@ from komora.fields import Language
 from komora.fields import Paragraphs
 from komora.fields import Title
 from komora.items.photos import AI_PHOTOS
-from komora.items.photos import MAX_PHOTOS
 from komora.items.photos import copy_for_ai
 from komora.items.photos import read_file
+from komora.limits import MAX_PHOTOS
 from komora.limits import give_back
 from komora.limits import use_ai
 from komora.models import Category

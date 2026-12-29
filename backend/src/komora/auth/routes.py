@@ -34,7 +34,9 @@ from komora.errors import ErrorCode
 from komora.errors import Problem
 from komora.fields import Contacts
 from komora.fields import Language
+from komora.limits import MAX_PHOTOS
 from komora.limits import ai_budget_left
+from komora.limits import limits_of
 from komora.models import User
 from komora.notifications.telegram import Telegram
 from komora.notifications.telegram import TelegramUnavailable
@@ -100,6 +102,8 @@ class SessionInfo(BaseModel):
     """Whether there is an AI service that can fill in an item from its photos today."""
     plans_url: str | None
     """A page that says how to get a larger plan, to show next to each limit."""
+    photos_per_item: int
+    """How many photos each of this person's things can have."""
 
 
 class SignedOut(BaseModel):
@@ -123,7 +127,10 @@ async def get_session(request: Request, session: MaybeSession, db: Db) -> Sessio
         ],
         photo_suggestions=bool(request.app.state.live.ai.photo_model)
         and await ai_budget_left(db, settings),
-        plans_url=request.app.state.live.settings.plans_url,
+        plans_url=settings.plans_url,
+        photos_per_item=(await limits_of(db, session.user_id, settings)).photos_per_item
+        if session
+        else MAX_PHOTOS,
     )
 
 
