@@ -21,6 +21,9 @@ class ErrorCode(StrEnum):
     """The AI is only for people whose address the identity provider has confirmed."""
     COMMUNITY_NEEDED = "community_needed"
     """The AI is only for people who are in a community."""
+    AI_LIMIT_DAY = "ai_limit_day"
+    """They filled in as many things from photos today as their plan allows."""
+    AI_LIMIT_MONTH = "ai_limit_month"
     ON_LOAN = "on_loan"
     CONTACTS_NEEDED = "contacts_needed"
     """Fill in a phone number, Telegram or WhatsApp first."""
@@ -40,15 +43,21 @@ class ErrorCode(StrEnum):
 
 class Problem(BaseModel):
     code: ErrorCode
+    limit: int | None = None
+    """At a limit of someone's plan: how much it allows."""
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: ErrorCode) -> None:
+    def __init__(self, status: int, code: ErrorCode, limit: int | None = None) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
+        self.limit = limit
 
 
 async def api_error_response(_: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, ApiError)
-    return JSONResponse({"code": error.code}, error.status)
+    body: dict[str, object] = {"code": error.code}
+    if error.limit is not None:
+        body["limit"] = error.limit
+    return JSONResponse(body, error.status)

@@ -33,6 +33,8 @@ from komora.items.photos import AI_PHOTOS
 from komora.items.photos import MAX_PHOTOS
 from komora.items.photos import copy_for_ai
 from komora.items.photos import read_file
+from komora.limits import give_back
+from komora.limits import use_ai
 from komora.models import Category
 from komora.models import Membership
 from komora.models import Photo
@@ -42,7 +44,7 @@ from komora.settings import Settings
 
 log = logging.getLogger(__name__)
 router = APIRouter(
-    tags=["items"], responses={status: {"model": Problem} for status in (401, 403, 404, 409)}
+    tags=["items"], responses={status: {"model": Problem} for status in (401, 403, 404, 409, 429)}
 )
 
 
@@ -89,9 +91,11 @@ async def suggest_item(
     )
     if earlier:
         return suggestion_info(earlier)
-    await must_belong(db, user, request.app.state.live.settings)
+    settings = request.app.state.live.settings
+    await must_belong(db, user, settings)
     categories = (await db.scalars(select(Category).order_by(Category.position))).all()
-    await db.commit()  # The answer takes a while, so let others use this connection.
+    # Commits, so others can use this connection while the AI service works.
+    use_id = await use_ai(db, user, settings)
     photos = []
     for photo_id in shown:
         file = await read_file(request.app.state.photos, photo_id, "large")
@@ -102,6 +106,8 @@ async def suggest_item(
         seen = await ai.look(photos, body.title, body.language, categories)
     except (AIUnavailable, AIAnswerUnusable) as error:
         log.warning("No suggestion from photos: %s", error)
+        if isinstance(error, AIUnavailable):
+            await give_back(db, use_id)
         raise ApiError(422, ErrorCode.PHOTOS_UNCLEAR) from error
     suggestion = Suggestion(
         id=uuid7(),

@@ -1172,7 +1172,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "email_unconfirmed" | "community_needed" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "email_unconfirmed" | "community_needed" | "ai_limit_day" | "ai_limit_month" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -1699,6 +1699,8 @@ export interface components {
         /** Problem */
         Problem: {
             code: components["schemas"]["ErrorCode"];
+            /** Limit */
+            limit?: number | null;
         };
         /** ProviderCheck */
         ProviderCheck: {
@@ -1836,6 +1838,8 @@ export interface components {
             providers: components["schemas"]["SignInOption"][];
             /** Photo Suggestions */
             photo_suggestions: boolean;
+            /** Plans Url */
+            plans_url: string | null;
         };
         /** SignInOption */
         SignInOption: {
@@ -3719,6 +3723,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     report_mistakes: {
@@ -3786,6 +3799,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

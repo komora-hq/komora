@@ -23,10 +23,13 @@ import type {
 /** An error with a code that every translation explains, under "errors". */
 export class ApiError extends Error {
   readonly code: ErrorCode | 'unexpected'
+  /** At a limit of someone's plan: how much it allows. */
+  readonly limit: number | null
 
-  constructor(code: ApiError['code']) {
+  constructor(code: ApiError['code'], limit: number | null = null) {
     super(code)
     this.code = code
+    this.limit = limit
   }
 }
 
@@ -37,7 +40,8 @@ async function result<T>(
 ): Promise<T> {
   const { data, error, response } = await request
   if (response.ok) return data as T
-  throw new ApiError((error as Partial<Problem> | undefined)?.code ?? 'unexpected')
+  const problem = error as Partial<Problem> | undefined
+  throw new ApiError(problem?.code ?? 'unexpected', problem?.limit ?? null)
 }
 
 export const api = {

@@ -97,6 +97,8 @@ class SessionInfo(BaseModel):
     providers: list[SignInOption]
     photo_suggestions: bool
     """Whether there is an AI service that can fill in an item from its photos."""
+    plans_url: str | None
+    """A page that says how to get a larger plan, to show next to each limit."""
 
 
 class SignedOut(BaseModel):
@@ -118,6 +120,7 @@ async def get_session(request: Request, session: MaybeSession) -> SessionInfo:
             for p in request.app.state.live.providers
         ],
         photo_suggestions=bool(request.app.state.live.ai.photo_model),
+        plans_url=request.app.state.live.settings.plans_url,
     )
 
 

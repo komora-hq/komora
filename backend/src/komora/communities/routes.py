@@ -33,6 +33,7 @@ from komora.errors import Problem
 from komora.models import Community
 from komora.models import Invite
 from komora.models import Membership
+from komora.models import Plan
 from komora.models import Role
 from komora.models import User
 
@@ -133,20 +134,24 @@ async def list_communities(user: CurrentUser, db: Db) -> list[CommunityInfo]:
 
 
 @router.post("/communities", status_code=201)
-async def create_community(body: NewCommunity, user: CurrentUser, db: Db) -> CommunityInfo:
-    community = await add_community(db, body.name, user)
+async def create_community(
+    request: Request, body: NewCommunity, user: CurrentUser, db: Db
+) -> CommunityInfo:
+    community = await add_community(db, body.name, user, request.app.state.live.settings.plan)
     await db.commit()
     return CommunityInfo(slug=community.slug, name=community.name, role=Role.OWNER, member_count=1)
 
 
-async def add_community(db: AsyncSession, name: str, owner: User) -> Community:
+async def add_community(
+    db: AsyncSession, name: str, owner: User, plan: Plan = Plan.UNLIMITED
+) -> Community:
     """Its address is made from its name, with something random at the end if that is taken."""
     base = slug = slugify(name)
     community: Community | None = None
     while not community:
         community = await db.scalar(
             insert(Community)
-            .values(slug=slug, name=name)
+            .values(slug=slug, name=name, plan=plan)
             .on_conflict_do_nothing(index_elements=[Community.slug])
             .returning(Community)
         )

@@ -15,6 +15,8 @@ from pydantic_settings import BaseSettings
 from pydantic_settings import NoDecode
 from pydantic_settings import SettingsConfigDict
 
+from komora.models import Plan
+
 
 def _site_address(value: str) -> str:
     parts = urlsplit(value)
@@ -97,6 +99,14 @@ class Settings(BaseSettings):
     They can change settings on screen. An address only counts once the identity provider has
     confirmed that it belongs to the person signing in.
     """
+    plan: Plan = Plan.UNLIMITED
+    """The plan that new communities get: free, plus or unlimited.
+
+    Leave it unlimited unless this Komora is hosted for others. Admins change the plan of each
+    community on screen.
+    """
+    plans_url: str | None = None
+    """A page that says how to get a larger plan. People see a link to it at each limit."""
     photo_dir: Path = Path(".photos")
     """Folder where photos are kept, unless there is an S3 bucket for them."""
     s3_bucket: str | None = None
