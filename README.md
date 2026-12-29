@@ -140,7 +140,40 @@ backchannel logout URL by hand in its admin page, under Clients, komora: `http:/
 
 ## Back it up
 
-Keep a copy of `.env`, the two databases and the photos:
+Keep a copy of `.env` somewhere else than the server, whichever way you back up.
+
+### Every night
+
+Komora can back up both databases every night to S3 storage, such as a bucket in Cloudflare R2. So can
+the photos, if they are in Docker's volume. Photos in S3 storage are not copied: that storage keeps its own
+copies.
+
+1. Make a bucket for the backups, not the one for photos, and a key that can read and write it.
+2. Fill in the `KOMORA_BACKUP_` lines in `.env`, and add `backup` to `COMPOSE_PROFILES`. If `.env` has no
+   `KOMORA_BACKUP_PASSWORD` yet, add one, such as from `openssl rand -hex 32`.
+3. Run `./start.sh`. It says so if it cannot reach the bucket.
+
+Everything is encrypted with `KOMORA_BACKUP_PASSWORD` before it leaves the server: without it, nobody can
+read the backups, including you. Backups are kept for 30 days. Set `KOMORA_BACKUP_PING_URL` to a heartbeat
+of Better Stack or a check of Healthchecks.io, which both have free plans, to be told when one does not
+arrive.
+
+| | |
+|---|---|
+| Make a backup now | `docker compose exec backup bash /backup.sh now` |
+| List the backups | `docker compose exec backup bash /backup.sh list` |
+
+To put one back, also on a new server, start Komora there with the same `.env` first. Then:
+
+```sh
+docker compose stop app keycloak
+docker compose run --rm backup restore 2026-12-29T0300
+./start.sh
+```
+
+### By hand
+
+Keep a copy of the two databases and the photos:
 
 ```sh
 for name in komora keycloak; do

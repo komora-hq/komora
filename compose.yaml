@@ -123,6 +123,33 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # Only runs while COMPOSE_PROFILES in .env has "backup" in it. Backs up both databases, and the photos in
+  # Docker's volume, to S3 storage every night. See docker/backup.sh.
+  backup:
+    image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora-db:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
+    profiles: [backup]
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: ${KOMORA_TIME_ZONE:-UTC}
+      KOMORA_BACKUP_BUCKET:
+      KOMORA_BACKUP_ENDPOINT:
+      KOMORA_BACKUP_REGION:
+      KOMORA_BACKUP_ACCESS_KEY:
+      KOMORA_BACKUP_SECRET_KEY:
+      KOMORA_BACKUP_PASSWORD:
+      KOMORA_BACKUP_HOUR:
+      KOMORA_BACKUP_DAYS:
+      KOMORA_BACKUP_PING_URL:
+    volumes:
+      - ./docker/backup.sh:/backup.sh:ro
+      - photos:/photos
+    depends_on:
+      db: { condition: service_healthy }
+
   # Only runs while COMPOSE_PROFILES in .env has "https" in it. Answers on ports 80 and 443 for the addresses
   # in KOMORA_PUBLIC_URL and KEYCLOAK_PUBLIC_URL, with certificates from Let's Encrypt.
   https:

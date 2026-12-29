@@ -66,6 +66,11 @@ if docker compose ps --status running --services | grep -qx keycloak; then
       "in Keycloak's admin page." >&2
 fi
 
+if docker compose ps --status running --services | grep -qx backup; then
+  docker compose exec -T backup bash /backup.sh check ||
+    echo "Warning: backups cannot be made. Check the KOMORA_BACKUP_ lines in .env." >&2
+fi
+
 echo
 if [ "$sample" ]; then
   KEYCLOAK_ADMIN_PASSWORD=$(sed -n 's/^KEYCLOAK_ADMIN_PASSWORD=//p' .env)
