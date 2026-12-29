@@ -1172,7 +1172,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "email_unconfirmed" | "community_needed" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -3683,8 +3683,26 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3734,8 +3752,26 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

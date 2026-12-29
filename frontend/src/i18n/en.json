@@ -512,6 +512,8 @@
     "photo_unreadable": "This file can't be read as a photo. Try JPEG, PNG, WebP or HEIC.",
     "too_many_photos": "You've uploaded many photos without saving. Try again tomorrow.",
     "photos_unclear": "We couldn't tell what's in these photos. Try again, or fill in the form yourself.",
+    "email_unconfirmed": "Filling in from photos needs a confirmed email address. Sign in with an account whose address is confirmed.",
+    "community_needed": "Join a community first. Filling in from photos is for the people in one.",
     "on_loan": "It's lent out or promised to someone. Finish or cancel that loan first.",
     "not_lent": "This is help, not a thing to borrow. Get in touch with its owner instead.",
     "contacts_needed": "Add a phone number, Telegram or WhatsApp first, so that people can reach you.",

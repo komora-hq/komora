@@ -11,14 +11,17 @@ from fastapi import APIRouter
 from fastapi import Request
 from pydantic import BaseModel
 from pydantic import Field
+from sqlalchemy import exists
 from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from komora.ai import AI
 from komora.ai import AIAnswerUnusable
 from komora.ai import AIUnavailable
 from komora.auth.sessions import CurrentUser
+from komora.contacts import must_be_reachable
 from komora.db import Db
 from komora.errors import ApiError
 from komora.errors import ErrorCode
@@ -31,11 +34,16 @@ from komora.items.photos import MAX_PHOTOS
 from komora.items.photos import copy_for_ai
 from komora.items.photos import read_file
 from komora.models import Category
+from komora.models import Membership
 from komora.models import Photo
 from komora.models import Suggestion
+from komora.models import User
+from komora.settings import Settings
 
 log = logging.getLogger(__name__)
-router = APIRouter(tags=["items"], responses={status: {"model": Problem} for status in (401, 404)})
+router = APIRouter(
+    tags=["items"], responses={status: {"model": Problem} for status in (401, 403, 404, 409)}
+)
 
 
 class PhotosQuestion(BaseModel):
@@ -81,6 +89,7 @@ async def suggest_item(
     )
     if earlier:
         return suggestion_info(earlier)
+    await must_belong(db, user, request.app.state.live.settings)
     categories = (await db.scalars(select(Category).order_by(Category.position))).all()
     await db.commit()  # The answer takes a while, so let others use this connection.
     photos = []
@@ -122,6 +131,19 @@ async def report_mistakes(
     if not reported:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     await db.commit()
+
+
+async def must_belong(db: AsyncSession, user: User, settings: Settings) -> None:
+    """The AI costs money each time, so it is only for people who are part of Komora.
+
+    Scripts and fake accounts rarely have a community, contact details and a confirmed address.
+    Without a mail server, nobody's address can be confirmed, so that is not asked for then.
+    """
+    if settings.smtp_host and not user.can_email:
+        raise ApiError(403, ErrorCode.EMAIL_UNCONFIRMED)
+    if not await db.scalar(select(exists().where(Membership.user_id == user.id))):
+        raise ApiError(403, ErrorCode.COMMUNITY_NEEDED)
+    must_be_reachable(user)
 
 
 def suggestion_info(suggestion: Suggestion) -> ItemSuggestion:

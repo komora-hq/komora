@@ -8,6 +8,8 @@ import pytest
 from ai_service import IN_PHOTOS
 from ai_service import FakeAI
 from conftest import Browser
+from conftest import Join
+from conftest import NewBrowser
 from conftest import picture
 from fastapi import FastAPI
 from PIL import Image
@@ -436,3 +438,31 @@ async def test_without_a_model_that_sees_photos(
     assert not (await olena.get("/session"))["photo_suggestions"]
     question = {"photos": [(await upload(olena, picture()))["id"]], "language": "en"}
     assert await olena.refused("/items/suggestion", 404, **question) == "not_found"
+
+
+async def test_only_people_who_belong_can_ask_the_ai(
+    join: Join,
+    new_browser: NewBrowser,
+    ai: FakeAI,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stranger = new_browser()
+    await stranger.sign_in("Stranger", email="stranger@example.org", email_verified=False)
+    await join("Stranger", stranger)
+    question = {"photos": [(await upload(stranger, picture()))["id"]], "language": "en"}
+    assert await stranger.refused("/items/suggestion", 403, **question) == "email_unconfirmed"
+
+    loner = new_browser()
+    await loner.sign_in("Loner", email="loner@example.org", email_verified=True)
+    own = {"photos": [(await upload(loner, picture()))["id"]], "language": "en"}
+    assert await loner.refused("/items/suggestion", 403, **own) == "community_needed"
+    await join("Loner", loner)
+    await loner.http.patch("/api/me", json={"contacts": {}})
+    assert await loner.refused("/items/suggestion", 409, **own) == "contacts_needed"
+    assert not ai.shown
+
+    # Without a mail server, no address can be confirmed, so that is not asked for.
+    live = app.state.live
+    monkeypatch.setattr(live, "settings", live.settings.model_copy(update={"smtp_host": None}))
+    await stranger.post("/items/suggestion", 200, **question)
