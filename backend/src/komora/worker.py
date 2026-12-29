@@ -5,6 +5,7 @@ What is still to be done is read from the tables themselves, so nothing is lost 
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable
 from collections.abc import Callable
 from collections.abc import Sequence
@@ -69,6 +70,9 @@ TELEGRAM_WAIT = 25
 """Seconds that Telegram may keep a question open while there is no new message to the bot."""
 MORNING = 9
 """Reminders are sent after this hour."""
+STUCK = 60 * 60
+"""Seconds without getting anywhere, after which a part of the worker has hung: twice the longest
+pause between its rounds."""
 
 
 class Worker:
@@ -79,6 +83,9 @@ class Worker:
         self._new_items = asyncio.Event()
         self._telegram: tuple[tuple[str, str], telegram.Telegram] | None = None
         self._telegram_offset: int | None = None
+        self._progress: dict[str, float] = {}
+        """When each part of the worker last got somewhere, while the worker runs."""
+        self._stopped = False
 
     @property
     def _settings(self) -> Settings:
@@ -94,12 +101,34 @@ class Worker:
         self._new_items.set()
 
     async def run(self) -> None:
-        async with asyncio.TaskGroup() as group:
-            # Apart, because an AI service can take minutes, and emails should not wait for it.
-            group.create_task(self._repeat(self.read_items, self._new_items))
-            group.create_task(self._repeat(self.tell_people, asyncio.Event()))
-            group.create_task(self._repeat(self.clean_up, asyncio.Event()))
-            group.create_task(self.listen_to_telegram())
+        parts = (self.read_items, self.tell_people, self.clean_up, self.listen_to_telegram)
+        self._progress = dict.fromkeys((part.__name__ for part in parts), time.monotonic())
+        try:
+            async with asyncio.TaskGroup() as group:
+                # Apart, because an AI service can take minutes, and emails should not wait for it.
+                group.create_task(self._repeat(self.read_items, self._new_items))
+                group.create_task(self._repeat(self.tell_people, asyncio.Event()))
+                group.create_task(self._repeat(self.clean_up, asyncio.Event()))
+                group.create_task(self.listen_to_telegram())
+        except Exception:
+            log.exception("The worker stopped: nobody gets notifications until Komora restarts")
+            raise
+        finally:
+            self._progress = {}
+            self._stopped = True
+
+    def trouble(self) -> str | None:
+        """Why the worker does not do its work, if it was started and it does not."""
+        if self._stopped:
+            return "the worker stopped"
+        since = time.monotonic() - STUCK
+        if stuck := sorted(part for part, at in self._progress.items() if at < since):
+            return f"no progress for an hour: {', '.join(stuck)}"
+        return None
+
+    def _moved(self, part: str) -> None:
+        if part in self._progress:
+            self._progress[part] = time.monotonic()
 
     async def _repeat(self, work: Callable[[], Awaitable[None]], wake: asyncio.Event) -> None:
         failures = 0
@@ -117,6 +146,8 @@ class Worker:
             except Exception:
                 failures += 1
                 log.exception("%s failed", work.__name__)
+            # Failing is getting somewhere too: it is reported, and tried again.
+            self._moved(work.__name__)
             try:
                 async with asyncio.timeout(min(PAUSE * 2**failures, LONGEST_PAUSE)):
                     await wake.wait()
@@ -130,6 +161,8 @@ class Worker:
         try:
             await self._read_meanings()
             while await self._describe_next():
+                # Describing many new items can take longer than a part may stay silent.
+                self._moved("read_items")
                 await self._read_meanings()
                 await self._compare_with_requests()
             await self._compare_with_requests()
@@ -362,6 +395,7 @@ class Worker:
         """Answer people who write to the bot, such as when they connect it to Komora."""
         failures = 0
         while True:
+            self._moved("listen_to_telegram")
             if not self._settings.telegram_token:
                 await asyncio.sleep(PAUSE)
                 continue

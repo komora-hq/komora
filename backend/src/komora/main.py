@@ -7,6 +7,7 @@ from contextlib import suppress
 from importlib.metadata import version
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -109,9 +110,12 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
     ):
         app.include_router(router, prefix="/api")
 
-    @app.get("/api/health", include_in_schema=False)
-    async def health(db: Db) -> dict[str, str]:
+    # For Docker, and for a monitor such as Better Stack or UptimeRobot.
+    @app.get("/api/health", include_in_schema=False, response_model=None)
+    async def health(db: Db) -> dict[str, str] | JSONResponse:
         await db.execute(text("SELECT 1"))
+        if trouble := worker.trouble():
+            return JSONResponse({"status": trouble}, 503)
         return {"status": "ok"}
 
     if settings.web_dir:

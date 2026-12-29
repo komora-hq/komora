@@ -1,5 +1,7 @@
 import asyncio
+import logging
 import smtplib
+import time
 from email.message import EmailMessage
 from typing import Any
 
@@ -7,7 +9,9 @@ import pytest
 from ai_service import FakeAI
 from conftest import Browser
 from conftest import Join
+from conftest import NewBrowser
 from conftest import in_days
+from fastapi import FastAPI
 from mail_server import FakeMailServer
 from provider import FakeProvider
 from pydantic import SecretStr
@@ -362,3 +366,56 @@ async def test_the_worker_runs_inside_the_server(
         item = await olena.add_item("Драбина", communities=[])
         while not (await olena.get(f"/items/{item['id']}"))["other_names"]:  # noqa: ASYNC110
             await asyncio.sleep(0.05)
+
+
+# Whether the worker works, which /api/health tells a monitor
+
+
+async def test_health_says_when_the_worker_stopped(
+    new_browser: NewBrowser, worker: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worker, "_stopped", True)
+    response = await new_browser().http.get("/api/health")
+    assert response.status_code == 503
+    assert response.json() == {"status": "the worker stopped"}
+
+
+async def test_health_says_which_part_of_the_worker_hangs(
+    new_browser: NewBrowser, worker: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = time.monotonic()
+    progress = {"tell_people": now - worker_module.STUCK - 1, "clean_up": now}
+    monkeypatch.setattr(worker, "_progress", progress)
+    response = await new_browser().http.get("/api/health")
+    assert response.status_code == 503
+    assert response.json() == {"status": "no progress for an hour: tell_people"}
+
+
+async def test_a_running_worker_keeps_track_of_its_progress(app: FastAPI) -> None:
+    worker = Worker(app.state.db, app.state.live, app.state.photos)
+    assert worker.trouble() is None
+    started = time.monotonic()
+    work = asyncio.create_task(worker.run())
+    await asyncio.sleep(0.5)
+    assert worker.trouble() is None
+    assert set(worker._progress) == {"read_items", "tell_people", "clean_up", "listen_to_telegram"}
+    assert all(at >= started for at in worker._progress.values())
+    work.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await work
+    assert worker.trouble() == "the worker stopped"
+
+
+async def test_a_worker_that_stops_says_so(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    worker = Worker(app.state.db, app.state.live, app.state.photos)
+
+    async def broken() -> None:
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(worker, "listen_to_telegram", broken)
+    with caplog.at_level(logging.ERROR), pytest.raises(ExceptionGroup):
+        await worker.run()
+    assert worker.trouble() == "the worker stopped"
+    assert "The worker stopped" in caplog.text
