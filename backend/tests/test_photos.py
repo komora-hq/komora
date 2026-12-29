@@ -363,7 +363,25 @@ async def test_form_is_filled_in_from_photos(olena: Browser, ai: FakeAI) -> None
     assert len(shown_to(ai)) == 2
 
     ai.sees = IN_PHOTOS | {"name": "Драбина " * 20}
+    question["photos"] = [(await upload(olena, picture()))["id"]]
     assert len((await olena.post("/items/suggestion", 200, **question))["title"]) <= 100
+
+
+async def test_the_same_photos_are_described_once(olena: Browser, ai: FakeAI) -> None:
+    question = {"photos": [(await upload(olena, picture()))["id"]], "language": "uk"}
+    first = await olena.post("/items/suggestion", 200, **question)
+    ai.sees = IN_PHOTOS | {"name": "Стрем'янка"}
+    again = await olena.post("/items/suggestion", 200, **(question | {"language": "en"}))
+    assert again == first and len(ai.shown) == 1
+
+
+async def test_ai_gets_at_most_three_photos(olena: Browser, ai: FakeAI) -> None:
+    photos = [(await upload(olena, picture()))["id"] for _ in range(5)]
+    await olena.post("/items/suggestion", 200, photos=photos, language="en")
+    assert len(shown_to(ai)) == 3
+    # The other two were not looked at, so asking about them is a new question.
+    await olena.post("/items/suggestion", 200, photos=photos[3:], language="en")
+    assert len(ai.shown) == 2
 
 
 async def test_ai_gets_whole_photos_on_white_squares(olena: Browser, ai: FakeAI) -> None:
@@ -373,8 +391,8 @@ async def test_ai_gets_whole_photos_on_white_squares(olena: Browser, ai: FakeAI)
     photos = [(await upload(olena, data))["id"] for data in files]
     await olena.post("/items/suggestion", 200, photos=photos, language="en")
     shown = shown_to(ai)
-    assert [image.size for image in shown] == [(1024, 1024)] * 3
-    middle, top, left = (512, 512), (512, 200), (100, 512)
+    assert [image.size for image in shown] == [(768, 768)] * 3
+    middle, top, left = (384, 384), (384, 150), (75, 384)
     white = [
         {place for place in (middle, top, left) if image.getpixel(place) == (255, 255, 255)}
         for image in shown

@@ -49,8 +49,10 @@ router = APIRouter(
 
 SIZES = {"large": 1600, "small": 480}
 """The longest side of each file we keep, in pixels."""
-FOR_AI = 1024
-"""The sides of the copies that an AI service gets, in pixels. Small print can still be read."""
+FOR_AI = 768
+"""The sides of the copies that an AI service gets, in pixels. Larger ones cost more to read."""
+AI_PHOTOS = 3
+"""How many of an item's photos the AI service gets. More rarely help, and each one costs."""
 MAX_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 60_000_000
 MAX_PHOTOS = 6

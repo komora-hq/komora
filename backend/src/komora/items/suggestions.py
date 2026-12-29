@@ -26,6 +26,7 @@ from komora.errors import Problem
 from komora.fields import Language
 from komora.fields import Paragraphs
 from komora.fields import Title
+from komora.items.photos import AI_PHOTOS
 from komora.items.photos import MAX_PHOTOS
 from komora.items.photos import copy_for_ai
 from komora.items.photos import read_file
@@ -39,6 +40,7 @@ router = APIRouter(tags=["items"], responses={status: {"model": Problem} for sta
 
 class PhotosQuestion(BaseModel):
     photos: Annotated[list[UUID], Field(min_length=1, max_length=MAX_PHOTOS)]
+    """The AI service only gets the first three."""
     title: Title | None = None
     """What the owner calls it, if they have typed that already."""
     language: Language
@@ -69,10 +71,20 @@ async def suggest_item(
     )
     if not ai.photo_model or set(own) != set(body.photos):
         raise ApiError(404, ErrorCode.NOT_FOUND)
+    shown = body.photos[:AI_PHOTOS]
+    # Asking about the same photos again would cost as much, and say the same.
+    earlier = await db.scalar(
+        select(Suggestion)
+        .where(Suggestion.owner_id == user.id, Suggestion.photos == shown)
+        .order_by(Suggestion.id.desc())
+        .limit(1)
+    )
+    if earlier:
+        return suggestion_info(earlier)
     categories = (await db.scalars(select(Category).order_by(Category.position))).all()
     await db.commit()  # The answer takes a while, so let others use this connection.
     photos = []
-    for photo_id in body.photos:
+    for photo_id in shown:
         file = await read_file(request.app.state.photos, photo_id, "large")
         if file is None:
             raise ApiError(404, ErrorCode.NOT_FOUND)
@@ -86,7 +98,7 @@ async def suggest_item(
         id=uuid7(),
         owner_id=user.id,
         model=ai.photo_model,
-        photos=body.photos,
+        photos=shown,
         title=seen.name,
         description=seen.description,
         category_id=seen.category,
