@@ -21,6 +21,8 @@ class ErrorCode(StrEnum):
     """The AI is only for people whose address the identity provider has confirmed."""
     COMMUNITY_NEEDED = "community_needed"
     """The AI is only for people who are in a community."""
+    AI_BLOCKED = "ai_blocked"
+    """An admin stopped this person from asking the AI about photos."""
     AI_LIMIT_DAY = "ai_limit_day"
     """They filled in as many things from photos today as their plan allows."""
     AI_LIMIT_MONTH = "ai_limit_month"

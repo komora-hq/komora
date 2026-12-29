@@ -229,3 +229,52 @@ async def test_photo_uploads_per_day(
     assert (refused.status_code, refused.json()) == (429, {"code": "upload_limit", "limit": 2})
     await uses_go_back(db, 1)
     await upload(olena, 1)
+
+
+async def test_admins_see_usage_and_change_plans(
+    olena: Browser, join: Join, admin: Browser, db: AsyncSession
+) -> None:
+    taras = await join("Taras")
+    await olena.add_item("Драбина")
+    await fill_in(olena)
+    await fill_in(olena)
+    await fill_in(taras)
+    await uses_go_back(db, 40)
+    await fill_in(olena)
+
+    assert (await olena.http.get("/api/admin/usage")).status_code == 403
+    usage = await admin.get("/admin/usage")
+    assert (usage["ai_today"], usage["ai_month"]) == (1, 1)
+    [person] = usage["people"]
+    assert (person["name"], person["ai_today"], person["ai_month"]) == ("Olena", 1, 1)
+    assert usage["communities"] == [
+        {
+            "slug": "building-12",
+            "name": "Building 12",
+            "plan": "unlimited",
+            "members": 2,
+            "items": 1,
+            "ai_month": 1,
+        }
+    ]
+
+    await admin.http.put("/api/admin/communities/building-12/plan", json={"plan": "free"})
+    assert (await admin.get("/admin/usage"))["communities"][0]["plan"] == "free"
+    assert (await olena.get("/session"))["photos_per_item"] == 3
+    missing = await admin.http.put("/api/admin/communities/nowhere/plan", json={"plan": "free"})
+    assert missing.status_code == 404
+
+
+async def test_admins_block_someone_from_the_ai(olena: Browser, admin: Browser, ai: FakeAI) -> None:
+    olena_id = (await olena.user() or {})["id"]
+    path = f"/api/admin/people/{olena_id}/ai"
+    assert (await olena.http.put(path, json={"blocked": True})).status_code == 403
+    assert (await admin.http.put(path, json={"blocked": True})).status_code == 204
+    assert await fill_in(olena, 403) == {"code": "ai_blocked"}
+    # Someone who is blocked is listed, even without using the AI.
+    [person] = (await admin.get("/admin/usage"))["people"]
+    assert (person["id"], person["ai_blocked"], person["ai_month"]) == (olena_id, True, 0)
+
+    await admin.http.put(path, json={"blocked": False})
+    await fill_in(olena)
+    assert len(ai.shown) == 1

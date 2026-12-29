@@ -83,6 +83,8 @@ class User(Base):
     telegram_code_expires_at: Mapped[datetime | None]
     telegram_loans: Mapped[bool] = mapped_column(server_default=true(), default=True)
     telegram_requests: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    ai_blocked: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
+    """An admin stopped them from asking the AI about photos, such as for using it too much."""
     on_leaderboard: Mapped[bool] = mapped_column(server_default=true(), default=True)
     """Others see how often they lent something. They can opt out."""
     phone: Mapped[str] = mapped_column(server_default="", default="")

@@ -938,6 +938,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Usage */
+        get: operations["get_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/communities/{slug}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Plan
+         * @description What it allows changes at once. Nothing is removed if the new plan allows less.
+         */
+        put: operations["change_plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/people/{user_id}/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Block Ai
+         * @description Stop someone from asking the AI about photos, or let them again.
+         */
+        put: operations["block_ai"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -977,6 +1034,11 @@ export interface components {
             reported: number;
             /** Never Saved */
             never_saved: number;
+        };
+        /** AIBlock */
+        AIBlock: {
+            /** Blocked */
+            blocked: boolean;
         };
         /** AICheck */
         AICheck: {
@@ -1100,6 +1162,20 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CommunityUsage */
+        CommunityUsage: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            plan: components["schemas"]["Plan"];
+            /** Members */
+            members: number;
+            /** Items */
+            items: number;
+            /** Ai Month */
+            ai_month: number;
+        };
         /**
          * Contacts
          * @description How to reach someone. Komora has no chat, so people get in touch this way.
@@ -1188,7 +1264,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "email_unconfirmed" | "community_needed" | "ai_limit_day" | "ai_limit_month" | "ai_budget_used" | "item_limit" | "photo_limit" | "community_full" | "community_limit" | "request_limit" | "upload_limit" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
+        ErrorCode: "signed_out" | "forbidden" | "not_found" | "invite_invalid" | "cross_site" | "photo_too_big" | "photo_unreadable" | "too_many_photos" | "photos_unclear" | "email_unconfirmed" | "community_needed" | "ai_blocked" | "ai_limit_day" | "ai_limit_month" | "ai_budget_used" | "item_limit" | "photo_limit" | "community_full" | "community_limit" | "request_limit" | "upload_limit" | "on_loan" | "contacts_needed" | "not_lent" | "dates_passed" | "dates_taken" | "already_asked" | "kept" | "already_decided" | "owner_must_hand_over" | "provider_incomplete" | "provider_unreachable" | "provider_exists" | "telegram_unavailable";
         /** ExistingItem */
         ExistingItem: {
             /**
@@ -1525,6 +1601,10 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewPlan */
+        NewPlan: {
+            plan: components["schemas"]["Plan"];
+        };
         /** NewProvider */
         NewProvider: {
             /**
@@ -1654,6 +1734,24 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PersonUsage */
+        PersonUsage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string | null;
+            /** Ai Today */
+            ai_today: number;
+            /** Ai Month */
+            ai_month: number;
+            /** Ai Blocked */
+            ai_blocked: boolean;
+        };
         /**
          * PhotoInfo
          * @description Its files are at /api/photos/<id>/small and /api/photos/<id>/large.
@@ -1693,6 +1791,12 @@ export interface components {
             /** Lent */
             lent: number;
         };
+        /**
+         * Plan
+         * @description How much a community and its people can do. Komora/limits.py says what each allows.
+         * @enum {string}
+         */
+        Plan: "free" | "plus" | "unlimited";
         /**
          * Preferences
          * @description What to change. Everything left out stays as it is.
@@ -1896,6 +2000,17 @@ export interface components {
             token_set: boolean;
             changed: components["schemas"]["Change"] | null;
         };
+        /** Usage */
+        Usage: {
+            /** Ai Today */
+            ai_today: number;
+            /** Ai Month */
+            ai_month: number;
+            /** People */
+            people: components["schemas"]["PersonUsage"][];
+            /** Communities */
+            communities: components["schemas"]["CommunityUsage"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1927,6 +2042,7 @@ export interface components {
 }
 export type AiAnswer = components['schemas']['AIAnswer'];
 export type AiAnswers = components['schemas']['AIAnswers'];
+export type AiBlock = components['schemas']['AIBlock'];
 export type AiCheck = components['schemas']['AICheck'];
 export type AiSettingsChange = components['schemas']['AISettingsChange'];
 export type AiSettingsInfo = components['schemas']['AISettingsInfo'];
@@ -1939,6 +2055,7 @@ export type CategorySuggestion = components['schemas']['CategorySuggestion'];
 export type Change = components['schemas']['Change'];
 export type CommunityInfo = components['schemas']['CommunityInfo'];
 export type CommunityRef = components['schemas']['CommunityRef'];
+export type CommunityUsage = components['schemas']['CommunityUsage'];
 export type Contacts = components['schemas']['Contacts'];
 export type Dates = components['schemas']['Dates'];
 export type EmailCheck = components['schemas']['EmailCheck'];
@@ -1967,6 +2084,7 @@ export type NewInvite = components['schemas']['NewInvite'];
 export type NewItem = components['schemas']['NewItem'];
 export type NewLoan = components['schemas']['NewLoan'];
 export type NewName = components['schemas']['NewName'];
+export type NewPlan = components['schemas']['NewPlan'];
 export type NewProvider = components['schemas']['NewProvider'];
 export type NewRequest = components['schemas']['NewRequest'];
 export type NewRole = components['schemas']['NewRole'];
@@ -1975,9 +2093,11 @@ export type Notifications = components['schemas']['Notifications'];
 export type OfferInfo = components['schemas']['OfferInfo'];
 export type Person = components['schemas']['Person'];
 export type PersonRef = components['schemas']['PersonRef'];
+export type PersonUsage = components['schemas']['PersonUsage'];
 export type PhotoInfo = components['schemas']['PhotoInfo'];
 export type PhotosQuestion = components['schemas']['PhotosQuestion'];
 export type Place = components['schemas']['Place'];
+export type Plan = components['schemas']['Plan'];
 export type Preferences = components['schemas']['Preferences'];
 export type Problem = components['schemas']['Problem'];
 export type ProviderCheck = components['schemas']['ProviderCheck'];
@@ -1996,6 +2116,7 @@ export type TelegramCheck = components['schemas']['TelegramCheck'];
 export type TelegramLink = components['schemas']['TelegramLink'];
 export type TelegramSettingsChange = components['schemas']['TelegramSettingsChange'];
 export type TelegramSettingsInfo = components['schemas']['TelegramSettingsInfo'];
+export type Usage = components['schemas']['Usage'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type Written = components['schemas']['Written'];
 export type $defs = Record<string, never>;
@@ -5538,6 +5659,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPlan"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    block_ai: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIBlock"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -13,6 +13,7 @@ import type {
   paths,
   PhotoInfo,
   PhotosQuestion,
+  Plan,
   Preferences,
   Problem,
   Role,
@@ -186,6 +187,18 @@ export const api = {
   useEnvironment: (group: 'ai' | 'email' | 'telegram') =>
     result(client.DELETE('/api/admin/settings/{group}', { params: { path: { group } } })),
   aiAnswers: () => result(client.GET('/api/admin/ai-answers')),
+  usage: () => result(client.GET('/api/admin/usage')),
+  changePlan: (slug: string, plan: Plan) =>
+    result(
+      client.PUT('/api/admin/communities/{slug}/plan', { params: { path: { slug } }, body: { plan } }),
+    ),
+  blockAI: (userId: string, blocked: boolean) =>
+    result(
+      client.PUT('/api/admin/people/{user_id}/ai', {
+        params: { path: { user_id: userId } },
+        body: { blocked },
+      }),
+    ),
   providers: () => result(client.GET('/api/admin/providers')),
   checkProvider: (body: NewProvider) => result(client.POST('/api/admin/providers/check', { body })),
   addProvider: (body: NewProvider) => result(client.POST('/api/admin/providers', { body })),

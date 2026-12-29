@@ -14,6 +14,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from komora.admin.providers import router as providers_router
 from komora.admin.routes import router as admin_router
+from komora.admin.usage import router as usage_router
 from komora.auth.backchannel import router as backchannel_router
 from komora.auth.routes import router as auth_router
 from komora.communities.leaderboard import router as leaderboard_router
@@ -103,6 +104,7 @@ def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> 
         notifications_router,
         admin_router,
         providers_router,
+        usage_router,
     ):
         app.include_router(router, prefix="/api")
 

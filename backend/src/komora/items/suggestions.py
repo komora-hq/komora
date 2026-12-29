@@ -154,6 +154,8 @@ async def must_belong(db: AsyncSession, user: User, settings: Settings) -> None:
     Scripts and fake accounts rarely have a community, contact details and a confirmed address.
     Without a mail server, nobody's address can be confirmed, so that is not asked for then.
     """
+    if user.ai_blocked:
+        raise ApiError(403, ErrorCode.AI_BLOCKED)
     if settings.smtp_host and not user.can_email:
         raise ApiError(403, ErrorCode.EMAIL_UNCONFIRMED)
     if not await db.scalar(select(exists().where(Membership.user_id == user.id))):

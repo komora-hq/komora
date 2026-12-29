@@ -14,6 +14,7 @@ export function Admin() {
     { to: '/admin', label: t('admin.settingsTab'), end: true },
     { to: '/admin/sign-in', label: t('admin.signInTab') },
     { to: '/admin/ai', label: t('admin.aiTab') },
+    { to: '/admin/usage', label: t('admin.usageTab') },
   ]
   return (
     <div className="flex flex-col gap-8">
