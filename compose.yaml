@@ -2,9 +2,15 @@
 # The images are made on GitHub for each version. compose.build.yaml makes them from this folder instead.
 name: komora
 
+# Docker keeps every line services write unless told otherwise, until the disk is full. This driver keeps
+# the last 100 MB of each, compressed.
+x-logging: &logging
+  logging: { driver: local }
+
 services:
   app:
     image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
+    <<: *logging
     restart: unless-stopped
     ports: ["${KOMORA_LISTEN}:8000"]
     environment:
@@ -38,6 +44,8 @@ services:
       KOMORA_AI_SEARCH_PREFIX:
       KOMORA_AI_SEARCH_CUTOFF:
       KOMORA_AI_REQUEST_CUTOFF:
+      KOMORA_SENTRY_DSN:
+      KOMORA_SENTRY_ENVIRONMENT:
     volumes: ["photos:/photos"]
     # Lets the app use an AI service that runs on this computer.
     extra_hosts: ["host.docker.internal:host-gateway"]
@@ -48,6 +56,7 @@ services:
 
   db:
     image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora-db:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
+    <<: *logging
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -64,6 +73,7 @@ services:
   # Only runs while COMPOSE_PROFILES=keycloak is in .env. Remove that line to use your own.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
+    <<: *logging
     profiles: [keycloak]
     restart: unless-stopped
     command: start --import-realm
@@ -78,8 +88,11 @@ services:
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_ENABLED: "true"
+      # Caddy tells it that browsers use HTTPS. Nothing else can reach it, see KEYCLOAK_LISTEN.
+      KC_PROXY_HEADERS: xforwarded
       # Browsers use this address, while the app reaches Keycloak inside Docker.
       KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL}
+      KC_HOSTNAME_ADMIN: ${KEYCLOAK_ADMIN_URL:-${KEYCLOAK_PUBLIC_URL}}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # Filled in to docker/realm.json, which is only read on the first start.
       KOMORA_PUBLIC_URL: ${KOMORA_PUBLIC_URL}
@@ -108,6 +121,7 @@ services:
   # Only runs while COMPOSE_PROFILES in .env has "minio" in it. Komora is the only one to use it.
   minio:
     image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    <<: *logging
     profiles: [minio]
     restart: unless-stopped
     command: server /data --console-address :9001
@@ -120,7 +134,52 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # Only runs while COMPOSE_PROFILES in .env has "backup" in it. Backs up both databases, and the photos in
+  # Docker's volume, to S3 storage every night. See docker/backup.sh.
+  backup:
+    image: ${KOMORA_IMAGES:-ghcr.io/komora-hq}/komora-db:${KOMORA_VERSION:?Add KOMORA_VERSION to .env, see .env.example}
+    <<: *logging
+    profiles: [backup]
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: ${KOMORA_TIME_ZONE:-UTC}
+      KOMORA_BACKUP_BUCKET:
+      KOMORA_BACKUP_ENDPOINT:
+      KOMORA_BACKUP_REGION:
+      KOMORA_BACKUP_ACCESS_KEY:
+      KOMORA_BACKUP_SECRET_KEY:
+      KOMORA_BACKUP_PASSWORD:
+      KOMORA_BACKUP_HOUR:
+      KOMORA_BACKUP_DAYS:
+      KOMORA_BACKUP_PING_URL:
+    volumes:
+      - ./docker/backup.sh:/backup.sh:ro
+      - photos:/photos
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Only runs while COMPOSE_PROFILES in .env has "https" in it. Answers on ports 80 and 443 for the addresses
+  # in KOMORA_PUBLIC_URL and KEYCLOAK_PUBLIC_URL, with certificates from Let's Encrypt.
+  https:
+    image: caddy:2.11.9-alpine
+    <<: *logging
+    profiles: [https]
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      KOMORA_PUBLIC_URL: ${KOMORA_PUBLIC_URL}
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [app]
+
 volumes:
   db:
   photos:
   minio:
+  caddy:

@@ -7,3 +7,7 @@ services:
   db:
     build: docker/postgres
     image: komora-db
+
+  backup:
+    build: docker/postgres
+    image: komora-db

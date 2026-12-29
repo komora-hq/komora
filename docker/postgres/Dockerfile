@@ -13,3 +13,7 @@ RUN python -m zipfile -e dictionary.zip . \
 FROM pgvector/pgvector:0.8.7-pg18-trixie
 COPY --from=dictionary /dictionary/uk_ua.affix /dictionary/uk_ua.dict /dictionary/ukrainian.stop \
   /usr/share/postgresql/18/tsearch_data/
+
+# For docker/backup.sh: rclone sends backups to S3 storage, encrypted, and curl tells a monitor about it.
+COPY --from=rclone/rclone:1.76.1 /usr/local/bin/rclone /usr/local/bin/rclone
+RUN apt-get update && apt-get install --yes --no-install-recommends curl && rm -rf /var/lib/apt/lists/*

@@ -28,8 +28,52 @@ knows, so leave it out if strangers can reach your Komora.
   people who already have an account, set `KOMORA_REGISTRATION=false`.
 - Keycloak's admin page is http://localhost:8008. The user is `admin`, and the password is
   `KEYCLOAK_ADMIN_PASSWORD` in `.env`.
-- This setup is for one computer. Running it on the internet, with HTTPS, is not covered yet.
+- This setup is for one computer. To run it on a server for others, see below.
 - `./start.sh --build` makes Komora from this folder instead, such as after you changed something.
+
+## Run it on a server
+
+For a pilot of up to a few thousand people, one server runs everything: Komora, PostgreSQL and Keycloak.
+Give it 4 CPUs, 8 GB of memory and 80 GB of disk, with Docker on it. With your provider, turn on its
+snapshots of the server too, besides the backups below.
+
+### HTTPS
+
+Komora can get HTTPS certificates from Let's Encrypt by itself, with [Caddy](https://caddyserver.com).
+
+1. Choose two addresses, one for Komora and one for signing in, such as `komora.example.org` and
+   `id.komora.example.org`. Point both at the server in your DNS. In your provider's firewall, open ports
+   80 and 443, and SSH only to yourself. Docker opens nothing else to the internet.
+2. Run `./start.sh` once, so that it creates `.env`. In it, set `KOMORA_PUBLIC_URL` and
+   `KEYCLOAK_PUBLIC_URL` to the two addresses with `https://`, set `KEYCLOAK_ADMIN_URL=http://localhost:8008`,
+   and add `https` to `COMPOSE_PROFILES`, such as `COMPOSE_PROFILES=keycloak,https`.
+3. Run `./start.sh` again. Caddy gets a certificate for each address within a minute, and the bundled
+   Keycloak learns Komora's new address.
+
+Only Keycloak's sign-in pages can be reached from the internet. Its admin page stays on the server: open
+a tunnel to it with `ssh -L 8008:127.0.0.1:8008 <server>`, then http://localhost:8008.
+
+### The rest of a pilot
+
+Each of these is a few lines in `.env`, explained there and under [Settings](#settings).
+
+- **Admins.** Put your own address in `KOMORA_ADMINS`. If only the companies' own people may join, set
+  `KOMORA_REGISTRATION=false` and create their accounts in Keycloak, or let them [sign in with Google or
+  Microsoft](#signing-in-with-google-microsoft-and-others).
+- **Photos** in S3 storage, so that the server's disk does not fill up. For Cloudflare R2, create a bucket
+  and an API token that can read and write its objects, then set `KOMORA_S3_BUCKET`, the token's keys,
+  `KOMORA_S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com` and `KOMORA_S3_REGION=auto`.
+- **Email** from a service such as Brevo, Amazon SES or Postmark, in the `KOMORA_SMTP_` lines, before the
+  first start: see [Emails](#emails). The service shows which DNS records let your address send mail.
+- **Backups** every night, to a second bucket: see [Every night](#every-night). Try putting one back once,
+  on another computer, before people depend on it.
+- **Monitoring.** Ask a monitor such as Better Stack or UptimeRobot to open
+  `https://<Komora's address>/api/health` every few minutes. It answers 503 when something is wrong,
+  also when notifications have stopped going out. Add `KOMORA_BACKUP_PING_URL` for backups, and
+  [`KOMORA_SENTRY_DSN`](#errors) for errors.
+- **AI**, optional: any service with an OpenAI-style API, see [AI](#ai). Search by meaning is only tuned
+  for the models named there. Another search model needs its own `KOMORA_AI_SEARCH_CUTOFF` and
+  `KOMORA_AI_REQUEST_CUTOFF`, found as in docs/search.md.
 
 ## Settings
 
@@ -93,6 +137,13 @@ Afterwards they can report what it got wrong. Admins see the photos next to what
 the thing says now, and what people reported, under Server settings, AI answers. That covers the last 30 days,
 also for things that were never saved.
 
+### Errors
+
+Komora writes errors to its log, which `docker compose logs app` shows. To hear of them without looking,
+fill in `KOMORA_SENTRY_DSN` with a project's DSN from [Sentry](https://sentry.io), or from any service
+that takes the same reports, such as GlitchTip. Reports never say who was signed in, what they sent, or
+which address they opened, so invite links stay secret.
+
 ### Changing settings on screen
 
 The people in `KOMORA_ADMINS` find Server settings in their account menu. There they can change the AI
@@ -124,7 +175,40 @@ backchannel logout URL by hand in its admin page, under Clients, komora: `http:/
 
 ## Back it up
 
-Keep a copy of `.env`, the two databases and the photos:
+Keep a copy of `.env` somewhere else than the server, whichever way you back up.
+
+### Every night
+
+Komora can back up both databases every night to S3 storage, such as a bucket in Cloudflare R2. So can
+the photos, if they are in Docker's volume. Photos in S3 storage are not copied: that storage keeps its own
+copies.
+
+1. Make a bucket for the backups, not the one for photos, and a key that can read and write it.
+2. Fill in the `KOMORA_BACKUP_` lines in `.env`, and add `backup` to `COMPOSE_PROFILES`. If `.env` has no
+   `KOMORA_BACKUP_PASSWORD` yet, add one, such as from `openssl rand -hex 32`.
+3. Run `./start.sh`. It says so if it cannot reach the bucket.
+
+Everything is encrypted with `KOMORA_BACKUP_PASSWORD` before it leaves the server: without it, nobody can
+read the backups, including you. Backups are kept for 30 days. Set `KOMORA_BACKUP_PING_URL` to a heartbeat
+of Better Stack or a check of Healthchecks.io, which both have free plans, to be told when one does not
+arrive.
+
+| | |
+|---|---|
+| Make a backup now | `docker compose exec backup bash /backup.sh now` |
+| List the backups | `docker compose exec backup bash /backup.sh list` |
+
+To put one back, also on a new server, start Komora there with the same `.env` first. Then:
+
+```sh
+docker compose stop app keycloak
+docker compose run --rm backup restore 2026-12-29T0300
+./start.sh
+```
+
+### By hand
+
+Keep a copy of the two databases and the photos:
 
 ```sh
 for name in komora keycloak; do

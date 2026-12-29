@@ -145,6 +145,11 @@ class Settings(BaseSettings):
     """From @BotFather in Telegram. People can then get notifications from that bot."""
     telegram_api: str = "https://api.telegram.org"
 
+    sentry_dsn: SecretStr | None = None
+    """Where errors are reported: a project's DSN in Sentry. Leave empty to only log them."""
+    sentry_environment: str = "production"
+    """Tells several Komoras apart in the same Sentry project, such as pilot and test."""
+
     @property
     def https(self) -> bool:
         return self.public_url.startswith("https://")
