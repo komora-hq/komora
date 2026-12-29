@@ -93,6 +93,35 @@ Afterwards they can report what it got wrong. Admins see the photos next to what
 the thing says now, and what people reported, under Server settings, AI answers. That covers the last 30 days,
 also for things that were never saved.
 
+Only people in a community, with contact details, can use that button, and with a mail server also only those
+whose address is confirmed. It sends the AI at most three photos, and never asks about the same photos twice.
+With a paid AI service, set a daily budget under Server settings, or in `KOMORA_AI_DAILY_BUDGET`: once the
+day's questions cost that much, counted with `KOMORA_AI_PHOTO_PRICE` each, the button goes away until
+tomorrow and the admins get an email.
+
+### Plans and limits
+
+When you host Komora for others, set `KOMORA_PLAN=free`. Each new community then gets the Free plan, and admins
+change the plan of each one under Server settings, Usage. Otherwise communities are unlimited.
+
+| | Free | Plus |
+|---|---|---|
+| Things per person | 20 | 200 |
+| Photos per thing | 3 | 6 |
+| People per community | 50 | 500 |
+| Communities one person starts | 2 | 10 |
+| Open requests per person | 5 | 20 |
+| Filling in from photos, per person | 5 a day, 20 a month | 20 a day, 200 a month |
+| Photos uploaded per person | 30 a day | 200 a day |
+
+People get the largest plan among their communities. At a limit they see a message that says how much their
+plan allows, with a link to `KOMORA_PLANS_URL` if you set one. Nothing is removed when a plan gets smaller. The
+same page shows who used the AI how often, and lets admins stop someone from using it.
+
+The bundled Keycloak locks an account for a while after many wrong passwords. It cannot check that new
+accounts are made by people, such as with Cloudflare Turnstile, without an extension: prefer signing in with
+Google or Microsoft, which are hard to create in bulk.
+
 ### Changing settings on screen
 
 The people in `KOMORA_ADMINS` find Server settings in their account menu. There they can change the AI
