@@ -33,6 +33,8 @@ def ai_form(ai: FakeAI, **changes: Any) -> dict[str, Any]:
         "text_model": TEXT_MODEL,
         "photo_model": PHOTO_MODEL,
         "search_model": SEARCH_MODEL,
+        "daily_budget": None,
+        "photo_price": 0.0015,
     } | changes
 
 
@@ -51,7 +53,7 @@ async def test_only_admins_with_a_confirmed_address(
 
 async def test_settings_start_from_the_environment(admin: Browser, ai: FakeAI) -> None:
     shown = await admin.get("/admin/settings")
-    assert shown["ai"] == ai_form(ai) | {"key_set": True, "changed": None}
+    assert shown["ai"] == ai_form(ai) | {"key_set": True, "changed": None, "photos_today": 0}
     assert shown["email"]["host"] == "127.0.0.1"
     assert shown["email"]["password_set"] is False
     assert shown["admins"] == ["boss@example.org", "other@example.org"]
@@ -157,3 +159,15 @@ def test_komora_starts_without_ai_it_cannot_use(settings: Settings) -> None:
     live.env = unusable
     live._use({})
     assert live.settings.ai_key is not None and live.ai.text_model is None
+
+
+async def test_settings_saved_before_a_new_one_keep_its_default(
+    admin: Browser, app: FastAPI, db: AsyncSession, ai: FakeAI
+) -> None:
+    await put(admin, "ai", **ai_form(ai, daily_budget=5))
+    old = "UPDATE saved_settings SET values = values - 'ai_daily_budget' - 'ai_photo_price'"
+    await db.execute(text(old))
+    await db.commit()
+    await app.state.live.load(db)
+    assert app.state.live.settings.ai_photo_price == 0.0015
+    assert app.state.live.settings.ai_daily_budget is None

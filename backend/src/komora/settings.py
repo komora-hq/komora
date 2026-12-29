@@ -15,6 +15,8 @@ from pydantic_settings import BaseSettings
 from pydantic_settings import NoDecode
 from pydantic_settings import SettingsConfigDict
 
+from komora.models import Plan
+
 
 def _site_address(value: str) -> str:
     parts = urlsplit(value)
@@ -97,6 +99,14 @@ class Settings(BaseSettings):
     They can change settings on screen. An address only counts once the identity provider has
     confirmed that it belongs to the person signing in.
     """
+    plan: Plan = Plan.UNLIMITED
+    """The plan that new communities get: free, plus or unlimited.
+
+    Leave it unlimited unless this Komora is hosted for others. Admins change the plan of each
+    community on screen.
+    """
+    plans_url: str | None = None
+    """A page that says how to get a larger plan. People see a link to it at each limit."""
     photo_dir: Path = Path(".photos")
     """Folder where photos are kept, unless there is an S3 bucket for them."""
     s3_bucket: str | None = None
@@ -121,6 +131,14 @@ class Settings(BaseSettings):
     """Fills in the form for an item from its photos. The text model can do both if it can see."""
     ai_text_options: dict[str, Any] = {"reasoning_effort": "none"}
     """Sent with every request to these two. Thinking first makes them about ten times slower."""
+    ai_daily_budget: Annotated[float | None, Field(gt=0)] = None
+    """At most this much a day for filling in things from photos, as ai_photo_price counts it.
+
+    Then the button for it goes away until tomorrow, and the admins get an email. Empty for no
+    budget, such as with an AI service of your own.
+    """
+    ai_photo_price: Annotated[float, Field(ge=0)] = 0.0015
+    """About what filling in one thing from photos costs. €0.0015 with a paid API in 2026."""
     ai_search_model: str | None = None
     """An embedding model, which finds things by meaning. Changing it is safe: Komora notices."""
     ai_search_prefix: str = (

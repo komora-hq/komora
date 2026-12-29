@@ -24,6 +24,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatDate, useLanguage } from '@/i18n'
 
+const formatNumber = (value: number, language: string) =>
+  value.toLocaleString(language, { maximumFractionDigits: 4 })
+
 export function AdminSettings() {
   const { t } = useTranslation()
   const { data: settings } = useSuspenseQuery(serverSettingsQuery)
@@ -165,12 +168,15 @@ const secret = (value: string, remove: boolean) => (remove ? '' : value || undef
 
 function AIForm({ saved }: { saved: AiSettingsInfo }) {
   const { t } = useTranslation()
+  const language = useLanguage()
   const [form, setForm] = useState({
     url: saved.url ?? '',
     text_model: saved.text_model ?? '',
     photo_model: saved.photo_model ?? '',
     search_model: saved.search_model ?? '',
   })
+  const [budget, setBudget] = useState(saved.daily_budget?.toString() ?? '')
+  const [price, setPrice] = useState(String(saved.photo_price))
   const [key, setKey] = useState('')
   const [removeKey, setRemoveKey] = useState(false)
   const body = (): AiSettingsChange => ({
@@ -178,6 +184,8 @@ function AIForm({ saved }: { saved: AiSettingsInfo }) {
     text_model: form.text_model || null,
     photo_model: form.photo_model || null,
     search_model: form.search_model || null,
+    daily_budget: budget ? Number(budget) : null,
+    photo_price: Number(price),
     key: secret(key, removeKey),
   })
   const save = useMutation({ mutationFn: () => api.saveAISettings(body()) })
@@ -219,6 +227,39 @@ function AIForm({ saved }: { saved: AiSettingsInfo }) {
       {field('search_model', t('admin.ai.searchModel'), t('admin.ai.searchHint'))}
       {field('text_model', t('admin.ai.textModel'), t('admin.ai.textHint'))}
       {field('photo_model', t('admin.ai.photoModel'), t('admin.ai.photoHint'))}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="ai-budget" label={t('admin.ai.budget')} optional hint={t('admin.ai.budgetHint')}>
+          <Input
+            id="ai-budget"
+            aria-describedby="ai-budget-hint"
+            type="number"
+            min="0.01"
+            step="any"
+            inputMode="decimal"
+            value={budget}
+            onChange={(event) => setBudget(event.target.value)}
+          />
+        </Field>
+        <Field id="ai-price" label={t('admin.ai.price')} hint={t('admin.ai.priceHint')}>
+          <Input
+            id="ai-price"
+            aria-describedby="ai-price-hint"
+            type="number"
+            required
+            min="0"
+            step="any"
+            inputMode="decimal"
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+          />
+        </Field>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {t('admin.ai.today', {
+          count: saved.photos_today,
+          spent: formatNumber(saved.photos_today * saved.photo_price, language),
+        })}
+      </p>
       <datalist id={listId}>
         {check.data?.models.map((model) => (
           <option key={model} value={model} />

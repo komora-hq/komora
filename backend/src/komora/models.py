@@ -83,6 +83,8 @@ class User(Base):
     telegram_code_expires_at: Mapped[datetime | None]
     telegram_loans: Mapped[bool] = mapped_column(server_default=true(), default=True)
     telegram_requests: Mapped[bool] = mapped_column(server_default=true(), default=True)
+    ai_blocked: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
+    """An admin stopped them from asking the AI about photos, such as for using it too much."""
     on_leaderboard: Mapped[bool] = mapped_column(server_default=true(), default=True)
     """Others see how often they lent something. They can opt out."""
     phone: Mapped[str] = mapped_column(server_default="", default="")
@@ -147,12 +149,24 @@ class Role(StrEnum):
     MEMBER = "member"
 
 
+class Plan(StrEnum):
+    """How much a community and its people can do. Komora/limits.py says what each allows."""
+
+    FREE = "free"
+    PLUS = "plus"
+    UNLIMITED = "unlimited"
+    """For a Komora that is not hosted for others: nothing is limited."""
+
+
 class Community(Base):
     __tablename__ = "communities"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
     slug: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str]
+    plan: Mapped[Plan] = mapped_column(
+        _enum(Plan, "plan"), server_default="unlimited", default=Plan.UNLIMITED
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -481,3 +495,25 @@ class Notification(Base):
     request: Mapped[ItemRequest | None] = relationship()
     item: Mapped[Item | None] = relationship()
     community: Mapped[Community | None] = relationship()
+
+
+class UseKind(StrEnum):
+    PHOTO_AI = "photo_ai"
+    """The AI service filled in a thing from photos, which costs money each time."""
+    PHOTO_UPLOAD = "photo_upload"
+
+
+class Use(Base):
+    """Something that is limited per person and day, counted where every server sees it."""
+
+    __tablename__ = "uses"
+    __table_args__ = (
+        Index("ix_uses_user_id_kind_created_at", "user_id", "kind", "created_at"),
+        Index("ix_uses_kind_created_at", "kind", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    """Empty once they deleted their account. It still counts for the whole of Komora."""
+    kind: Mapped[UseKind] = mapped_column(_enum(UseKind, "use_kind"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

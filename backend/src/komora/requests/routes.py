@@ -6,6 +6,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter
+from fastapi import Request
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement
 from sqlalchemy import func
@@ -29,6 +30,8 @@ from komora.items.access import own_item
 from komora.items.access import visible_to
 from komora.items.cards import ItemCard
 from komora.items.cards import cards
+from komora.limits import limits_of
+from komora.limits import must_be_under
 from komora.models import Item
 from komora.models import ItemRequest
 from komora.models import Membership
@@ -41,7 +44,7 @@ from komora.requests.offers import visible_request
 
 router = APIRouter(
     tags=["requests"],
-    responses={status: {"model": Problem} for status in (401, 403, 404)},
+    responses={status: {"model": Problem} for status in (401, 403, 404, 409)},
 )
 
 
@@ -170,16 +173,24 @@ async def list_requests(
 
 @router.post("/communities/{slug}/requests", status_code=201)
 async def create_request(
-    body: NewRequest, membership: CurrentMembership, user: CurrentUser, db: Db, today: Today
+    request: Request,
+    body: NewRequest,
+    membership: CurrentMembership,
+    user: CurrentUser,
+    db: Db,
+    today: Today,
 ) -> RequestDetail:
-    request = ItemRequest(
+    limits = await limits_of(db, user.id, request.app.state.live.settings)
+    mine = select(func.count()).where(ItemRequest.author_id == user.id, is_open(today))
+    must_be_under(await db.scalar(mine) or 0, limits.open_requests, ErrorCode.REQUEST_LIMIT)
+    asked = ItemRequest(
         community_id=membership.community_id, author_id=user.id, **body.model_dump()
     )
-    db.add(request)
+    db.add(asked)
     await db.flush()
-    await about_new_request(db, request)
+    await about_new_request(db, asked)
     await db.commit()
-    return await _detail(db, request.id, user, today)
+    return await _detail(db, asked.id, user, today)
 
 
 @router.get("/requests/{request_id}")

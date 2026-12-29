@@ -36,6 +36,7 @@ from komora.fields import PhotoInfo
 from komora.items.access import visible_to
 from komora.items.cards import photo_info
 from komora.items.storage import Storage
+from komora.limits import use_upload
 from komora.models import Item
 from komora.models import Loan
 from komora.models import Photo
@@ -44,17 +45,17 @@ from komora.models import Suggestion
 register_heif_opener()  # The format iPhones save photos in.
 
 router = APIRouter(
-    tags=["photos"], responses={status: {"model": Problem} for status in (401, 404, 413)}
+    tags=["photos"], responses={status: {"model": Problem} for status in (401, 404, 413, 429)}
 )
 
 SIZES = {"large": 1600, "small": 480}
 """The longest side of each file we keep, in pixels."""
-FOR_AI = 1024
-"""The sides of the copies that an AI service gets, in pixels. Small print can still be read."""
+FOR_AI = 768
+"""The sides of the copies that an AI service gets, in pixels. Larger ones cost more to read."""
+AI_PHOTOS = 3
+"""How many of an item's photos the AI service gets. More rarely help, and each one costs."""
 MAX_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 60_000_000
-MAX_PHOTOS = 6
-"""How many photos an item can have."""
 MAX_UNSAVED = 20
 """How many photos someone can upload in a day without saving the item they belong to."""
 KEEP_UNSAVED = timedelta(days=30)
@@ -163,6 +164,7 @@ async def upload_photo(
     )
     if (await db.scalar(unsaved) or 0) >= MAX_UNSAVED:
         raise ApiError(409, ErrorCode.TOO_MANY_PHOTOS)
+    await use_upload(db, user, request.app.state.live.settings)
     await db.commit()  # Redrawing takes a moment, so let others use this connection.
 
     data = await file.read(MAX_BYTES + 1)

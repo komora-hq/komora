@@ -126,4 +126,6 @@ export const providersQuery = queryOptions({
 
 export const aiAnswersQuery = queryOptions({ queryKey: ['admin', 'ai'], queryFn: api.aiAnswers })
 
+export const usageQuery = queryOptions({ queryKey: ['admin', 'usage'], queryFn: api.usage })
+
 export const useSession = () => useSuspenseQuery(sessionQuery).data
