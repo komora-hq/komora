@@ -78,8 +78,11 @@ services:
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_ENABLED: "true"
+      # Caddy tells it that browsers use HTTPS. Nothing else can reach it, see KEYCLOAK_LISTEN.
+      KC_PROXY_HEADERS: xforwarded
       # Browsers use this address, while the app reaches Keycloak inside Docker.
       KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL}
+      KC_HOSTNAME_ADMIN: ${KEYCLOAK_ADMIN_URL:-${KEYCLOAK_PUBLIC_URL}}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # Filled in to docker/realm.json, which is only read on the first start.
       KOMORA_PUBLIC_URL: ${KOMORA_PUBLIC_URL}
@@ -120,7 +123,23 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # Only runs while COMPOSE_PROFILES in .env has "https" in it. Answers on ports 80 and 443 for the addresses
+  # in KOMORA_PUBLIC_URL and KEYCLOAK_PUBLIC_URL, with certificates from Let's Encrypt.
+  https:
+    image: caddy:2.11.9-alpine
+    profiles: [https]
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      KOMORA_PUBLIC_URL: ${KOMORA_PUBLIC_URL}
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [app]
+
 volumes:
   db:
   photos:
   minio:
+  caddy:

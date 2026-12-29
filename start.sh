@@ -45,19 +45,25 @@ else
   docker compose up --detach --wait
 fi
 
-# Keycloak only reads docker/realm.json on its first start, so later changes in .env are made here.
+# Keycloak only reads docker/realm.json on its first start, so later changes in .env are made here,
+# such as a new KOMORA_PUBLIC_URL when Komora moves to a server.
 # It signs in with the first admin account, which Keycloak suggests replacing: then this is skipped.
 if docker compose ps --status running --services | grep -qx keycloak; then
   docker compose exec -T keycloak bash -c '
     kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
     kcadm config credentials --server http://localhost:8080 --realm master \
       --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null 2>&1 &&
-      kcadm update realms/komora -s registrationAllowed="$KOMORA_REGISTRATION"
+      kcadm update realms/komora -s registrationAllowed="$KOMORA_REGISTRATION" &&
+      client=$(kcadm get clients -r komora -q clientId=komora --fields id --format csv --noquotes) &&
+      kcadm update "clients/$client" -r komora -s baseUrl="$KOMORA_PUBLIC_URL/" \
+        -s "redirectUris=[\"$KOMORA_PUBLIC_URL/api/auth/callback/keycloak\"]" \
+        -s "attributes.\"post.logout.redirect.uris\"=$KOMORA_PUBLIC_URL/"
     done=$?
     rm -f /tmp/kcadm.config
     exit $done' ||
-    echo "Warning: could not update Keycloak. If KOMORA_REGISTRATION changed, set \"User registration\"" \
-      "under Realm settings, Login, in Keycloak's admin page." >&2
+    echo "Warning: could not update Keycloak. If KOMORA_REGISTRATION or KOMORA_PUBLIC_URL changed, set" \
+      "\"User registration\" under Realm settings, Login, and the addresses under Clients, komora," \
+      "in Keycloak's admin page." >&2
 fi
 
 echo

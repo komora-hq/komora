@@ -1,0 +1,25 @@
+# Komora and Keycloak on the internet, with HTTPS. Runs while COMPOSE_PROFILES in .env has "https" in it.
+# Caddy gets a certificate from Let's Encrypt for each address, and renews it by itself.
+
+{$KOMORA_PUBLIC_URL} {
+	# Photos are sent one at a time, and Komora refuses any over 25 MB, so nothing larger needs to reach it.
+	request_body {
+		max_size 30MB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8000
+}
+
+{$KEYCLOAK_PUBLIC_URL} {
+	# Only what browsers need to sign in, as Keycloak advises. Its admin pages and the master realm stay on
+	# this server, at KEYCLOAK_ADMIN_URL.
+	@sign_in path /realms/komora/* /resources/*
+	handle @sign_in {
+		request_body {
+			max_size 1MB
+		}
+		header Strict-Transport-Security "max-age=31536000"
+		reverse_proxy keycloak:8080
+	}
+	respond 404
+}

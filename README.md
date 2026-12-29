@@ -28,8 +28,24 @@ knows, so leave it out if strangers can reach your Komora.
   people who already have an account, set `KOMORA_REGISTRATION=false`.
 - Keycloak's admin page is http://localhost:8008. The user is `admin`, and the password is
   `KEYCLOAK_ADMIN_PASSWORD` in `.env`.
-- This setup is for one computer. Running it on the internet, with HTTPS, is not covered yet.
+- This setup is for one computer. To run it on a server for others, see below.
 - `./start.sh --build` makes Komora from this folder instead, such as after you changed something.
+
+## Run it on a server
+
+Komora can get HTTPS certificates from Let's Encrypt by itself, with [Caddy](https://caddyserver.com).
+
+1. Choose two addresses, one for Komora and one for signing in, such as `komora.example.org` and
+   `id.komora.example.org`. Point both at the server in your DNS, and open ports 80 and 443 in its firewall.
+   Keep every other port closed.
+2. Run `./start.sh` once, so that it creates `.env`. In it, set `KOMORA_PUBLIC_URL` and
+   `KEYCLOAK_PUBLIC_URL` to the two addresses with `https://`, set `KEYCLOAK_ADMIN_URL=http://localhost:8008`,
+   and add `https` to `COMPOSE_PROFILES`, such as `COMPOSE_PROFILES=keycloak,https`.
+3. Run `./start.sh` again. Caddy gets a certificate for each address within a minute, and the bundled
+   Keycloak learns Komora's new address.
+
+Only Keycloak's sign-in pages can be reached from the internet. Its admin page stays on the server: open
+a tunnel to it with `ssh -L 8008:127.0.0.1:8008 <server>`, then http://localhost:8008.
 
 ## Settings
 
