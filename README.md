@@ -33,11 +33,17 @@ knows, so leave it out if strangers can reach your Komora.
 
 ## Run it on a server
 
+For a pilot of up to a few thousand people, one server runs everything: Komora, PostgreSQL and Keycloak.
+Give it 4 CPUs, 8 GB of memory and 80 GB of disk, with Docker on it. With your provider, turn on its
+snapshots of the server too, besides the backups below.
+
+### HTTPS
+
 Komora can get HTTPS certificates from Let's Encrypt by itself, with [Caddy](https://caddyserver.com).
 
 1. Choose two addresses, one for Komora and one for signing in, such as `komora.example.org` and
-   `id.komora.example.org`. Point both at the server in your DNS, and open ports 80 and 443 in its firewall.
-   Keep every other port closed.
+   `id.komora.example.org`. Point both at the server in your DNS. In your provider's firewall, open ports
+   80 and 443, and SSH only to yourself. Docker opens nothing else to the internet.
 2. Run `./start.sh` once, so that it creates `.env`. In it, set `KOMORA_PUBLIC_URL` and
    `KEYCLOAK_PUBLIC_URL` to the two addresses with `https://`, set `KEYCLOAK_ADMIN_URL=http://localhost:8008`,
    and add `https` to `COMPOSE_PROFILES`, such as `COMPOSE_PROFILES=keycloak,https`.
@@ -46,6 +52,28 @@ Komora can get HTTPS certificates from Let's Encrypt by itself, with [Caddy](htt
 
 Only Keycloak's sign-in pages can be reached from the internet. Its admin page stays on the server: open
 a tunnel to it with `ssh -L 8008:127.0.0.1:8008 <server>`, then http://localhost:8008.
+
+### The rest of a pilot
+
+Each of these is a few lines in `.env`, explained there and under [Settings](#settings).
+
+- **Admins.** Put your own address in `KOMORA_ADMINS`. If only the companies' own people may join, set
+  `KOMORA_REGISTRATION=false` and create their accounts in Keycloak, or let them [sign in with Google or
+  Microsoft](#signing-in-with-google-microsoft-and-others).
+- **Photos** in S3 storage, so that the server's disk does not fill up. For Cloudflare R2, create a bucket
+  and an API token that can read and write its objects, then set `KOMORA_S3_BUCKET`, the token's keys,
+  `KOMORA_S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com` and `KOMORA_S3_REGION=auto`.
+- **Email** from a service such as Brevo, Amazon SES or Postmark, in the `KOMORA_SMTP_` lines, before the
+  first start: see [Emails](#emails). The service shows which DNS records let your address send mail.
+- **Backups** every night, to a second bucket: see [Every night](#every-night). Try putting one back once,
+  on another computer, before people depend on it.
+- **Monitoring.** Ask a monitor such as Better Stack or UptimeRobot to open
+  `https://<Komora's address>/api/health` every few minutes. It answers 503 when something is wrong,
+  also when notifications have stopped going out. Add `KOMORA_BACKUP_PING_URL` for backups, and
+  [`KOMORA_SENTRY_DSN`](#errors) for errors.
+- **AI**, optional: any service with an OpenAI-style API, see [AI](#ai). Search by meaning is only tuned
+  for the models named there. Another search model needs its own `KOMORA_AI_SEARCH_CUTOFF` and
+  `KOMORA_AI_REQUEST_CUTOFF`, found as in docs/search.md.
 
 ## Settings
 
