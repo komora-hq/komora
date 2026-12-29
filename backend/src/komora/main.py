@@ -20,6 +20,7 @@ from komora.communities.leaderboard import router as leaderboard_router
 from komora.communities.members import router as members_router
 from komora.communities.routes import router as communities_router
 from komora.db import Db
+from komora.error_reports import report_errors
 from komora.errors import ApiError
 from komora.errors import api_error_response
 from komora.items.photos import router as photos_router
@@ -39,6 +40,8 @@ from komora.worker import Worker
 
 def create_app(settings: Settings | None = None, *, run_worker: bool = True) -> FastAPI:
     settings = settings or Settings()
+    # Before the app exists, so that Sentry can watch its requests.
+    report_errors(settings)
     # Connections are kept, because each new one spends 0.2 s and 66 MB on reading the dictionary.
     engine = create_async_engine(
         settings.database_url, pool_pre_ping=True, pool_size=5, max_overflow=0

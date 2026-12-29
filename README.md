@@ -109,6 +109,13 @@ Afterwards they can report what it got wrong. Admins see the photos next to what
 the thing says now, and what people reported, under Server settings, AI answers. That covers the last 30 days,
 also for things that were never saved.
 
+### Errors
+
+Komora writes errors to its log, which `docker compose logs app` shows. To hear of them without looking,
+fill in `KOMORA_SENTRY_DSN` with a project's DSN from [Sentry](https://sentry.io), or from any service
+that takes the same reports, such as GlitchTip. Reports never say who was signed in, what they sent, or
+which address they opened, so invite links stay secret.
+
 ### Changing settings on screen
 
 The people in `KOMORA_ADMINS` find Server settings in their account menu. There they can change the AI
