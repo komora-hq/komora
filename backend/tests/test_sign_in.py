@@ -20,7 +20,8 @@ async def test_visitor_sees_how_to_sign_in(browser: Browser) -> None:
     session = (await browser.http.get("/api/session")).json()
     assert session["user"] is None
     keycloak = {"id": "keycloak", "name": "Keycloak", "registration": True}
-    assert session["providers"][0] == keycloak and not session["providers"][1]["registration"]
+    assert session["providers"][0].items() >= keycloak.items()
+    assert not session["providers"][1]["registration"]
 
 
 async def test_first_sign_in_creates_an_account_and_returns_to_the_page(browser: Browser) -> None:

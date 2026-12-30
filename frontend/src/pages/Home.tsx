@@ -19,8 +19,7 @@ import { useSession } from '@/api/queries'
 import { ButtonLink } from '@/components/ButtonLink'
 import { Shelves } from '@/components/Shelves'
 import { SignInButtons } from '@/components/SignInButtons'
-
-const SOURCE = 'https://github.com/komora-hq/komora'
+import { SOURCE } from '@/source'
 
 const STEPS = ['add', 'find', 'borrow'] as const
 

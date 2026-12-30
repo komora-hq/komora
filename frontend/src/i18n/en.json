@@ -498,6 +498,197 @@
     "cancel": "Cancel",
     "optional": "optional"
   },
+  "legal": {
+    "links": "About this site",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "contact": "Contact",
+    "source": "Source code",
+    "runBy": "Run by {{operator}}",
+    "updated": "Updated on {{date}}",
+    "agree": "By signing in, you accept the <terms>terms of use</terms>. The <privacy>privacy policy</privacy> explains what happens to your data.",
+    "missing": "Only admins see this. Fill in KOMORA_OPERATOR and KOMORA_CONTACT_EMAIL in .env, so that this page says who runs this site and how to reach them.",
+    "we": "“We” means {{operator}}, who runs this site.",
+    "weSomeone": "“We” means the people who run this site.",
+    "address": "Address: {{address}}.",
+    "write": "Write to us at <mail>{{email}}</mail>."
+  },
+  "privacy": {
+    "intro": "This policy explains what personal data Komora at {{site}} keeps, why, who sees it, and what you can do about it. It follows the EU's General Data Protection Regulation (GDPR) and Ukraine's Law on Personal Data Protection.",
+    "who": {
+      "title": "Who is responsible",
+      "operator": "{{operator}} runs this site and is responsible for your personal data, as its controller.",
+      "someone": "The people who run this site are responsible for your personal data, as its controller.",
+      "contact": "Write to <mail>{{email}}</mail> with any question about your data, or to use your rights.",
+      "software": "Komora is free software that anyone can run. This policy is only about this site: the software's authors don't see your data unless they run it."
+    },
+    "data": {
+      "title": "What we keep, and why",
+      "account": {
+        "name": "Your account.",
+        "text": "Your name and email address, which the service you sign in with gives us ({{providers}}), and the ID it has for you. We use them to know it's you, to show your name to the people in your communities, and to write to you."
+      },
+      "contacts": {
+        "name": "Your contacts.",
+        "text": "Your phone number, Telegram username and WhatsApp number, if you add them. Komora has no chat, so the people who can see your things see them, and so does the owner of anything you ask to borrow."
+      },
+      "things": {
+        "name": "Things you add.",
+        "text": "Their names, descriptions, photos and categories, and which of your communities can see them. Komora removes the location and camera details from photos before keeping them."
+      },
+      "loans": {
+        "name": "Loans and requests.",
+        "text": "What you asked to borrow or lent, for which days, what you wrote with it, and what happened. Requests for things nobody has added yet are seen by everyone in that community."
+      },
+      "communities": {
+        "name": "Communities.",
+        "text": "Which ones you're in, your role there, and the invite links you made. The others there see your name. Unless you turn it off in Settings, they also see how often you lend things."
+      },
+      "notifications": {
+        "name": "Notifications.",
+        "text": "What happened that concerns you, whether you've seen it, and when we told you about it by email or Telegram."
+      },
+      "choices": {
+        "name": "Your choices.",
+        "text": "Your language, and what you want to hear about, and how."
+      },
+      "telegram": {
+        "name": "Telegram.",
+        "text": "If you connect Telegram, the ID of your chat with our bot."
+      },
+      "technical": {
+        "name": "Technical data.",
+        "text": "The server, and the network in front of it, see your IP address and browser with every request. They may keep them in technical logs for a short time, to keep the site working and safe. When you sign in, we note when that was and when it ends."
+      },
+      "none": "We don't use advertising, analytics or tracking, and we don't sell your data."
+    },
+    "grounds": {
+      "title": "Why we may use it",
+      "contract": "Most of it is needed to give you what you signed up for: your account, your things, loans and requests (GDPR Art. 6(1)(b); Law of Ukraine on Personal Data Protection, Art. 11(1)(3)).",
+      "consent": "What you choose to turn on, such as Telegram notifications or filling in a form from photos, because you agreed to it. You can turn it off at any time (GDPR Art. 6(1)(a); Art. 11(1)(1)).",
+      "interest": "Keeping the site safe, the list of who lends the most, and checking the AI service's answers, because these are our legitimate interests. You can object to them (GDPR Art. 6(1)(f); Art. 11(1)(6)).",
+      "law": "What the law requires us to keep or hand over (GDPR Art. 6(1)(c); Art. 11(1)(5))."
+    },
+    "ai": {
+      "title": "The AI service",
+      "search": "To find things by what they're for, Komora sends what you search for, and the names and descriptions of the things and requests people add, to an AI service.",
+      "text": "The AI service also reads the names and descriptions of new things, to suggest categories and other names for them.",
+      "photos": "Photos are only sent to it when you press the button that fills in the form from them. We can see those photos next to what the AI service wrote for 30 days, or longer if you report a mistake, to check how well it works.",
+      "who": "We choose the service. It may run on our own server, or at another company that then processes this data on our behalf."
+    },
+    "recipients": {
+      "title": "Who else sees your data",
+      "members": "The people in your communities, as described above.",
+      "provider": "The service you sign in with ({{providers}}), which tells us who you are. Its own privacy policy applies to your account there.",
+      "hosting": "{{hosting}}, who keeps the server and its data for us.",
+      "emails": "The mail server that delivers our emails, which needs your address and the email itself.",
+      "telegram": "Telegram, if you connect it, which delivers our messages under its own privacy policy.",
+      "ai": "The AI service, as described above.",
+      "authorities": "Courts and authorities, but only when the law requires it.",
+      "abroad": "Some of them, such as Google, Microsoft or Telegram, may process data outside Ukraine and the European Economic Area. They do so under their own safeguards, such as the European Commission's standard contractual clauses."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "text": "Komora uses one cookie to keep you signed in, and another one for an hour while you sign in. Your browser also remembers the language you chose. The site needs these to work, so we don't ask about them. The service you sign in with may set its own cookies."
+    },
+    "keeping": {
+      "title": "How long we keep it",
+      "account": "Your account, and what you added, until you delete them.",
+      "things": "When you delete a thing, its photos go at once. Its name and description stay with its past loans, which the borrowers see too, until you delete your account.",
+      "unsaved": "Photos of a thing that was never saved, and what the AI service wrote about them, for 30 days.",
+      "notifications": "Notifications, for 90 days.",
+      "sessions_one": "Your sign-in, for {{count}} day or until you sign out.",
+      "sessions_other": "Your sign-in, for {{count}} days or until you sign out.",
+      "leaving": "When you leave a community, your things are no longer shared there, and your open requests there close.",
+      "deleting": "When you delete your account, all of the above goes with it. Copies in backups last a little longer, until they are replaced."
+    },
+    "rights": {
+      "title": "Your rights",
+      "list": "You can ask to see the data we keep about you, to correct it, to delete it, to limit or object to how we use it, and to get it in a file to take elsewhere. You can withdraw your consent at any time.",
+      "yourself": "You can do much of this yourself. In Settings, change your contacts and choices, download all your data, or delete your account. Your name and email address come from the service you sign in with, so change them there.",
+      "ask": "For anything else, write to <mail>{{email}}</mail>. We answer within 30 days.",
+      "complain": "You can also complain to the Ukrainian Parliament Commissioner for Human Rights (ombudsman.gov.ua) or, in the EU, to the data protection authority where you live."
+    },
+    "security": {
+      "title": "Security",
+      "text": "Komora never sees your password: the service you sign in with checks it. The key that keeps you signed in is only stored in a form that can't be used to sign in. Photos are only handed out to the people who may see them, and passwords for other services are kept encrypted."
+    },
+    "children": {
+      "title": "Children",
+      "text": "Komora is for people who are at least 16. If you think a child has given us their data, write to us, and we will delete it."
+    },
+    "changes": {
+      "title": "Changes",
+      "text": "When this policy changes, so does the date at the top. Before a change that matters to you takes effect, we will let you know in Komora or by email."
+    }
+  },
+  "terms": {
+    "intro": "These terms apply to Komora at {{site}}, which is free to use. By using it, you accept them.",
+    "account": {
+      "title": "Your account",
+      "age": "You need to be at least 16.",
+      "name": "Use a name that the people in your communities will recognise, and only one account.",
+      "safe": "Keep your sign-in safe. You are responsible for what is done with your account."
+    },
+    "lending": {
+      "title": "Lending and borrowing",
+      "between": "Komora helps you find things and agree on loans. A loan is an arrangement between the owner and the borrower. We are not part of it, we don't check people or things, and we are not responsible for them.",
+      "own": "Only lend what is yours and safe to use, and say if something is wrong with it.",
+      "care": "Look after what you borrow, use it as agreed, and give it back on time, in the condition you got it.",
+      "damage": "If something gets lost or damaged, the owner and the borrower settle it between themselves.",
+      "check": "Check that a thing is safe before you use it, and follow its instructions."
+    },
+    "content": {
+      "title": "What you add",
+      "yours": "What you add stays yours. You allow us to keep it, to show it to the people you share it with, and to use it as the privacy policy describes, for as long as it is in Komora.",
+      "allowed": "Only add photos and texts that you may share. Don't add photos of other people without their permission."
+    },
+    "rules": {
+      "title": "What's not allowed",
+      "things": "Illegal, stolen, counterfeit or dangerous things, weapons, drugs, and anything only adults may have.",
+      "selling": "Selling things, or advertising.",
+      "behaviour": "Insults, threats, harassment, discrimination or spam.",
+      "privacy": "Other people's personal data, without their permission.",
+      "attacks": "Breaking into accounts or the site, or collecting data from it automatically."
+    },
+    "communities": {
+      "title": "Communities",
+      "owners": "Whoever starts a community owns it. The owner and its admins decide who is in it, and can remove people.",
+      "invites": "Anyone who has an invite link can join, so only send it to people you want there."
+    },
+    "ending": {
+      "title": "Ending",
+      "you": "You can delete your account at any time, in Settings.",
+      "us": "We may remove what breaks these terms or the law, and suspend or delete the account that added it. We may also stop running this site. Then we will tell you in advance if we can, so that you can download your data."
+    },
+    "liability": {
+      "title": "No guarantees",
+      "free": "We run Komora free of charge, as it is. We try to keep it working and your data safe, but can't promise that it is always available or free of mistakes.",
+      "limit": "As far as the law allows, we are not liable for loans between people, or for losses caused by using Komora. This doesn't limit what the law doesn't allow to be limited, such as liability for intent or gross negligence."
+    },
+    "law": {
+      "title": "Law",
+      "text": "The law of the country where we are based applies. This doesn't take away any rights that the law of your own country gives you as a consumer."
+    },
+    "changes": {
+      "title": "Changes",
+      "text": "We may change these terms. Before a change that matters to you takes effect, we will let you know. If you go on using Komora after that, you accept the new terms."
+    },
+    "contact": {
+      "title": "Contact"
+    }
+  },
+  "yourData": {
+    "title": "Your data",
+    "intro": "Download everything Komora keeps about you, as a file. The <privacy>privacy policy</privacy> explains what's in it.",
+    "download": "Download my data",
+    "delete": "Delete my account",
+    "deleteTitle": "Delete your account for good?",
+    "deleteText": "Your account, your things and their photos, your loans and requests go, and can't be brought back. Communities that only you are in go too.",
+    "deleteConfirm": "Delete for good",
+    "provider": "You signed in with {{provider}}. That account is separate, so delete it there too if you no longer need it.",
+    "providerLink": "Open your account at {{provider}}"
+  },
   "errors": {
     "title": "Something went wrong",
     "retry": "Try again",
@@ -524,6 +715,7 @@
     "provider_incomplete": "Fill in every field for this provider.",
     "provider_unreachable": "The provider couldn't be reached at this address. Press Check to see why.",
     "provider_exists": "There already is a provider with this name.",
-    "telegram_unavailable": "Telegram isn't answering right now. Try again in a while."
+    "telegram_unavailable": "Telegram isn't answering right now. Try again in a while.",
+    "loans_open": "Something is still lent or borrowed, or promised. Finish or cancel those loans first."
   }
 }

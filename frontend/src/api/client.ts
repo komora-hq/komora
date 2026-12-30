@@ -46,6 +46,7 @@ export const api = {
   changePreferences: (body: Preferences) => result(client.PATCH('/api/me', { body })),
   connectTelegram: () => result(client.POST('/api/me/telegram')),
   disconnectTelegram: () => result(client.DELETE('/api/me/telegram')),
+  deleteAccount: () => result(client.DELETE('/api/me')),
 
   communities: () => result(client.GET('/api/communities')),
   createCommunity: (name: string) => result(client.POST('/api/communities', { body: { name } })),

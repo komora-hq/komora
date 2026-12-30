@@ -28,6 +28,8 @@ class ErrorCode(StrEnum):
     KEPT = "kept"
     ALREADY_DECIDED = "already_decided"
     OWNER_MUST_HAND_OVER = "owner_must_hand_over"
+    LOANS_OPEN = "loans_open"
+    """Something is still lent or borrowed, or agreed to be."""
     PROVIDER_INCOMPLETE = "provider_incomplete"
     PROVIDER_UNREACHABLE = "provider_unreachable"
     PROVIDER_EXISTS = "provider_exists"

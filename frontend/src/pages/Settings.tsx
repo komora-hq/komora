@@ -1,12 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { SendIcon } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { DownloadIcon, ExternalLinkIcon, SendIcon } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
 import { sessionQuery, useSession } from '@/api/queries'
 import type { Person, Preferences } from '@/api/schema'
 import { ButtonLink } from '@/components/ButtonLink'
+import { ConfirmButton } from '@/components/ConfirmButton'
 import { ContactsForm } from '@/components/Contacts'
 import { ErrorText } from '@/components/ErrorText'
+import { LegalLink } from '@/components/Legal'
 import { PageHead } from '@/components/PageHead'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -41,7 +43,65 @@ export function Settings() {
       </section>
       {user.telegram !== 'not_set_up' && <Telegram user={user} />}
       <LeaderboardChoice user={user} />
+      <YourData />
     </div>
+  )
+}
+
+/** Their rights to see everything about them, and to have it deleted. */
+function YourData() {
+  const { t } = useTranslation()
+  const { providers, signed_in_with } = useSession()
+  const provider = providers.find(({ id }) => id === signed_in_with)
+  const deleteAccount = useMutation({
+    mutationFn: api.deleteAccount,
+    // The identity provider signs the person out as well, then sends them to the home page.
+    onSuccess: ({ redirect_to }) => window.location.assign(redirect_to ?? '/'),
+  })
+  return (
+    <section aria-labelledby="your-data" className="flex flex-col gap-4">
+      <h2 id="your-data" className="text-xl font-semibold">
+        {t('yourData.title')}
+      </h2>
+      <p className="text-muted-foreground [&_a]:underline [&_a]:underline-offset-4">
+        <Trans i18nKey="yourData.intro" components={{ privacy: <LegalLink page="privacy" /> }} />
+      </p>
+      <ButtonLink
+        reloadDocument
+        to="/api/me/data"
+        download
+        variant="outline"
+        className="self-start"
+      >
+        <DownloadIcon />
+        {t('yourData.download')}
+      </ButtonLink>
+      {provider && (
+        <p className="text-muted-foreground">
+          {t('yourData.provider', { provider: provider.name })}
+        </p>
+      )}
+      {provider?.account_url && (
+        <a
+          href={provider.account_url}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-2 self-start underline underline-offset-4"
+        >
+          {t('yourData.providerLink', { provider: provider.name })}
+          <ExternalLinkIcon aria-hidden className="size-4" />
+        </a>
+      )}
+      <ConfirmButton
+        variant="destructive"
+        className="self-start"
+        label={t('yourData.delete')}
+        title={t('yourData.deleteTitle')}
+        text={t('yourData.deleteText')}
+        confirm={t('yourData.deleteConfirm')}
+        action={deleteAccount}
+      />
+    </section>
   )
 }
 
