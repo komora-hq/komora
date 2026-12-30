@@ -131,6 +131,9 @@ class Settings(BaseSettings):
     """How close in meaning, from 0 to 1, something must be to be shown. Depends on the model."""
     ai_request_cutoff: float = 0.46
     """The same, before someone is told that a new item may be what they asked for."""
+    ai_timeout: Annotated[float, Field(gt=0)] = 300
+    """Seconds to wait for a model's answer. Ollama first loads a model it has put away after five
+    unused minutes, which took gemma4:31b over three minutes on a server with a slow disk."""
 
     smtp_host: str | None = None
     """The mail server. Leave empty to only notify people inside Komora."""

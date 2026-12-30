@@ -93,6 +93,7 @@ class AI:
         self.search_model = settings.ai_search_model if settings.ai_url else None
         self._text_options = settings.ai_text_options
         self._search_prefix = settings.ai_search_prefix
+        self._timeout = settings.ai_timeout
         key = settings.ai_key
         self._http = httpx2.AsyncClient(
             base_url=f"{(settings.ai_url or '').rstrip('/')}/",
@@ -105,7 +106,7 @@ class AI:
     async def vectors(self, texts: Sequence[str]) -> list[list[float]]:
         """The meaning of each item's text, as numbers that can be compared."""
         body = {"model": self.search_model, "input": list(texts)}
-        answer = await self._post("embeddings", body, seconds=60)
+        answer = await self._post("embeddings", body)
         try:
             return [entry["embedding"] for entry in answer["data"]]
         except (KeyError, TypeError) as error:
@@ -123,7 +124,6 @@ class AI:
             _CHOOSE_CATEGORY.format(categories=_listed(categories)),
             _text(title, description),
             _form(category=_one_of(categories)),
-            seconds=30,
         )
         for category in categories:
             if f'"{category.id}"' in answer:
@@ -136,7 +136,6 @@ class AI:
             _DESCRIBE,
             _text(title, description),
             Description.model_json_schema(),
-            seconds=180,
         )
         try:
             return Description.model_validate_json(answer)
@@ -164,7 +163,6 @@ class AI:
                 *({"type": "image_url", "image_url": {"url": picture}} for picture in pictures),
             ],
             _form(name=text, description=text, category=_one_of(categories)),
-            seconds=120,
         )
         try:
             seen = ItemInPhotos.model_validate_json(answer)
@@ -182,7 +180,6 @@ class AI:
         task: str,
         question: str | list[dict[str, Any]],
         schema: dict[str, Any],
-        seconds: float,
     ) -> str:
         body = {
             "model": model,
@@ -198,7 +195,7 @@ class AI:
             },
             **self._text_options,
         }
-        answer = await self._post("chat/completions", body, seconds)
+        answer = await self._post("chat/completions", body)
         try:
             return str(answer["choices"][0]["message"]["content"])
         except (KeyError, IndexError, TypeError) as error:
@@ -215,9 +212,9 @@ class AI:
         except (KeyError, TypeError) as error:
             raise AIUnavailable("its list of models is not in the usual form") from error
 
-    async def _post(self, path: str, body: dict[str, Any], seconds: float) -> Any:
+    async def _post(self, path: str, body: dict[str, Any]) -> Any:
         try:
-            response = await self._http.post(path, json=body, timeout=seconds)
+            response = await self._http.post(path, json=body, timeout=self._timeout)
             response.raise_for_status()
             return response.json()
         except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
