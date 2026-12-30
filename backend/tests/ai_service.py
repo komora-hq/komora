@@ -1,5 +1,6 @@
 """A small AI service with the same API as the real ones. It understands a handful of words."""
 
+import asyncio
 import json
 import random
 from collections.abc import Iterator
@@ -38,6 +39,8 @@ class FakeAI:
         self.url = ""
         self.down = False
         self.nonsense = False
+        self.pause = 0.0
+        """Seconds before it answers, as while Ollama loads a model."""
         self.asked: list[dict[str, Any]] = []
         """Every request to the text model."""
         self.shown: list[dict[str, Any]] = []
@@ -92,6 +95,7 @@ class FakeAI:
             raise HTTPException(401)
         if self.down:
             raise HTTPException(503)
+        await asyncio.sleep(self.pause)
         return await request.json() if json else None
 
 

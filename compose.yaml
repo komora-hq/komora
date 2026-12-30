@@ -38,6 +38,7 @@ services:
       KOMORA_AI_SEARCH_PREFIX:
       KOMORA_AI_SEARCH_CUTOFF:
       KOMORA_AI_REQUEST_CUTOFF:
+      KOMORA_AI_TIMEOUT:
     volumes: ["photos:/photos"]
     # Lets the app use an AI service that runs on this computer.
     extra_hosts: ["host.docker.internal:host-gateway"]

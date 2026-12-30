@@ -93,6 +93,10 @@ Afterwards they can report what it got wrong. Admins see the photos next to what
 the thing says now, and what people reported, under Server settings, AI answers. That covers the last 30 days,
 also for things that were never saved.
 
+Komora waits up to five minutes for an answer, `KOMORA_AI_TIMEOUT=300`. Most of that is for Ollama, which puts
+a model away after five unused minutes and loads it again for the next question: from a slow disk that took
+`gemma4:31b` over three minutes. Ollama's `OLLAMA_KEEP_ALIVE` keeps models loaded for longer.
+
 ### Changing settings on screen
 
 The people in `KOMORA_ADMINS` find Server settings in their account menu. There they can change the AI

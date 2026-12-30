@@ -11,6 +11,7 @@ dist/
 .photos/
 test-results/
 playwright-report/
+.claude/
 
 # Backups and a page made as in the README. They hold personal data.
 /reports.html

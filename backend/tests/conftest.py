@@ -178,6 +178,7 @@ def ai_service() -> Iterator[FakeAI]:
 @pytest.fixture
 def ai(ai_service: FakeAI) -> FakeAI:
     ai_service.down = ai_service.nonsense = False
+    ai_service.pause = 0
     ai_service.asked, ai_service.read, ai_service.shown = [], [], []
     ai_service.sees = IN_PHOTOS
     return ai_service
